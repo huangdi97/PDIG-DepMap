@@ -19,9 +19,16 @@ async function renewFor(ownerId: string): Promise<HarnessClaim> {
     if (current !== null && current.ownerId !== ownerId && current.expiresAt > now) {
       return { next: current, result: { outcome: 'denied', epoch: current.epoch } }
     }
-    const epoch = current === null || current.ownerId !== ownerId ? (current?.epoch ?? 0) + 1 : current.epoch
+    const epoch =
+      current === null || current.ownerId !== ownerId ? (current?.epoch ?? 0) + 1 : current.epoch
     return {
-      next: { id: 'lease', ownerId, epoch, expiresAt: now + TTL, updatedAt: new Date(now).toISOString() },
+      next: {
+        id: 'lease',
+        ownerId,
+        epoch,
+        expiresAt: now + TTL,
+        updatedAt: new Date(now).toISOString(),
+      },
       result: { outcome: 'acquired', epoch },
     }
   })
