@@ -141,16 +141,44 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
             <dd>{detail.node.updatedAt}</dd>
           </div>
         </dl>
-        {Object.keys(detail.node.fields).length > 0 ? (
-          <p className="form-note">
-            已记录字段：
-            {Object.entries(detail.node.fields).map(([key, value]) => (
-              <span key={key} className="kv">
-                {key}={String(value)}
-              </span>
-            ))}
-          </p>
-        ) : null}
+        <dl className="facts facts-grid">
+          <div>
+            <dt>身份类型（已确认）</dt>
+            <dd>
+              {detail.identityProfile === null
+                ? '尚未确认身份类型'
+                : detail.identityProfile.subtype === 'phone_number'
+                  ? '手机号'
+                  : detail.identityProfile.subtype === 'email_address'
+                    ? '邮箱'
+                    : '其他身份'}
+            </dd>
+          </div>
+          <div>
+            <dt>已确认标识</dt>
+            <dd>
+              <Sensitive value={detail.identityProfile?.identifier?.value ?? null} />
+            </dd>
+          </div>
+          <div>
+            <dt>地区事实（已确认）</dt>
+            <dd>
+              {detail.regionFacts.length === 0
+                ? '未记录地区事实'
+                : detail.regionFacts
+                    .map((fact) => `${fact.facet} · ${fact.territoryCode}`)
+                    .join('、')}
+            </dd>
+          </div>
+          <div>
+            <dt>维护资料</dt>
+            <dd>
+              {detail.maintenance.version === null
+                ? '未记录维护资料'
+                : `${detail.maintenance.facts.length} 条已确认事实 · ${detail.maintenance.schedules.length} 个维护节点`}
+            </dd>
+          </div>
+        </dl>
       </section>
 
       <section className="panel">

@@ -19,6 +19,11 @@ import type {
   Relation,
 } from '@core/domain/types.ts'
 import type {
+  IdentityAnchorProfile,
+  MaintenanceProfileDecode,
+  RegionFact,
+} from '@core/domain/canonical-profiles.ts'
+import type {
   ChangePlan,
   ChangePlanWorkflowState,
   ImpactSnapshot,
@@ -113,6 +118,10 @@ export interface NodeSummary {
   archived: boolean
   dependencyCount: number
   unknownCriticalityCount: number
+  /** 受治理 IdentityAnchorProfile 解出的 subtype；未确认/非法一律 null（裸 fields.subtype 不作数）。 */
+  identitySubtype: string | null
+  /** Region Lens 投影后的当前地区；未记录或冲突一律 null，绝不猜测。 */
+  regionTerritory: string | null
 }
 
 export interface DependencyView {
@@ -232,6 +241,7 @@ export interface NowProjection {
     doneAt: string | null
   }>
   nextSteps: Array<{ id: string; label: string; detail: string; route: string }>
+  regionLens: RegionLensView
 }
 
 export interface InfrastructureProjection {
@@ -239,6 +249,34 @@ export interface InfrastructureProjection {
   archivedCount: number
   nodes: NodeSummary[]
   templates: Array<{ kind: NodeKind; label: string }>
+  regionLens: RegionLensView
+}
+
+/**
+ * Region Lens 投影（只聚合已确认 RegionFact，永不推断）。
+ *
+ * - `selected`：所有 confirmed 对象收敛到同一地区（按 facet 优先级取最高优先级）。
+ * - `needs_review`：同优先级出现不同地区，绝不静默挑一个。
+ * - `unknown`：没有可用地区事实。
+ * - `unassigned`：存在对象但没有任何当前地区事实（未记录 ≠ 现实中不存在）。
+ */
+export interface RegionAggregate {
+  territoryCode: string
+  /** 消费端展示名；地区展示名是 presentation，不是 Canonical 事实。 */
+  label: string
+  objectCount: number
+  byKind: Array<{ kind: NodeKind; count: number }>
+  attentionCount: number
+  /** 该地区内部的地区事实冲突数（需要复核，不改变事实）。 */
+  needsReviewCount: number
+}
+
+export interface RegionLensView {
+  status: 'selected' | 'needs_review' | 'unknown'
+  facet: string | null
+  regions: RegionAggregate[]
+  unassignedCount: number
+  conflictTerritories: string[]
 }
 
 export interface NodeDetailProjection {
@@ -251,6 +289,12 @@ export interface NodeDetailProjection {
   records: RecordView[]
   changeTemplates: Array<{ id: string; title: string; requiredInputs: string[] }>
   changeBoundary: string | null
+  /** 受治理 IdentityAnchorProfile（未确认时为 null，不是"默认 phone"）。 */
+  identityProfile: IdentityAnchorProfile | null
+  /** 当前有效的地区事实（已确认且在有效期内）。 */
+  regionFacts: RegionFact[]
+  /** 受治理的维护资料；version=null 表示未记录（≠ 0 / 免费 / 无需维护）。 */
+  maintenance: MaintenanceProfileDecode
 }
 
 export interface FindingsProjection {
