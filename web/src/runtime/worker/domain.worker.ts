@@ -75,8 +75,7 @@ scope.addEventListener('message', (event: MessageEvent<RequestBody>) => {
     return handle(request)
   }
 
-  const task =
-    request.kind === 'command' ? queue.runExclusive(execute) : queue.runRead(execute)
+  const task = request.kind === 'command' ? queue.runExclusive(execute) : queue.runRead(execute)
 
   void task.then(
     (data) => {
@@ -97,7 +96,12 @@ scope.addEventListener('message', (event: MessageEvent<RequestBody>) => {
 
 const ready = (async () => {
   const status = await runtime.boot()
-  const message: ResponseBody = { id: -1, ok: true, data: { ready: true, status }, epoch: queue.epoch }
+  const message: ResponseBody = {
+    id: -1,
+    ok: true,
+    data: { ready: true, status },
+    epoch: queue.epoch,
+  }
   scope.postMessage(message)
 })().catch((error: unknown) => {
   const response: ResponseBody = { id: -1, ok: false, error: toRpcError(error), epoch: queue.epoch }

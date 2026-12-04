@@ -349,10 +349,7 @@ export class VaultRuntime {
       }
       if (outcome === 'conflict') {
         this.lastSaveOk = false
-        throw new AuthorityError(
-          'CONFLICT',
-          '本地已存在更新的 vault；本次快照较旧，已拒绝覆盖',
-        )
+        throw new AuthorityError('CONFLICT', '本地已存在更新的 vault；本次快照较旧，已拒绝覆盖')
       }
       this.lastSavedAt = record.updatedAt
       this.lastSaveOk = true

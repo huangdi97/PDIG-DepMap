@@ -10,7 +10,7 @@ import {
   Loading,
   SectionHeader,
 } from '../../components/primitives/index.tsx'
-import { Sensitive } from '../../privacy/Sensitive.tsx'
+import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
 
 const KIND_LABEL: Record<string, string> = {
   identity_anchor: '身份锚点',
@@ -175,9 +175,16 @@ export function NowView(): ReactNode {
                   </Badge>
                   <span className="finding-capability">{finding.affectedCapability}</span>
                 </div>
-                <p className="finding-what">{finding.what}</p>
-                <p className="finding-why">{finding.why}</p>
-                <p className="finding-next">建议：{finding.recommendedNextAction}</p>
+                <p className="finding-what">
+                  <SensitiveText value={finding.what} />
+                </p>
+                <p className="finding-why">
+                  <SensitiveText value={finding.why} />
+                </p>
+                <p className="finding-next">
+                  建议：
+                  <SensitiveText value={finding.recommendedNextAction} />
+                </p>
               </li>
             ))}
           </ul>
@@ -196,8 +203,12 @@ export function NowView(): ReactNode {
             {data.nextSteps.map((step) => (
               <li key={step.id}>
                 <button type="button" className="next-row" onClick={() => navigate(step.route)}>
-                  <span className="next-label">{step.label}</span>
-                  <span className="next-detail">{step.detail}</span>
+                  <span className="next-label">
+                    <SensitiveText value={step.label} />
+                  </span>
+                  <span className="next-detail">
+                    <SensitiveText value={step.detail} />
+                  </span>
                 </button>
               </li>
             ))}

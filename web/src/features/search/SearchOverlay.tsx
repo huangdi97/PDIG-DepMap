@@ -3,7 +3,7 @@ import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
 import type { SearchProjection, SearchResult } from '../../runtime/protocol.ts'
 import { Badge } from '../../components/primitives/index.tsx'
-import { useMasked } from '../../privacy/Sensitive.tsx'
+import { SensitiveText, useMasked } from '../../privacy/Sensitive.tsx'
 
 const TYPE_LABEL: Record<SearchResult['type'], string> = {
   node: '对象',
@@ -106,10 +106,10 @@ export function SearchOverlay({ onClose }: { onClose: () => void }): ReactNode {
                       <Badge>{TYPE_LABEL[result.type]}</Badge>
                     </span>
                     <span className="search-title">
-                      {masked && result.type === 'node' ? '••••••' : result.title}
+                      <SensitiveText value={result.title} />
                     </span>
                     <span className="search-detail">
-                      {masked ? '敏感信息已遮蔽' : result.detail}
+                      <SensitiveText value={result.detail} />
                     </span>
                   </button>
                 </li>

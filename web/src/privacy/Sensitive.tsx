@@ -60,3 +60,42 @@ export function SensitiveLabel({
 export function maskedOrValue(value: string, masked: boolean): string {
   return masked ? MASK_TEXT : value
 }
+
+/**
+ * 长文本（finding 解释 / 记录标题 / 计划动作说明）的隐私投影。
+ *
+ * 遮蔽时**不渲染原文字符串**（不是 CSS blur）：DOM 里根本不出现明文，
+ * 因此屏幕阅读器、选择复制、DevTools 与打印都拿不到敏感内容。
+ * 未记录与已遮蔽是两种不同状态，不能互相替代。
+ */
+export function SensitiveText({
+  value,
+  className,
+  placeholder = MASK_TEXT,
+}: {
+  value: string | null | undefined
+  className?: string
+  placeholder?: string
+}): ReactNode {
+  const masked = useMasked()
+  if (value === null || value === undefined || value === '') {
+    return <span className={className}>未记录</span>
+  }
+  if (masked) {
+    return (
+      <span className={`sensitive masked ${className ?? ''}`} aria-label="敏感信息已遮蔽">
+        {placeholder}
+      </span>
+    )
+  }
+  return <span className={className}>{value}</span>
+}
+
+/**
+ * 遮蔽状态下的治理动作门槛：
+ * 需要阅读真实证据才能做出的决定（接受提案 / 解决 drift / 确认关系）在遮蔽时必须禁用，
+ * 并说明原因，而不是让用户在看不到依据的情况下签字。
+ */
+export function maskedGovernanceReason(masked: boolean): string | null {
+  return masked ? '隐私遮蔽开启时无法完整阅读依据；请先解除遮蔽再做出确认。' : null
+}
