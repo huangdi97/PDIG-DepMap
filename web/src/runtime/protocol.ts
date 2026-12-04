@@ -338,7 +338,13 @@ export interface NodePatchPayload {
   archived?: boolean
 }
 
+export interface WriterFencePayload {
+  ownerId: string
+  epoch: number
+}
+
 export type WebCommand =
+  | { type: 'set_lease_fence'; fence: WriterFencePayload }
   | { type: 'create_vault'; password: string }
   | { type: 'unlock'; password: string }
   | { type: 'lock' }
@@ -407,6 +413,7 @@ export type WebQuery =
 
 export interface CommandResultMap {
   create_vault: VaultStatus
+  set_lease_fence: { ok: true; epoch: number }
   unlock: VaultStatus
   lock: VaultStatus
   create_node: { id: string }
@@ -475,7 +482,8 @@ export type RequestBody =
   | { id: number; kind: 'query'; query: WebQuery }
 
 export type ResponseBody =
-  { id: number; ok: true; data: unknown } | { id: number; ok: false; error: RpcError }
+  | { id: number; ok: true; data: unknown; epoch?: number }
+  | { id: number; ok: false; error: RpcError; epoch?: number }
 
 export type { ImpactSnapshot } from '@core/domain/change-plan.ts'
 

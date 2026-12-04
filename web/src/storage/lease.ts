@@ -1,11 +1,15 @@
 /**
- * Browser Session Lease —— 单写者保证（§19）。
+ * Browser Session Lease —— 单写者保证（§19 / B2）。
  *
  * 多标签页同时打开同一 Personal Reality 时，不允许 last-writer-wins。
  * 实现：IndexedDB 事务内 read-modify-write（跨标签页原子）+ BroadcastChannel 通知。
- * 非本标签页持有 lease 时：本标签页进入只读阻断（不静默竞争）。
+ *
+ * 围栏语义（fencing token）：
+ * - `epoch` 在**所有权变更**时单调递增，同一写者心跳续期时保持不变。
+ * - Worker 侧每次落盘都要带着 (ownerId, epoch) 在同一个事务里复核，
+ *   因此“失去 lease 的旧写者”无法再写入旧快照 —— UI 状态不是唯一防线。
  */
-import { type LeaseRecord, readLease, updateLease } from './indexed-db.ts'
+import { type LeaseRecord, type WriterFence, readLease, updateLease } from './indexed-db.ts'
 
 const LEASE_TTL_MS = 6000
 const HEARTBEAT_MS = 2000
@@ -15,6 +19,9 @@ export type LeaseState = 'acquired' | 'denied' | 'lost'
 
 export interface LeaseHandle {
   readonly ownerId: string
+  readonly epoch: number
+  /** 当前写者围栏；未持有 lease 时为 null。 */
+  fence: () => WriterFence | null
   state: LeaseState
   claim: () => Promise<LeaseState>
   release: () => Promise<void>
@@ -25,36 +32,54 @@ function newOwnerId(): string {
   return crypto.randomUUID()
 }
 
+/** 所有权变更才递增 epoch；自己的续期保持 epoch 稳定（否则围栏会自我失效）。 */
+function nextEpoch(current: LeaseRecord | null, ownerId: string): number {
+  if (current === null) return 1
+  if (current.ownerId === ownerId) return current.epoch
+  return current.epoch + 1
+}
+
 export function createLease(): LeaseHandle {
   const ownerId = newOwnerId()
   const listeners = new Set<(state: LeaseState) => void>()
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(CHANNEL_NAME) : null
   let state: LeaseState = 'denied'
+  let epoch = 0
   let timer: ReturnType<typeof setInterval> | null = null
+
+  const stopHeartbeat = (): void => {
+    if (timer !== null) {
+      clearInterval(timer)
+      timer = null
+    }
+  }
 
   const setState = (next: LeaseState): void => {
     if (state === next) return
     state = next
+    if (next !== 'acquired') stopHeartbeat()
     for (const listener of listeners) listener(next)
   }
 
-  const claimOnce = async (): Promise<LeaseState> => {
-    const next = await updateLease<LeaseState>((current, now) => {
+  const renew = async (): Promise<LeaseState> => {
+    const result = await updateLease<{ outcome: LeaseState; epoch: number }>((current, now) => {
       if (current !== null && current.ownerId !== ownerId && current.expiresAt > now) {
-        return { next: current, result: 'denied' }
+        return { next: current, result: { outcome: 'denied', epoch: current.epoch } }
       }
+      const epochNext = nextEpoch(current, ownerId)
       return {
         next: {
           id: 'lease',
           ownerId,
+          epoch: epochNext,
           expiresAt: now + LEASE_TTL_MS,
           updatedAt: new Date(now).toISOString(),
         },
-        result: 'acquired',
+        result: { outcome: 'acquired', epoch: epochNext },
       }
     })
-    if (next === 'acquired') channel?.postMessage({ type: 'claimed', ownerId })
-    return next
+    epoch = result.epoch
+    return result.outcome
   }
 
   /**
@@ -68,9 +93,10 @@ export function createLease(): LeaseHandle {
   const claim = async (): Promise<LeaseState> => {
     const deadline = Date.now() + LEASE_TTL_MS + 2000
     for (;;) {
-      const next = await claimOnce()
+      const next = await renew()
       if (next === 'acquired') {
         setState('acquired')
+        channel?.postMessage({ type: 'claimed', ownerId })
         return 'acquired'
       }
       if (Date.now() > deadline) {
@@ -82,32 +108,16 @@ export function createLease(): LeaseHandle {
   }
 
   const heartbeat = async (): Promise<void> => {
-    const next = await updateLease<LeaseState>((current, now) => {
-      if (current !== null && current.ownerId !== ownerId && current.expiresAt > now) {
-        return { next: current, result: 'denied' }
-      }
-      return {
-        next: {
-          id: 'lease',
-          ownerId,
-          expiresAt: now + LEASE_TTL_MS,
-          updatedAt: new Date(now).toISOString(),
-        },
-        result: 'acquired',
-      }
-    })
+    const next = await renew()
     if (next === 'denied' && state === 'acquired') {
       setState('lost')
-    } else {
-      setState(next)
+      return
     }
+    setState(next)
   }
 
   const release = async (): Promise<void> => {
-    if (timer !== null) {
-      clearInterval(timer)
-      timer = null
-    }
+    stopHeartbeat()
     await updateLease<null>((current) => {
       if (current !== null && current.ownerId !== ownerId) return { next: current, result: null }
       return { next: null, result: null }
@@ -134,6 +144,10 @@ export function createLease(): LeaseHandle {
 
   const handle: LeaseHandle = {
     ownerId,
+    get epoch() {
+      return epoch
+    },
+    fence: () => (state === 'acquired' ? { ownerId, epoch } : null),
     get state() {
       return state
     },
@@ -166,6 +180,7 @@ export function createLease(): LeaseHandle {
   }
 
   window.addEventListener('pagehide', () => {
+    stopHeartbeat()
     void release()
     void expireOwnLease()
   })

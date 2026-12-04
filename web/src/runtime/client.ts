@@ -32,6 +32,8 @@ export class DomainClient {
   private bootStatus: VaultStatus | null = null
   private bootError: DomainError | null = null
   private started = false
+  /** 当前会话 epoch（Worker 在生命周期边界递增）。旧响应直接丢弃，不进入 UI。 */
+  private sessionEpoch = 0
 
   async start(): Promise<{ status: VaultStatus | null; error: DomainError | null }> {
     if (this.started) return { status: this.bootStatus, error: this.bootError }
@@ -57,6 +59,14 @@ export class DomainClient {
       const entry = this.pending.get(response.id)
       if (!entry) return
       this.pending.delete(response.id)
+      // 会话代际：任何早于当前 epoch 的响应都不得进入新会话（锁定时在途请求的迟到结果）。
+      if (typeof response.epoch === 'number') {
+        if (response.epoch < this.sessionEpoch) {
+          entry.reject({ code: 'STATE_LOCKED', message: '会话已失效', recoverable: true })
+          return
+        }
+        this.sessionEpoch = response.epoch
+      }
       if (response.ok) entry.resolve(response.data)
       else entry.reject(response.error)
     })

@@ -128,10 +128,30 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
     }
   }, [])
 
+  /**
+   * 把当前标签页的写者围栏下发到 Worker。
+   *
+   * 只在真正持有 lease 时下发；失去 lease 时 Worker 侧凭旧 epoch 也无法落盘，
+   * 因此这里失败不影响安全性，只影响后续可写性。
+   */
+  const pushFence = useCallback(async (client: DomainClient, handle: LeaseHandle) => {
+    const fence = handle.fence()
+    if (!fence) return
+    try {
+      await client.command({ type: 'set_lease_fence', fence })
+    } catch {
+      // 围栏下发失败不阻断启动：下一次真实写入会以 LEASE_LOST 明确失败。
+    }
+  }, [])
+
   const boot = useCallback(async () => {
     const lease = createLease()
     leaseRef.current = lease
-    lease.onChange((next) => setLeaseState(next))
+    lease.onChange((next) => {
+      setLeaseState(next)
+      // 重新取得 lease（例如上一次被接管后上一标签页关闭）时，必须下发新的 epoch。
+      if (next === 'acquired') void pushFence(clientRef.current, lease)
+    })
     const claimed = await lease.claim()
     setLeaseState(claimed)
     const started = await Promise.race([
@@ -160,6 +180,8 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
       setBooting(false)
       return
     }
+    // Worker 只有在拿到围栏后才会接受任何真实落盘（create / mutation / restore）。
+    await pushFence(clientRef.current, lease)
     let current = started.status
     setStatus(current)
     const demoRequested = new URLSearchParams(window.location.search).get('demo') === '1'
@@ -178,7 +200,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
     }
     setRevision((value) => value + 1)
     setBooting(false)
-  }, [notify])
+  }, [notify, pushFence])
 
   useEffect(() => {
     void boot()
@@ -233,31 +255,69 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
     const next = makeClient()
     clientRef.current = next
     const started = await next.start()
+    // 新 Worker 是干净的 locked 会话；解锁后由 UI 重新下发围栏（claim 时已持 lease）。
+    const lease = leaseRef.current
+    if (lease) await pushFence(next, lease)
     setStatus(started.status)
     setRevision((value) => value + 1)
-  }, [])
+  }, [pushFence])
 
   // Auto lock：仅在 unlocked 且真实 vault（非 demo）时启动。
+  //
+  // 绝对截止时间（而不是“每次事件重置 setTimeout”）：
+  // 浏览器后台会节流 timer，若只看 timer，后台标签页的实际锁定时间会被无限延长。
+  // 因此每次活动都记录 wall-clock 时间戳，并同时用 timer + visibilitychange 两条路径检查。
+  const lastActivityRef = useRef<number>(Date.now())
   useEffect(() => {
     if (!status || status.lifecycle !== 'unlocked' || status.demoMode) return
     const minutes = prefs.autoLockMinutes
     if (minutes <= 0) return
-    let timer: ReturnType<typeof setTimeout> | null = setTimeout(() => {
-      void lock()
-    }, minutes * 60_000)
-    const reset = (): void => {
+    const deadlineMs = minutes * 60_000
+    lastActivityRef.current = Date.now()
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const schedule = (): void => {
       if (timer !== null) clearTimeout(timer)
-      timer = setTimeout(() => {
-        void lock()
-      }, minutes * 60_000)
+      const remaining = deadlineMs - (Date.now() - lastActivityRef.current)
+      timer = setTimeout(() => void check(), Math.max(0, remaining))
     }
-    const events = ['pointerdown', 'keydown', 'visibilitychange', 'focus'] as const
-    for (const event of events) window.addEventListener(event, reset)
+    const check = (): void => {
+      if (Date.now() - lastActivityRef.current >= deadlineMs) {
+        void lock()
+        return
+      }
+      schedule()
+    }
+    const touch = (): void => {
+      lastActivityRef.current = Date.now()
+      schedule()
+    }
+    const events = ['pointerdown', 'keydown', 'focus'] as const
+    for (const event of events) window.addEventListener(event, touch)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') check()
+    })
+    schedule()
     return () => {
       if (timer !== null) clearTimeout(timer)
-      for (const event of events) window.removeEventListener(event, reset)
+      for (const event of events) window.removeEventListener(event, touch)
     }
   }, [status, prefs.autoLockMinutes, lock])
+
+  // 页面卸载 / BFCache：终止 Worker 并丢弃内存明文；从 BFCache 恢复时重新走一次 locked 启动。
+  useEffect(() => {
+    const onPageHide = (): void => {
+      clientRef.current.terminate()
+    }
+    const onPageShow = (event: PageTransitionEvent): void => {
+      if (event.persisted) void lock()
+    }
+    window.addEventListener('pagehide', onPageHide)
+    window.addEventListener('pageshow', onPageShow)
+    return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      window.removeEventListener('pageshow', onPageShow)
+    }
+  }, [lock])
 
   // Tab 隐藏时清空敏感 DOM（Web 无法提供 FLAG_SECURE 等价能力）。
   const [hidden, setHidden] = useState(false)
