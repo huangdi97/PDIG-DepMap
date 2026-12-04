@@ -13,7 +13,7 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm'
 import wasmUrl from '@sqlite.org/sqlite-wasm/sqlite3.wasm?url'
 import { BrowserSqliteDriver, type SqliteWasmModule } from './browser-sqlite-driver.ts'
-import { CoreAuthority } from './core-authority.ts'
+import { AuthorityError, CoreAuthority } from './core-authority.ts'
 import {
   DEPMAP_FORMAT_VERSION,
   DepmapWebError,
@@ -24,7 +24,14 @@ import {
   sealWithKey,
 } from '../../crypto/depmap-web.ts'
 import { DEMO_REALITY } from '../../demo/demo-reality.ts'
-import { type VaultRecord, deleteVault, readVault, writeVault } from '../../storage/indexed-db.ts'
+import {
+  type VaultRecord,
+  type VaultWriteOptions,
+  type WriterFence,
+  deleteVault,
+  readVault,
+  writeVaultFenced,
+} from '../../storage/indexed-db.ts'
 import type {
   SearchProjection,
   StorageFacts,
@@ -72,6 +79,10 @@ export class VaultRuntime {
   private driver: BrowserSqliteDriver | null = null
   private authority: CoreAuthority | null = null
   private session: Session | null = null
+  /** 当前写者围栏（ownerId + epoch），由 UI 在取得 lease 后下发。 */
+  /** 仅对下一次 persist 生效的写入选项（同一条串行链内使用）。 */
+  private nextWriteOptions: VaultWriteOptions | null = null
+  private fence: WriterFence | null = null
   private lifecycle: VaultLifecycle = 'locked'
   private errorCode: WebErrorCode | null = null
   private hasVault = false
@@ -169,7 +180,12 @@ export class VaultRuntime {
     if (password.length < 8) {
       throw new DepmapWebError('invalid_structure', '本地密码至少 8 个字符')
     }
+    // 创建也是一次真实落盘：必须有写者围栏，且不得覆盖另一个标签页刚创建的数据。
+    this.requireFence()
     const module = await this.requireModule()
+    const previousSession = this.session
+    const previousDemo = this.demoMode
+    const previousLifecycle = this.lifecycle
     this.closeAuthority()
     const driver = new BrowserSqliteDriver({ module })
     const salt = crypto.getRandomValues(new Uint8Array(16))
@@ -183,8 +199,18 @@ export class VaultRuntime {
     )
     this.driver = driver
     this.demoMode = false
+    try {
+      await this.persistNow({ expectAbsent: true })
+    } catch (error) {
+      // 创建失败：不留下半创建状态（旧 session / 旧 lifecycle 保持不变，磁盘未被写）。
+      this.closeAuthority()
+      this.session = previousSession
+      this.demoMode = previousDemo
+      this.lifecycle = previousLifecycle
+      this.lastSaveOk = false
+      throw error
+    }
     this.lastSaveOk = true
-    await this.persistNow()
     this.hasVault = true
     this.lifecycle = 'unlocked'
     this.errorCode = null
@@ -242,6 +268,8 @@ export class VaultRuntime {
     this.lifecycle = 'locking'
     this.closeAuthority()
     this.session = null
+    // 锁定即撤销写者围栏：解锁后必须由 UI 重新下发一次。
+    this.fence = null
     this.demoMode = false
     this.lifecycle = this.hasVault ? 'locked' : 'no_vault'
     this.errorCode = null
@@ -275,6 +303,19 @@ export class VaultRuntime {
   // 持久化
   // -------------------------------------------------------------------------
 
+  private requireFence(): WriterFence {
+    if (this.fence === null) {
+      throw new AuthorityError('LEASE_LOST', '当前标签页没有写者租约，变更已被拒绝')
+    }
+    return this.fence
+  }
+
+  /** UI 取得 lease 后下发围栏；lock 时由 runtime 自己撤销。 */
+  setFence(fence: WriterFence | null): { ok: true; epoch: number } {
+    this.fence = fence
+    return { ok: true, epoch: fence?.epoch ?? 0 }
+  }
+
   private async persist(payloadJson: string, graphRevision: number): Promise<void> {
     if (this.demoMode) {
       // Demo：永不写入持久化，永不进入生产 vault。
@@ -282,6 +323,7 @@ export class VaultRuntime {
       this.lastSavedAt = null
       return
     }
+    const fence = this.requireFence()
     const session = this.session
     if (!session) throw new DepmapWebError('auth_failed', 'vault session key is not available')
     const sealed = await sealWithKey(session.key, new TextEncoder().encode(payloadJson), {
@@ -296,8 +338,22 @@ export class VaultRuntime {
       schemaVersion: this.authority ? this.authority.schemaVersion() : 0,
       demo: false,
     }
+    const options = this.nextWriteOptions ?? {}
     try {
-      await writeVault(record)
+      const outcome = await writeVaultFenced(record, fence, options)
+      if (outcome === 'lease_denied') {
+        this.lastSaveOk = false
+        // 围栏失效说明另一个标签页已经接管：本标签页的旧快照不得再落盘。
+        this.fence = null
+        throw new AuthorityError('LEASE_LOST', '另一个标签页接管了这份数据，本次变更未保存')
+      }
+      if (outcome === 'conflict') {
+        this.lastSaveOk = false
+        throw new AuthorityError(
+          'CONFLICT',
+          '本地已存在更新的 vault；本次快照较旧，已拒绝覆盖',
+        )
+      }
       this.lastSavedAt = record.updatedAt
       this.lastSaveOk = true
     } catch (error) {
@@ -306,9 +362,21 @@ export class VaultRuntime {
     }
   }
 
-  async persistNow(): Promise<void> {
+  /**
+   * 落盘当前图（persist-before-ack）。
+   *
+   * options 只对**本次**写入生效，且必须在同一条串行链内使用（RpcQueue 保证），
+   * 不允许跨命令泄漏（例如 create 的 expectAbsent 不能被后续普通写继承）。
+   */
+  async persistNow(options?: VaultWriteOptions): Promise<void> {
     if (!this.authority) return
-    await this.authority.persistNow()
+    const previous = this.nextWriteOptions
+    this.nextWriteOptions = options ?? null
+    try {
+      await this.authority.persistNow()
+    } finally {
+      this.nextWriteOptions = previous
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -317,6 +385,7 @@ export class VaultRuntime {
 
   async command(command: WebCommand): Promise<unknown> {
     if (command.type === 'seed_demo') return this.seedDemo()
+    if (command.type === 'set_lease_fence') return this.setFence(command.fence)
     if (command.type === 'lock') return this.lock()
     if (command.type === 'unlock') return this.unlock(command.password)
     if (command.type === 'create_vault') return this.createVault(command.password)
@@ -408,28 +477,46 @@ export class VaultRuntime {
     password: string,
     newVaultPassword: string | null,
   ): Promise<{ graphRevision: number; counts: Record<string, number> }> {
+    // 1) 读取容器头 + 校验格式 / KDF 边界 / 密文大小 / 认证标签（失败即停止，不触碰现有 vault）
     const opened = await openDepmapContainer(fileText, password)
     const module = await this.requireModule()
-    // 1) 先在独立 DB 内验证 payload（半恢复禁止）
+
+    // 2) 独立 staging DB：canonical migration + integrity 校验（半恢复禁止）
     const stagingDriver = new BrowserSqliteDriver({ module })
-    let staged: CoreAuthority
+    let payloadJson: string
     try {
-      staged = CoreAuthority.fromPayload(
+      const staged = CoreAuthority.fromPayload(
         stagingDriver,
         new TextDecoder().decode(opened.plaintext),
         { persist: () => Promise.resolve() },
         this.now,
       )
-    } catch (error) {
+      payloadJson = staged.exportPayload()
+    } finally {
       stagingDriver.close()
-      throw error
     }
-    const integrityDriver = stagingDriver
-    const payloadJson = staged.exportPayload()
     const counts = exportCounts(payloadJson)
-    integrityDriver.close()
 
-    // 2) 通过验证后再替换当前内存图
+    // 3) 先准备好新 session key（失败时旧的持久化 vault 与旧 session 都完好）
+    const previous = {
+      driver: this.driver,
+      authority: this.authority,
+      session: this.session,
+      demoMode: this.demoMode,
+      lifecycle: this.lifecycle,
+    }
+    let session = this.session
+    if (newVaultPassword !== null) {
+      const salt = crypto.getRandomValues(new Uint8Array(16))
+      const kdf: KdfParams = { memoryKiB: 65536, iterations: 3, parallelism: 1 }
+      session = { key: await deriveFileEncryptionKey(newVaultPassword, salt, kdf), salt, kdf }
+    } else if (session === null) {
+      throw new DepmapWebError('invalid_structure', '恢复需要本地 vault 口令')
+    }
+    // 4) 恢复是一次真实落盘：必须有写者围栏
+    this.requireFence()
+
+    // 5) 原子提交：新图在合法 lease 下持久化成功后，才切换为内存 authority
     const driver = new BrowserSqliteDriver({ module })
     const authority = CoreAuthority.fromPayload(
       driver,
@@ -437,18 +524,24 @@ export class VaultRuntime {
       { persist: (payload, revision) => this.persist(payload, revision) },
       this.now,
     )
-    this.closeAuthority()
     this.driver = driver
     this.authority = authority
+    this.session = session
     this.demoMode = false
-    if (newVaultPassword !== null) {
-      const salt = crypto.getRandomValues(new Uint8Array(16))
-      const kdf: KdfParams = { memoryKiB: 65536, iterations: 3, parallelism: 1 }
-      this.session = { key: await deriveFileEncryptionKey(newVaultPassword, salt, kdf), salt, kdf }
-    } else if (this.session === null) {
-      throw new DepmapWebError('invalid_structure', '恢复需要本地 vault 口令')
+    try {
+      await this.persistNow()
+    } catch (error) {
+      // 提交失败：磁盘仍是旧 vault；内存回到旧 session（不出现半恢复状态）
+      driver.close()
+      this.driver = previous.driver
+      this.authority = previous.authority
+      this.session = previous.session
+      this.demoMode = previous.demoMode
+      this.lifecycle = previous.lifecycle
+      this.lastSaveOk = false
+      throw error
     }
-    await this.persistNow()
+    if (previous.driver && previous.driver !== driver) previous.driver.close()
     this.hasVault = true
     this.lifecycle = 'unlocked'
     this.errorCode = null
@@ -458,6 +551,7 @@ export class VaultRuntime {
   private async resetLocalData(): Promise<{ ok: true }> {
     this.closeAuthority()
     this.session = null
+    // 注意：reset 只清数据，不清写者围栏 —— 围栏属于 lease，不属于某一份 vault。
     this.demoMode = false
     await deleteVault()
     this.hasVault = false

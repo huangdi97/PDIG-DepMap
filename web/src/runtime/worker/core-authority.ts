@@ -104,6 +104,7 @@ export class AuthorityError extends Error {
     | 'IMPORT_FAILED'
     | 'UNSUPPORTED_FORMAT'
     | 'FILE_TOO_LARGE'
+    | 'LEASE_LOST'
 
   constructor(code: AuthorityError['code'], message: string) {
     super(message)
