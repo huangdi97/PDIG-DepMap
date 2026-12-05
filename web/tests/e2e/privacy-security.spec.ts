@@ -239,8 +239,8 @@ test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理
   await expect
     .poll(
       async () =>
-        (await optionTexts(planDialog.getByLabel('2. 选择目标对象', { exact: true }))).some((text) =>
-          text.includes('•••••• · #'),
+        (await optionTexts(planDialog.getByLabel('2. 选择目标对象', { exact: true }))).some(
+          (text) => text.includes('•••••• · #'),
         ),
       { timeout: 15_000 },
     )
