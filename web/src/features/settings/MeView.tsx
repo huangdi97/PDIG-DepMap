@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
-import type { DiagnosticsProjection } from '../../runtime/protocol.ts'
+import type { DiagnosticsProjection, InfrastructureProjection } from '../../runtime/protocol.ts'
 import { Badge, Button, Field, Select, SectionHeader } from '../../components/primitives/index.tsx'
+import { Sensitive } from '../../privacy/Sensitive.tsx'
 
 export function MeView(): ReactNode {
-  const { status, prefs, setPrefs, lock, runCommand, runQuery, notify } = useRuntime()
+  const { status, prefs, setPrefs, lock, runCommand, runQuery, notify, revision } = useRuntime()
   const [backupPassword, setBackupPassword] = useState('')
   const [useSeparatePassword, setUseSeparatePassword] = useState(false)
   const [restoreText, setRestoreText] = useState('')
@@ -14,6 +15,17 @@ export function MeView(): ReactNode {
   const [resetArmed, setResetArmed] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
 
+  const [materials, setMaterials] = useState<InfrastructureProjection['materials'] | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    void runQuery({ type: 'get_infrastructure' }).then((result) => {
+      if (cancelled || !result) return
+      setMaterials(result.materials)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [runQuery, revision])
   if (!status) return null
 
   const exportBackup = async (): Promise<void> => {
@@ -110,6 +122,87 @@ export function MeView(): ReactNode {
             数据来源
           </Button>
         </div>
+      </section>
+
+      <section className="panel" data-testid="me-materials">
+        <SectionHeader
+          title="身份与资料"
+          detail="这里只做入口：身份锚点、地区事实、维护资料都来自已确认对象上的受治理结构，编辑在对象详情里完成。"
+        />
+        {materials ? (
+          <>
+            <dl className="facts facts-grid">
+              <div>
+                <dt>身份锚点</dt>
+                <dd>
+                  {materials.identityAnchors.length} 个 · 已确认类型{' '}
+                  {materials.identityAnchors.filter((anchor) => anchor.subtype !== null).length} 个
+                </dd>
+              </div>
+              <div>
+                <dt>地区事实</dt>
+                <dd>
+                  {materials.regionCount} 个地区
+                  {materials.regionFacet ? ` · 视角 ${materials.regionFacet}` : ''}
+                </dd>
+              </div>
+              <div>
+                <dt>维护资料</dt>
+                <dd>
+                  {materials.maintenance.factCount} 条事实 ·{' '}
+                  {materials.maintenance.nodesWithSchedules} 个维护节点
+                </dd>
+              </div>
+              <div>
+                <dt>未记录地区</dt>
+                <dd>{materials.unassignedCount} 个对象</dd>
+              </div>
+            </dl>
+            {materials.identityAnchors.length === 0 ? (
+              <p className="form-note" data-testid="me-materials-empty">
+                还没有已确认的身份锚点。没有记录不代表你没有手机号或邮箱，只表示它们还没有写入
+                PDIG。
+              </p>
+            ) : (
+              <ul className="material-list">
+                {materials.identityAnchors.map((anchor) => (
+                  <li key={anchor.id}>
+                    <button
+                      type="button"
+                      className="material-row"
+                      onClick={() => navigate(`/infrastructure/${anchor.id}`)}
+                    >
+                      <span className="object-name">
+                        <Sensitive value={anchor.name} />
+                      </span>
+                      <span className="object-meta">
+                        {anchor.subtype === 'phone_number'
+                          ? '手机号（已确认）'
+                          : anchor.subtype === 'email_address'
+                            ? '邮箱（已确认）'
+                            : anchor.subtype === 'other_identity'
+                              ? '其他身份（已确认）'
+                              : '身份类型未确认'}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="form-note">
+              未记录 ≠ 没有：空白只表示 PDIG
+              里还没有这条记录。地区和维护资料不能从号码区号、币种或品牌推断。
+            </p>
+            <div className="inline-actions">
+              <Button onClick={() => navigate('/infrastructure')}>在基础设施中管理对象</Button>
+              <Button variant="ghost" onClick={() => navigate('/import')}>
+                导入账单生成提案
+              </Button>
+            </div>
+          </>
+        ) : (
+          <p className="form-note">正在读取已确认资料…</p>
+        )}
       </section>
 
       <section className="panel">

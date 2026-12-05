@@ -1,3 +1,19 @@
+> **（最新）WEB vNEXT 收口（2026-12-06 · 分支 `feat/web-living-infrastructure-vnext`）**
+> —— PR #10 已合并进 `main`（merge commit `0ffd7c1c`，tree 与已验证 head `c4f7c0c3` **完全一致**），
+> `publish-web` 在同一 SHA 重新发布 gh-pages。
+> —— 合并前修掉两个真实阻塞：`docs/web-vnext/NEXT_SESSION_PROMPT.md` 让 core docs prettier gate 变红；
+> `website/app/BUILD_SHA256SUMS.txt` + `sw-manifest.json` 在 `8c790269` 被删除（会让 publish 的
+> `sha256sum -c` 失败，且离线 SW 永不激活 —— 本地 chromium E2E-15 就是因此失败）。
+> —— 分支审计：29 个远端分支逐一 `rev-list --left-right --count` 实测，除本分支外全部为
+> 「已并入」或「已被后续取代」，无一需要合并；`gh-pages` 按约定永不合并。详见
+> `docs/web-vnext/BRANCH_MERGE_LOG.md`。
+> —— PR #11（后续分支工作）逐项收口 web backlog ①–⑤：`?region=` 深链 + 地区抽屉 / privacy 收口 /
+> 四屏重构（Records·Import·Search·Me）/ 维护编辑器 + occurrence 投影 + PresentationProfile 持久化 /
+> 无障碍与逐状态视觉证据 + CI 矩阵。
+> —— 本地证据：`web: npm run check` PASS；chromium 全量 e2e PASS（数字见 PR #11 CI）；
+> `artifacts/web-states/local/` 11 张状态截图 + `MANIFEST.json`（**仅本机证据，不是 CI 像素基线**）。
+> —— 明确未声明：`IOS_BUILD` / `*_RUNTIME` / `HUMAN_VISUAL_ACCEPTED`（无 macOS、无真机、无人工验收）。
+
 > **（最新）ANDROID TABLET FONT-1.5 已在 CI 闭环（2026-11-12 · 分支 `fix/tablet-capture-swipe` · HEAD `84c6211c`）**
 > —— 因果更正：`PostFreezeEvidenceSeedTest.seedPhoneMakeBeforeBreakJourney` 建计划时**已经**认领 must-change
 > （诊断行 `SEEDED_PLAN_ACTIONS=…rpn-change-1:change:done=false:claims=<account>|authentication/<service>|recovery`，

@@ -12,6 +12,7 @@ import {
   Select,
 } from '../../components/primitives/index.tsx'
 import { MaskedGovernanceNote, Sensitive, useMaskedGovernance } from '../../privacy/Sensitive.tsx'
+import { MaintenancePanel } from './MaintenancePanel.tsx'
 
 const RELATION_OPTIONS = [
   { value: 'funding_source', label: 'funding_source（支付资金来源）' },
@@ -367,6 +368,8 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
         </p>
         <Button onClick={() => navigate('/change')}>查看变更中心</Button>
       </section>
+
+      <MaintenancePanel detail={detail} onChanged={() => void load()} />
 
       {detail.findings.length > 0 ? (
         <section className="panel">

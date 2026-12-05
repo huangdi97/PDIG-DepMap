@@ -162,6 +162,13 @@ async function expectNoCanary(page: Page, scope?: Locator): Promise<void> {
   for (const canary of CANARIES) expect(html).not.toContain(canary)
 }
 
+/** `<option>` 在未展开时不是“渲染文本”，innerText 可能为空 —— 用 textContent 读取。 */
+async function optionTexts(locator: Locator): Promise<string[]> {
+  return locator
+    .locator('option')
+    .evaluateAll((nodes) => nodes.map((node) => (node.textContent ?? '').trim()))
+}
+
 test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理动作被门控', async ({ page }) => {
   await createVault(page)
   await openNav(page, '基础设施')
@@ -203,10 +210,7 @@ test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理
   await page.getByRole('button', { name: '添加关系' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  const peerOptions = await dialog
-    .getByLabel('另一端对象', { exact: true })
-    .locator('option')
-    .allInnerTexts()
+  const peerOptions = await optionTexts(dialog.getByLabel('另一端对象', { exact: true }))
   expect(peerOptions.join('|')).not.toMatch(/CANARY/)
   expect(peerOptions.some((text) => text.includes('•••••• · #'))).toBe(true)
   await expectNoCanary(page, dialog)
@@ -231,10 +235,7 @@ test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理
     .getByRole('button', { name: '创建计划' })
     .click()
   const planDialog = page.getByRole('dialog')
-  const targetOptions = await planDialog
-    .getByLabel('2. 选择目标对象', { exact: true })
-    .locator('option')
-    .allInnerTexts()
+  const targetOptions = await optionTexts(planDialog.getByLabel('2. 选择目标对象', { exact: true }))
   expect(targetOptions.join('|')).not.toMatch(/CANARY/)
   expect(targetOptions.some((text) => text.includes('•••••• · #'))).toBe(true)
   await expectNoCanary(page, planDialog)
@@ -245,10 +246,7 @@ test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理
   await expect(page.getByTestId('import-view')).toBeVisible({ timeout: 30_000 })
   await expectNoCanary(page)
   await expect(page.getByTestId('masked-governance-note').first()).toBeVisible()
-  const accountOptions = await page
-    .getByLabel('账单归属账户', { exact: true })
-    .locator('option')
-    .allInnerTexts()
+  const accountOptions = await optionTexts(page.getByLabel('账单归属账户', { exact: true }))
   expect(accountOptions.join('|')).not.toMatch(/CANARY/)
   expect(accountOptions.some((text) => text.includes('•••••• · #'))).toBe(true)
 
