@@ -103,3 +103,40 @@ cd ..\..\core; npm run check
 [ ] privacy 收口            [ ] 四屏重构
 [ ] 维护编辑器              [ ] 视觉证据矩阵
 ```
+
+## 5. 分支审计 → 合并到 main（新会话第一件事）
+
+审计时间点：`origin/main` = `d834769a`（默认分支确实是 `main`；`master` 是 main 的**祖先**，早已并入，不要把工作合到 master）。
+判定方法：`git rev-list --left-right --count origin/main...origin/<b>` —— **左列 = main 有而分支没有；右列 = 分支有而 main 没有（右列才是待合并提交数）**。
+
+实测分类（右列 = 未合并提交数）：
+
+| 类别            | 分支                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | 未合并       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 本工作          | `feat/web-living-infrastructure-vnext`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 10（PR #10） |
+| 有待合并提交    | `feat/ios-ui-vnext-translation`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | 31           |
+|                 | `feat/web-vnext-product`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | 7            |
+|                 | `feat/android-gpu-globe-r12`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | 6            |
+|                 | `test/visual-baseline`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | 5            |
+|                 | `ci/contract-validators` / `docs/scope-and-ios-issue` / `test/wechat-e2e`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 各 1         |
+| 已完全并入 main | `closure/ios-xcuitest` `engineering/baseline-v1` `feat/android-production-release` `feat/android-ui-vnext-translation` `feat/global-quality-v0.1.0` `feat/mvp02-global-source` `feat/mvp03-living-graph` `feat/pdig-ui-vnext` `feat/pdig-uiux-refinement` `feat/pdig-v0.3.0` `feat/product-v0.2.0-usability` `feat/web-vnext` `fix/tablet-capture-swipe` `merge/main-into-android` `release/product-v0.1.0` `release/product-v0.1.1` `release/product-v0.2.0` `release/product-v0.3.1` `test/multiclient-runtime-visual-sweep` `master` | 0            |
+| 特殊            | `gh-pages`（站点产物，永不合并进 main）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 7            |
+
+左右列都要在新会话里重跑确认，不要照抄本表。
+
+### 合并纪律（逐分支执行，不许一把梭）
+
+1. 先 `git fetch --all --prune`，逐分支重跑 `rev-list --left-right --count`，右列 > 0 才进入合并。
+2. 看右列提交到底改了什么：`git log --oneline origin/main..origin/<b>`、`git diff --stat origin/main...origin/<b>`。
+   只要触及 `core/`、`spec/`、`fixtures/`、`conformance/` 的语义，就必须补跑 `core/npm run check` 与 `node tools/conformance/run.mjs`。
+3. worktree 里 `git merge --no-ff origin/<b>`，冲突逐个人工解决；禁止 `-X ours/theirs` 一把梭，禁止强推 main。
+4. 合并后必须绿：`core/npm run check` + `web/npm run typecheck` + chromium e2e；任何一项不过就 `git merge --abort` 并记录原因。
+5. 一次一个分支、一个 PR，CI 绿再合，结果回写本文件。
+6. 删远端分支必须单独确认（不可逆），不顺手删。
+7. 冲突无法判断语义时停下来问，不要猜。
+
+### 已知风险
+
+- "1 个未合并提交"的老分支多半是历史文档/截图尾提交，可能已被后续取代：判定过期就只记录、不合并。
+- `feat/ios-ui-vnext-translation`（31 个提交、落后两千余）风险最高，放最后单独评审。
+- Android/iOS 分支合并后不得声称 `IOS_BUILD` / `*_RUNTIME` 通过：本机没有 macOS 与真机。
