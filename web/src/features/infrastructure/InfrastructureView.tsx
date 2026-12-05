@@ -165,7 +165,10 @@ export function NodeCreateDialog({ onClose }: { onClose: () => void }): ReactNod
   const [name, setName] = useState('')
   const [issuer, setIssuer] = useState('')
   const [last4, setLast4] = useState('')
-  const [subtype, setSubtype] = useState('phone')
+  const [subtype, setSubtype] = useState<'phone_number' | 'email_address' | 'other_identity'>(
+    'phone_number',
+  )
+  const [identifier, setIdentifier] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -180,7 +183,30 @@ export function NodeCreateDialog({ onClose }: { onClose: () => void }): ReactNod
       name: name.trim(),
       ...(kind === 'payment_instrument' && issuer.trim() !== '' ? { issuer: issuer.trim() } : {}),
       ...(kind === 'payment_instrument' && last4.trim() !== '' ? { last4: last4.trim() } : {}),
-      ...(kind === 'identity_anchor' ? { fields: { subtype } } : {}),
+      ...(kind === 'identity_anchor'
+        ? {
+            fields: {
+              // 受治理的确认结构：不再写裸 fields.subtype（spec: 裸键不是确认权威）。
+              identity_anchor_profile: {
+                version: 1,
+                subtype,
+                verification_basis_type: 'user_confirmed',
+                confirmed_at: new Date().toISOString(),
+                evidence_refs: ['web:manual-entry'],
+                ...(subtype !== 'other_identity' && identifier.trim() !== ''
+                  ? {
+                      identifier: {
+                        value: identifier.trim(),
+                        verification_basis_type: 'user_confirmed',
+                        confirmed_at: new Date().toISOString(),
+                        evidence_refs: ['web:manual-entry'],
+                      },
+                    }
+                  : {}),
+              },
+            },
+          }
+        : {}),
     }
     setBusy(true)
     const result = await runCommand({ type: 'create_node', payload })
@@ -221,17 +247,27 @@ export function NodeCreateDialog({ onClose }: { onClose: () => void }): ReactNod
         hint="只填你愿意记录的部分。"
       />
       {kind === 'identity_anchor' ? (
-        <Select
-          label="身份锚点类型"
-          value={subtype}
-          onChange={setSubtype}
-          options={[
-            { value: 'phone', label: '手机号' },
-            { value: 'email', label: '邮箱' },
-            { value: 'other', label: '其他' },
-          ]}
-          hint="只有标记为手机号的锚点才可能使用「更换手机号」模板。"
-        />
+        <>
+          <Select
+            label="身份锚点类型（受治理确认）"
+            value={subtype}
+            onChange={(value) => setSubtype(value as typeof subtype)}
+            options={[
+              { value: 'phone_number', label: '手机号' },
+              { value: 'email_address', label: '邮箱' },
+              { value: 'other_identity', label: '其他身份' },
+            ]}
+            hint="只有已确认 subtype=phone_number 的锚点才能使用「更换手机号」模板。"
+          />
+          {subtype !== 'other_identity' ? (
+            <Field
+              label={subtype === 'phone_number' ? '号码（可选）' : '邮箱（可选）'}
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
+              hint="仅当你确认这是当前真实使用的标识时才填写；留空表示暂未记录。"
+            />
+          ) : null}
+        </>
       ) : null}
       {kind === 'payment_instrument' ? (
         <>

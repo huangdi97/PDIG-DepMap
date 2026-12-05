@@ -180,3 +180,6 @@ web/artifacts/
 **/oh_modules/
 **/node_modules/
 tools/ui-vnext/image-metrics/*.class
+
+# Copied from spec/ui-vnext/assets by web/scripts/sync-earth-assets.mjs (sha256 verified at build time).
+web/public/earth/

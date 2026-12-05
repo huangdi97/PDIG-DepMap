@@ -7,6 +7,18 @@
  * - 不计算 readiness / stale / verification（用 Core 的纯函数）
  * - findings 由 Core `generateInfrastructureFindings` 产出，输入只来自已确认 Reality
  */
+import {
+  currentRegionFacts,
+  decodeIdentityAnchorProfile,
+  decodeMaintenanceProfile,
+  decodeRegionFacts,
+  regionLens,
+  regionLensConflictTerritories,
+  type IdentityAnchorProfile,
+  type MaintenanceProfileDecode,
+  type RegionFacet,
+  type RegionFact,
+} from '@core/domain/canonical-profiles.ts'
 import type { SqliteDriver } from '@core/db/driver.ts'
 import { LATEST_SCHEMA_VERSION, currentSchemaVersion, migrate } from '@core/schema/migrations.ts'
 import { checkGraphIntegrity, exportGraph, importGraph } from '@core/services/graph-serialize.ts'
@@ -72,6 +84,8 @@ import type {
   SearchProjection,
   WebCommand,
   WebQuery,
+  RegionAggregate,
+  RegionLensView,
 } from '../protocol.ts'
 
 const NODE_KIND_LABELS: Array<{ kind: NodeKind; label: string }> = [
@@ -83,6 +97,32 @@ const NODE_KIND_LABELS: Array<{ kind: NodeKind; label: string }> = [
   { kind: 'device', label: '设备' },
   { kind: 'custom', label: '自定义' },
 ]
+
+const REGION_LABEL_FORMATTER: Intl.DisplayNames | null = (() => {
+  try {
+    return new Intl.DisplayNames(['zh-Hans'], { type: 'region' })
+  } catch {
+    return null
+  }
+})()
+
+/**
+ * 消费端地区展示名。
+ *
+ * 这是 presentation，不是 Canonical 事实：用运行环境自带的 Intl 数据（离线、无网络），
+ * 取不到就退回 ISO 代码本身，绝不推断用户所在地区。
+ */
+function regionLabel(territoryCode: string): string {
+  if (REGION_LABEL_FORMATTER !== null) {
+    try {
+      const label = REGION_LABEL_FORMATTER.of(territoryCode)
+      if (typeof label === 'string' && label !== '' && label !== territoryCode) return label
+    } catch {
+      // 非法代码：退回代码本身。
+    }
+  }
+  return territoryCode
+}
 
 const CHANGE_BOUNDARY_BY_KIND: Partial<Record<NodeKind, string>> = {
   account: '账户变更尚未开放正式可执行模板；不会用通用步骤替代真实变更语义。',
@@ -104,6 +144,7 @@ export class AuthorityError extends Error {
     | 'IMPORT_FAILED'
     | 'UNSUPPORTED_FORMAT'
     | 'FILE_TOO_LARGE'
+    | 'LEASE_LOST'
 
   constructor(code: AuthorityError['code'], message: string) {
     super(message)
@@ -731,7 +772,31 @@ export class CoreAuthority {
       archived: node.archived,
       dependencyCount: edges.length,
       unknownCriticalityCount: edges.filter((edge) => edge.criticality === 'unknown').length,
+      identitySubtype: this.identitySubtypeOf(node),
+      regionTerritory: this.regionTerritoryOf(node),
     }
+  }
+
+  /** 受治理 subtype：只认 identity_anchor_profile，裸 fields.subtype 不作数。 */
+  private identitySubtypeOf(node: DepNode): string | null {
+    const decoded = decodeIdentityAnchorProfile(node.kind, node.fields)
+    return decoded.confirmed ? decoded.profile.subtype : null
+  }
+
+  private identityProfileOf(node: DepNode): IdentityAnchorProfile | null {
+    const decoded = decodeIdentityAnchorProfile(node.kind, node.fields)
+    return decoded.confirmed ? decoded.profile : null
+  }
+
+  /** 当前地区事实（confirmed + 有效期内）。未记录/冲突返回 null，绝不猜测。 */
+  private currentRegionFactsOf(node: DepNode): RegionFact[] {
+    const decoded = decodeRegionFacts(node.fields)
+    return currentRegionFacts(decoded.facts, this.now())
+  }
+
+  private regionTerritoryOf(node: DepNode): string | null {
+    const lens = regionLens(this.currentRegionFactsOf(node))
+    return lens.status === 'selected' ? lens.territoryCode : null
   }
 
   private groupView(group: DependencyGroup): GroupView {
@@ -1000,6 +1065,7 @@ export class CoreAuthority {
         activePlans: openPlans.length,
       },
       byKind,
+      regionLens: this.regionLensView(nodes),
       keyInfrastructure: [...summaries]
         .sort((a, b) => b.dependencyCount - a.dependencyCount || (a.name < b.name ? -1 : 1))
         .slice(0, 6),
@@ -1020,7 +1086,74 @@ export class CoreAuthority {
       archivedCount: nodes.filter((node) => node.archived).length,
       nodes: nodes.map((node) => this.nodeSummary(node)),
       templates: NODE_KIND_LABELS,
+      regionLens: this.regionLensView(nodes),
     }
+  }
+
+  /**
+   * Region Lens 聚合：只统计已确认且当前有效的 RegionFact。
+   *
+   * 规则（spec/proposals/region-facts-v1.md §9–§10）：
+   * - 未记录地区的对象进入 unassignedCount（未记录 ≠ 现实中不存在）。
+   * - 同优先级地区冲突：该对象不进入任何地区计数，并标记 needs_review。
+   * - 聚合本身不改写任何事实，也不产生 ChangePlan / Dependency。
+   */
+  private regionLensView(nodes: DepNode[]): RegionLensView {
+    const byTerritory = new Map<string, DepNode[]>()
+    const conflicts = new Set<string>()
+    let unassignedCount = 0
+    let facet: RegionFacet | null = null
+
+    for (const node of nodes) {
+      if (node.archived) continue
+      const facts = this.currentRegionFactsOf(node)
+      if (facts.length === 0) {
+        unassignedCount += 1
+        continue
+      }
+      const lens = regionLens(facts)
+      if (lens.status === 'selected') {
+        facet ??= lens.facet
+        const bucket = byTerritory.get(lens.territoryCode) ?? []
+        bucket.push(node)
+        byTerritory.set(lens.territoryCode, bucket)
+        continue
+      }
+      if (lens.status === 'needs_review') {
+        facet ??= lens.facet
+        for (const code of regionLensConflictTerritories(facts)) conflicts.add(code)
+      }
+    }
+
+    const attentionIds = new Set(this.attentionNodeIds())
+    const regions: RegionAggregate[] = [...byTerritory.entries()]
+      .map(([territoryCode, bucket]) => ({
+        territoryCode,
+        label: regionLabel(territoryCode),
+        objectCount: bucket.length,
+        byKind: NODE_KIND_LABELS.map((entry) => ({
+          kind: entry.kind,
+          count: bucket.filter((node) => node.kind === entry.kind).length,
+        })).filter((entry) => entry.count > 0),
+        attentionCount: bucket.filter((node) => attentionIds.has(node.id)).length,
+        needsReviewCount: 0,
+      }))
+      .sort(
+        (a, b) => b.objectCount - a.objectCount || a.territoryCode.localeCompare(b.territoryCode),
+      )
+
+    return {
+      status: regions.length === 0 ? 'unknown' : conflicts.size > 0 ? 'needs_review' : 'selected',
+      facet,
+      regions,
+      unassignedCount,
+      conflictTerritories: [...conflicts].sort(),
+    }
+  }
+
+  /** 需要关注的对象集合（来自 Core findings，不由 UI 计算）。 */
+  private attentionNodeIds(): string[] {
+    return this.findings().findings.flatMap((finding) => finding.relatedNodeIds)
   }
 
   private changeTemplatesFor(
@@ -1029,7 +1162,9 @@ export class CoreAuthority {
     return listActiveTemplates()
       .filter((template) => {
         if (template.id === 'replace_phone_number') {
-          return node.kind === 'identity_anchor' && node.fields['subtype'] === 'phone'
+          // 场景资格来自受治理确认：必须是 identity_anchor 且已确认 subtype=phone_number。
+          // 裸 fields.subtype 永远不是 authority（identity-anchor-subtype-v1）。
+          return this.identitySubtypeOf(node) === 'phone_number'
         }
         return node.kind === 'payment_instrument'
       })
@@ -1083,6 +1218,9 @@ export class CoreAuthority {
       records: relatedRecords.slice(0, 20),
       changeTemplates: templates,
       changeBoundary: boundary,
+      identityProfile: this.identityProfileOf(node),
+      regionFacts: this.currentRegionFactsOf(node),
+      maintenance: decodeMaintenanceProfile(node.fields),
     }
   }
 

@@ -10,7 +10,13 @@ const HERE = dirname(fileURLToPath(import.meta.url))
  * - 所有浏览器都跑同一套 functional 断言（不按浏览器跳过功能）。
  * - 视觉基线只由 visual-chromium 生成，且仅在固定环境（CI Ubuntu）作为回归基线；
  *   本地截图是 candidate evidence，不与 CI 基线混比。
+ * - 本地宿主若被安全软件隔离了 bundled chromium / headless-shell 可执行文件，
+ *   可设置 PW_CHANNEL=chrome|msedge 使用本机已安装的 Chromium 分支跑同一套断言。
+ *   CI（Ubuntu）不设置该变量，仍使用 Playwright 自带 build，基线环境不变。
  */
+const CHANNEL = process.env['PW_CHANNEL'] ?? ''
+const channel = CHANNEL === '' ? {} : ({ channel: CHANNEL } as const)
+
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 120_000,
@@ -33,13 +39,25 @@ export default defineConfig({
     timeout: 120_000,
   },
   projects: [
-    { name: 'chromium', testIgnore: /visual\.spec\.ts/, use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', testIgnore: /visual\.spec\.ts/, use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', testIgnore: /visual\.spec\.ts/, use: { ...devices['Desktop Safari'] } },
+    {
+      name: 'chromium',
+      testIgnore: /visual\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], ...channel },
+    },
+    {
+      name: 'firefox',
+      testIgnore: /visual\.spec\.ts/,
+      use: { ...devices['Desktop Firefox'] },
+    },
+    {
+      name: 'webkit',
+      testIgnore: /visual\.spec\.ts/,
+      use: { ...devices['Desktop Safari'] },
+    },
     {
       name: 'visual-chromium',
       testMatch: /visual\.spec\.ts/,
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 } },
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 }, ...channel },
     },
   ],
 })

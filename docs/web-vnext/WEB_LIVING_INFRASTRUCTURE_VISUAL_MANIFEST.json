@@ -1,0 +1,27 @@
+{
+  "schema": "pdig.web.living-infrastructure.visual-manifest.v1",
+  "generatedAt": "2026-11-19",
+  "sourceHead": "7d2e52a5",
+  "status": "NO_VISUAL_EVIDENCE_IN_THIS_ROUND",
+  "humanVisualAccepted": "NOT_RUN",
+  "note": "No screenshots or motion evidence were captured in this round. The existing Playwright visual project artifacts under web/artifacts/visual are from the automated visual.spec.ts run and are not a substitute for per-state capture or for human acceptance.",
+  "requiredCaptureMetadata": [
+    "sourceHead",
+    "buildHash",
+    "browser",
+    "browserVersion",
+    "viewport",
+    "devicePixelRatio",
+    "dataMode",
+    "fixtureId",
+    "route",
+    "state",
+    "camera",
+    "motionState",
+    "privacyState",
+    "navigationSequence",
+    "assertions",
+    "captureTime"
+  ],
+  "captures": []
+}
