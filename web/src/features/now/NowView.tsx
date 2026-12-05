@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
+import { useRegionParam } from '../../app/region.ts'
+import { kindLabel } from '../../app/labels.ts'
 import type { NowProjection } from '../../runtime/protocol.ts'
 import { EarthView } from '../../earth/EarthView.tsx'
 import {
@@ -12,22 +14,14 @@ import {
   SectionHeader,
 } from '../../components/primitives/index.tsx'
 import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
-
-const KIND_LABEL: Record<string, string> = {
-  identity_anchor: '身份锚点',
-  payment_instrument: '支付工具',
-  account: '账户',
-  service: '服务',
-  membership: '会员',
-  device: '设备',
-  custom: '自定义',
-}
+import { RegionBanner, RegionDrawer } from '../region/RegionLens.tsx'
 
 export function NowView(): ReactNode {
   const { runQuery, revision } = useRuntime()
   const [data, setData] = useState<NowProjection | null>(null)
   const [loading, setLoading] = useState(true)
-  const [selectedRegion, setSelectedRegion] = useState<string | null>(null)
+  const [region, setRegion] = useRegionParam()
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -46,8 +40,48 @@ export function NowView(): ReactNode {
   if (!data)
     return <EmptyState title="暂时无法读取数据" detail="请重新加载页面或检查浏览器存储状态。" />
 
+  /**
+   * 地区视角只收敛「展示哪些已确认实体」：
+   * - 对象清单直接用 Core 的地区 bucket（与摘要里的计数同源）；
+   * - 发现/变更按对象归属过滤，未知归属不会因为“可能有关”被拉进来。
+   */
+  const selectedRegion =
+    region === null
+      ? null
+      : (data.regionLens.regions.find((candidate) => candidate.territoryCode === region) ?? null)
+  const regionLabel = selectedRegion?.label ?? region ?? ''
+  const regionObjects = selectedRegion?.objects ?? []
+  const regionNodeIds = new Set(regionObjects.map((node) => node.id))
+  const scopedInfrastructure =
+    region === null
+      ? data.keyInfrastructure
+      : [...regionObjects].sort(
+          (a, b) => b.dependencyCount - a.dependencyCount || a.name.localeCompare(b.name),
+        )
+  const scopedFindings =
+    region === null
+      ? data.attention
+      : data.attention.filter((finding) =>
+          finding.relatedNodeIds.some((id) => regionNodeIds.has(id)),
+        )
+  const scopedChanges =
+    region === null
+      ? data.changes
+      : data.changes.filter(
+          (plan) => plan.targetNodeId !== null && regionNodeIds.has(plan.targetNodeId),
+        )
+
+  const selectRegion = (code: string | null): void => {
+    setRegion(code)
+    setDrawerOpen(code !== null)
+  }
+  const exitRegion = (): void => {
+    setRegion(null)
+    setDrawerOpen(false)
+  }
+
   return (
-    <div className="stack" data-testid="now-view">
+    <div className="stack" data-testid="now-view" data-region={region ?? ''}>
       <header className="page-head">
         <div>
           <p className="page-kicker">现在</p>
@@ -57,6 +91,15 @@ export function NowView(): ReactNode {
           </p>
         </div>
       </header>
+
+      {region !== null ? (
+        <RegionBanner
+          code={region}
+          label={regionLabel}
+          objects={regionObjects}
+          onExit={exitRegion}
+        />
+      ) : null}
 
       <section className="facts-row" aria-label="已确认事实计数">
         <Fact label="已确认对象" value={data.counts.nodes} />
@@ -72,65 +115,58 @@ export function NowView(): ReactNode {
         />
         <EarthView
           regions={data.regionLens.regions}
-          selectedRegion={selectedRegion}
-          onSelectRegion={setSelectedRegion}
+          selectedRegion={region}
+          onSelectRegion={selectRegion}
         />
-        {selectedRegion !== null
-          ? (() => {
-              const region = data.regionLens.regions.find(
-                (candidate) => candidate.territoryCode === selectedRegion,
-              )
-              if (!region) return null
-              return (
-                <div className="region-summary">
-                  <h3>{region.label}</h3>
-                  <p>
-                    已确认对象 {region.objectCount} 个
-                    {region.byKind.length > 0
-                      ? `：${region.byKind.map((entry) => `${KIND_LABEL[entry.kind] ?? entry.kind} ${entry.count}`).join(' · ')}`
-                      : ''}
-                  </p>
-                  {region.attentionCount > 0 ? (
-                    <p className="region-summary-attention">{region.attentionCount} 项需要关注</p>
-                  ) : null}
-                  {data.regionLens.unassignedCount > 0 ? (
-                    <p className="region-summary-note">
-                      另有 {data.regionLens.unassignedCount}{' '}
-                      个对象未记录地区事实（未记录不代表不存在）。
-                    </p>
-                  ) : null}
-                  <Button variant="ghost" onClick={() => navigate('/infrastructure')}>
-                    在基础设施中查看
-                  </Button>
-                </div>
-              )
-            })()
-          : null}
+        {data.regionLens.unassignedCount > 0 ? (
+          <p className="region-summary-note">
+            另有 {data.regionLens.unassignedCount} 个对象未记录地区事实（未记录不代表不存在）。
+          </p>
+        ) : null}
       </section>
 
-      <section className="panel">
+      <section
+        className="panel"
+        data-testid="now-infrastructure"
+        data-region={region ?? ''}
+        aria-label={region === null ? '关键基础设施' : `${regionLabel}的关键基础设施`}
+      >
         <SectionHeader
-          title="关键基础设施"
+          title={region === null ? '关键基础设施' : `关键基础设施 · ${regionLabel}`}
           detail={
-            data.byKind.length === 0
-              ? '还没有任何已记录对象。'
+            scopedInfrastructure.length === 0
+              ? region === null
+                ? '还没有任何已记录对象。'
+                : '该地区以外的对象不会在这里出现。'
               : '按依赖数量排序，仅代表记录强度，不代表安全程度。'
           }
           action={<Button onClick={() => navigate('/infrastructure')}>查看全部</Button>}
         />
-        {data.keyInfrastructure.length === 0 ? (
-          <EmptyState
-            title="当前没有已记录的基础设施"
-            detail="这里没有记录，不代表现实中没有这些对象。"
-            action={
-              <Button variant="primary" onClick={() => navigate('/infrastructure')}>
-                添加第一个对象
-              </Button>
-            }
-          />
+        {scopedInfrastructure.length === 0 ? (
+          region === null ? (
+            <EmptyState
+              title="当前没有已记录的基础设施"
+              detail="这里没有记录，不代表现实中没有这些对象。"
+              action={
+                <Button variant="primary" onClick={() => navigate('/infrastructure')}>
+                  添加第一个对象
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState
+              title="没有该地区的已确认对象"
+              detail="这里没有记录，不代表现实中不存在；系统不会回退到未确认数据，也不会把其它地区的对象算进来。"
+              action={
+                <Button variant="ghost" onClick={exitRegion}>
+                  回到全球视角
+                </Button>
+              }
+            />
+          )
         ) : (
           <ul className="object-list">
-            {data.keyInfrastructure.map((node) => (
+            {scopedInfrastructure.map((node) => (
               <li key={node.id}>
                 <button
                   type="button"
@@ -141,7 +177,7 @@ export function NowView(): ReactNode {
                     <Sensitive value={node.name} />
                   </span>
                   <span className="object-meta">
-                    {KIND_LABEL[node.kind] ?? node.kind}
+                    {kindLabel(node.kind)}
                     {node.issuer ? ' · ' : ''}
                     {node.issuer ? <Sensitive value={node.issuer} /> : null}
                   </span>
@@ -159,14 +195,14 @@ export function NowView(): ReactNode {
           detail="变更计划是意图与影响快照，不是已经发生的现实。"
           action={<Button onClick={() => navigate('/change')}>变更中心</Button>}
         />
-        {data.changes.length === 0 ? (
+        {scopedChanges.length === 0 ? (
           <EmptyState
             title="当前没有进行中的变更"
             detail="没有计划不代表没有风险；只是目前没有已记录的变更意图。"
           />
         ) : (
           <ul className="plan-list">
-            {data.changes.map((plan) => (
+            {scopedChanges.map((plan) => (
               <li key={plan.id}>
                 <button
                   type="button"
@@ -205,14 +241,14 @@ export function NowView(): ReactNode {
           detail="来自已确认关系的派生发现；absence ≠ non-existence。"
           action={<Button onClick={() => navigate('/findings')}>全部发现</Button>}
         />
-        {data.attention.length === 0 ? (
+        {scopedFindings.length === 0 ? (
           <EmptyState
             title="当前没有派生出的发现"
             detail="这不等于“一切安全”，只表示按现有已确认信息没有触发规则。"
           />
         ) : (
           <ul className="finding-list">
-            {data.attention.map((finding) => (
+            {scopedFindings.map((finding) => (
               <li key={finding.id} className="finding-row">
                 <div className="finding-head">
                   <Badge tone={finding.type === 'PENDING_VERIFICATION' ? 'warn' : 'neutral'}>
@@ -260,6 +296,17 @@ export function NowView(): ReactNode {
           </ol>
         )}
       </section>
+
+      {region !== null && drawerOpen ? (
+        <RegionDrawer
+          code={region}
+          label={regionLabel}
+          objects={regionObjects}
+          unassignedCount={data.regionLens.unassignedCount}
+          onExit={exitRegion}
+          onClose={() => setDrawerOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

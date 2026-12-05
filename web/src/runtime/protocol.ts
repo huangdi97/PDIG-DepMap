@@ -265,6 +265,11 @@ export interface RegionAggregate {
   /** 消费端展示名；地区展示名是 presentation，不是 Canonical 事实。 */
   label: string
   objectCount: number
+  /**
+   * 该地区 bucket 里的已确认对象（与 `objectCount` 一一对应）。
+   * 抽屉与筛选只读这里 —— 计数与清单不可能互相漂移。
+   */
+  objects: NodeSummary[]
   byKind: Array<{ kind: NodeKind; count: number }>
   attentionCount: number
   /** 该地区内部的地区事实冲突数（需要复核，不改变事实）。 */

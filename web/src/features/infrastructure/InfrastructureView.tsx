@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
+import { useRegionParam } from '../../app/region.ts'
+import { KIND_LABEL, kindLabel } from '../../app/labels.ts'
 import type { InfrastructureProjection, NodeCreatePayload } from '../../runtime/protocol.ts'
 import {
   Badge,
@@ -12,16 +14,7 @@ import {
   Select,
 } from '../../components/primitives/index.tsx'
 import { Sensitive } from '../../privacy/Sensitive.tsx'
-
-const KIND_LABEL: Record<string, string> = {
-  identity_anchor: '身份锚点',
-  payment_instrument: '支付工具',
-  account: '账户',
-  service: '服务',
-  membership: '会员',
-  device: '设备',
-  custom: '自定义',
-}
+import { RegionBanner } from '../region/RegionLens.tsx'
 
 export function InfrastructureView(): ReactNode {
   const { runQuery, revision } = useRuntime()
@@ -30,6 +23,7 @@ export function InfrastructureView(): ReactNode {
   const [includeArchived, setIncludeArchived] = useState(false)
   const [creating, setCreating] = useState(false)
   const [loading, setLoading] = useState(true)
+  const [region, setRegion] = useRegionParam()
 
   useEffect(() => {
     let cancelled = false
@@ -44,20 +38,45 @@ export function InfrastructureView(): ReactNode {
     }
   }, [runQuery, revision])
 
-  const nodes = useMemo(() => {
+  /**
+   * 地区视角：只筛已确认对象，且只认 Core 投影出来的 `regionTerritory`。
+   * 归档对象不进入地区 bucket（与 Region Lens 计数口径一致），因此地区视角下不显示归档开关。
+   */
+  const scoped = useMemo(() => {
     if (!data) return []
-    return data.nodes.filter((node) => {
-      if (!includeArchived && node.archived) return false
-      if (filter === 'all') return true
-      return node.kind === filter
-    })
-  }, [data, filter, includeArchived])
+    if (region === null) return data.nodes
+    return data.nodes.filter((node) => !node.archived && node.regionTerritory === region)
+  }, [data, region])
+
+  const nodes = useMemo(
+    () =>
+      scoped.filter((node) => {
+        if (region === null && !includeArchived && node.archived) return false
+        if (filter === 'all') return true
+        return node.kind === filter
+      }),
+    [scoped, filter, includeArchived, region],
+  )
 
   if (loading && !data) return <Loading label="正在读取基础设施" />
   if (!data) return <EmptyState title="无法读取基础设施" />
 
+  const selectedRegion =
+    region === null
+      ? null
+      : (data.regionLens.regions.find((candidate) => candidate.territoryCode === region) ?? null)
+  const regionLabel = selectedRegion?.label ?? region ?? ''
+  const countOf = (kind: string): number =>
+    region === null
+      ? (data.counts.find((entry) => entry.kind === kind)?.count ?? 0)
+      : scoped.filter((node) => node.kind === kind).length
+  const totalCount =
+    region === null
+      ? scoped.filter((node) => includeArchived || !node.archived).length
+      : scoped.length
+
   return (
-    <div className="stack" data-testid="infrastructure-view">
+    <div className="stack" data-testid="infrastructure-view" data-region={region ?? ''}>
       <header className="page-head">
         <div>
           <p className="page-kicker">基础设施</p>
@@ -69,6 +88,15 @@ export function InfrastructureView(): ReactNode {
         </Button>
       </header>
 
+      {region !== null ? (
+        <RegionBanner
+          code={region}
+          label={regionLabel}
+          objects={selectedRegion?.objects ?? []}
+          onExit={() => setRegion(null)}
+        />
+      ) : null}
+
       <div className="chip-row" role="tablist" aria-label="按类型筛选">
         <button
           type="button"
@@ -77,43 +105,54 @@ export function InfrastructureView(): ReactNode {
           className={`chip ${filter === 'all' ? 'active' : ''}`}
           onClick={() => setFilter('all')}
         >
-          全部 {data.nodes.filter((node) => includeArchived || !node.archived).length}
+          全部 {totalCount}
         </button>
-        {data.templates.map((template) => {
-          const count = data.counts.find((entry) => entry.kind === template.kind)?.count ?? 0
-          return (
-            <button
-              key={template.kind}
-              type="button"
-              role="tab"
-              aria-selected={filter === template.kind}
-              className={`chip ${filter === template.kind ? 'active' : ''}`}
-              onClick={() => setFilter(template.kind)}
-            >
-              {template.label} {count}
-            </button>
-          )
-        })}
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(event) => setIncludeArchived(event.target.checked)}
-          />
-          显示已归档（{data.archivedCount}）
-        </label>
+        {data.templates.map((template) => (
+          <button
+            key={template.kind}
+            type="button"
+            role="tab"
+            aria-selected={filter === template.kind}
+            className={`chip ${filter === template.kind ? 'active' : ''}`}
+            onClick={() => setFilter(template.kind)}
+          >
+            {template.label} {countOf(template.kind)}
+          </button>
+        ))}
+        {region === null ? (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(event) => setIncludeArchived(event.target.checked)}
+            />
+            显示已归档（{data.archivedCount}）
+          </label>
+        ) : null}
       </div>
 
       {nodes.length === 0 ? (
-        <EmptyState
-          title="当前没有已记录的对象"
-          detail="这里没有记录，不代表现实中没有这些对象。"
-          action={
-            <Button variant="primary" onClick={() => setCreating(true)}>
-              添加第一个对象
-            </Button>
-          }
-        />
+        region === null ? (
+          <EmptyState
+            title="当前没有已记录的对象"
+            detail="这里没有记录，不代表现实中没有这些对象。"
+            action={
+              <Button variant="primary" onClick={() => setCreating(true)}>
+                添加第一个对象
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            title="没有该地区的已确认对象"
+            detail="这里没有记录，不代表现实中不存在；系统不会回退到未确认数据，也不会把其它地区的对象算进来。"
+            action={
+              <Button variant="ghost" onClick={() => setRegion(null)}>
+                回到全球视角
+              </Button>
+            }
+          />
+        )
       ) : (
         <div className="table" role="table" aria-label="基础设施对象">
           <div className="table-head" role="row">
@@ -134,7 +173,7 @@ export function InfrastructureView(): ReactNode {
               <span role="cell" className="cell-name">
                 <Sensitive value={node.name} />
               </span>
-              <span role="cell">{KIND_LABEL[node.kind] ?? node.kind}</span>
+              <span role="cell">{kindLabel(node.kind)}</span>
               <span role="cell" className="cell-muted">
                 {node.issuer ? <Sensitive value={node.issuer} /> : '—'}
                 {node.last4 ? ' · ' : ''}

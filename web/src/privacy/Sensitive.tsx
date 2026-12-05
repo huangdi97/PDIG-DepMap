@@ -99,3 +99,24 @@ export function SensitiveText({
 export function maskedGovernanceReason(masked: boolean): string | null {
   return masked ? '隐私遮蔽开启时无法完整阅读依据；请先解除遮蔽再做出确认。' : null
 }
+
+/**
+ * 遮蔽状态下的治理门控（Goal 要求：遮蔽时禁用需要读证据的操作）。
+ *
+ * 说明的是「为什么不能点」，而不是静默禁用：
+ * - 按钮 `disabled` + `title` 说明原因；
+ * - 页面另有 `<p role="note">` 可见说明（见 MaskedGovernanceNote）。
+ */
+export function useMaskedGovernance(): { masked: boolean; reason: string | null } {
+  const masked = useMasked()
+  return { masked, reason: maskedGovernanceReason(masked) }
+}
+
+export function MaskedGovernanceNote({ reason }: { reason: string | null }): ReactNode {
+  if (!reason) return null
+  return (
+    <p className="form-note masked-gate" role="note" data-testid="masked-governance-note">
+      {reason}
+    </p>
+  )
+}

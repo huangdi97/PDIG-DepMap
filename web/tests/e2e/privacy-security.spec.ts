@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import {
   PASSWORD,
   addNode,
@@ -141,4 +141,128 @@ test('E2E-14 多标签页单写者：第二个标签页被阻断', async ({ page
   await expect(second.getByTestId('lease-blocked')).toBeVisible({ timeout: 30_000 })
   await expect(second.getByText('PDIG 已在另一个标签页中打开')).toBeVisible()
   await second.close()
+})
+
+/**
+ * E2E-26 —— 遮蔽开启时，全站不得渲染原值（文本 / 属性 / `<option>`）。
+ *
+ * 覆盖的是「遮蔽 ≠ CSS blur」：DOM 里根本没有明文，屏幕阅读器、复制、打印、DevTools
+ * 都拿不到；同时受控操作必须仍然可用或被明确门控（而不是静默坏掉）。
+ */
+const CANARIES = [
+  'CANARY-锚点-alpha',
+  'CANARY-卡-beta',
+  'CANARY-银行-gamma',
+  'CANARY-账户-delta',
+  '+852 9000 1111',
+]
+
+async function expectNoCanary(page: Page, scope?: Locator): Promise<void> {
+  const html = scope ? await scope.innerHTML() : await page.locator('body').innerHTML()
+  for (const canary of CANARIES) expect(html).not.toContain(canary)
+}
+
+test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理动作被门控', async ({ page }) => {
+  await createVault(page)
+  await openNav(page, '基础设施')
+  await addNode(page, {
+    kind: 'identity_anchor',
+    name: CANARIES[0]!,
+    subtype: 'phone',
+    identifier: CANARIES[4]!,
+  })
+  await addNode(page, {
+    kind: 'payment_instrument',
+    name: CANARIES[1]!,
+    issuer: CANARIES[2]!,
+    last4: '4321',
+  })
+  await addNode(page, { kind: 'account', name: CANARIES[3]! })
+  await openNode(page, CANARIES[3]!)
+  await addRelation(page, {
+    relation: 'funding_source',
+    direction: 'incoming',
+    peer: CANARIES[1]!,
+    criticality: 'required',
+  })
+  await expect(page.getByTestId('node-detail')).toContainText(CANARIES[1]!)
+
+  // 开启遮蔽
+  await openNav(page, '我')
+  await page.getByLabel('隐私遮蔽（名称、机构、账号标签）').check()
+
+  // ① 基础设施：列表、属性、DOM 全部无明文
+  await openNav(page, '基础设施')
+  await expect(page.getByTestId('infrastructure-view')).toContainText('••••••')
+  await expectNoCanary(page)
+
+  // ② 对象详情 + 关系对话框：<option> 不得泄漏对象名，确认动作被门控
+  await page.locator('.table-row', { hasText: '••••••' }).first().click()
+  await expect(page.getByTestId('node-detail')).toBeVisible()
+  await expectNoCanary(page)
+  await page.getByRole('button', { name: '添加关系' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  const peerOptions = await dialog
+    .getByLabel('另一端对象', { exact: true })
+    .locator('option')
+    .allInnerTexts()
+  expect(peerOptions.join('|')).not.toMatch(/CANARY/)
+  expect(peerOptions.some((text) => text.includes('•••••• · #'))).toBe(true)
+  await expectNoCanary(page, dialog)
+  const confirmRelation = dialog.getByRole('button', { name: '确认这条关系' })
+  await expect(confirmRelation).toBeDisabled()
+  await expect(confirmRelation).toHaveAttribute('title', /遮蔽/)
+  await expect(dialog.getByTestId('masked-governance-note')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  // ③ 记录 / 现在 / 变更中心
+  await openNav(page, '记录')
+  await expect(page.getByTestId('records-view')).toBeVisible()
+  await expectNoCanary(page)
+  await openNav(page, '现在')
+  await expect(page.getByTestId('now-view')).toBeVisible()
+  await expectNoCanary(page)
+  await openNav(page, '变更')
+  await expect(page.getByTestId('change-view')).toBeVisible()
+  await page
+    .locator('.template-row', { hasText: '更换银行卡' })
+    .getByRole('button', { name: '创建计划' })
+    .click()
+  const planDialog = page.getByRole('dialog')
+  const targetOptions = await planDialog
+    .getByLabel('2. 选择目标对象', { exact: true })
+    .locator('option')
+    .allInnerTexts()
+  expect(targetOptions.join('|')).not.toMatch(/CANARY/)
+  expect(targetOptions.some((text) => text.includes('•••••• · #'))).toBe(true)
+  await expectNoCanary(page, planDialog)
+  await page.keyboard.press('Escape')
+
+  // ④ 导入：来源/账户下拉与治理说明
+  await page.goto('/#/import')
+  await expect(page.getByTestId('import-view')).toBeVisible({ timeout: 30_000 })
+  await expectNoCanary(page)
+  await expect(page.getByTestId('masked-governance-note').first()).toBeVisible()
+  const accountOptions = await page
+    .getByLabel('账单归属账户', { exact: true })
+    .locator('option')
+    .allInnerTexts()
+  expect(accountOptions.join('|')).not.toMatch(/CANARY/)
+  expect(accountOptions.some((text) => text.includes('•••••• · #'))).toBe(true)
+
+  // ⑤ 搜索：即使输入真实名字，结果仍是遮蔽占位
+  await page.keyboard.press('Control+k')
+  const overlay = page.getByRole('dialog', { name: '全局搜索' })
+  await overlay.getByRole('textbox', { name: '搜索' }).fill('CANARY')
+  await expect(page.getByTestId('search-masked')).toBeVisible()
+  await expectNoCanary(page, overlay)
+
+  // ⑥ 解除遮蔽后同一批对象重新可见（证明差异只来自遮蔽，不是数据丢了）
+  await page.keyboard.press('Escape')
+  await openNav(page, '我')
+  await page.getByLabel('隐私遮蔽（名称、机构、账号标签）').uncheck()
+  await openNav(page, '基础设施')
+  await expect(page.getByTestId('infrastructure-view')).toContainText(CANARIES[1]!)
 })

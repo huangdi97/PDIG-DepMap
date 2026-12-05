@@ -11,7 +11,7 @@ import {
   Loading,
   Select,
 } from '../../components/primitives/index.tsx'
-import { Sensitive } from '../../privacy/Sensitive.tsx'
+import { MaskedGovernanceNote, Sensitive, useMaskedGovernance } from '../../privacy/Sensitive.tsx'
 
 const RELATION_OPTIONS = [
   { value: 'funding_source', label: 'funding_source（支付资金来源）' },
@@ -31,6 +31,7 @@ const CAPABILITY_BY_RELATION: Record<string, string> = {
 
 export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
   const { runQuery, runCommand, revision, notify } = useRuntime()
+  const { masked: maskedForGovernance, reason: maskedReason } = useMaskedGovernance()
   const [detail, setDetail] = useState<NodeDetailProjection | null>(null)
   const [loading, setLoading] = useState(true)
   const [adding, setAdding] = useState(false)
@@ -222,6 +223,7 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
             <p className="form-note">
               两条关系不等于两条独立恢复路径。只有在它们确实构成备用关系时才确认组合。
             </p>
+            <MaskedGovernanceNote reason={maskedReason} />
             <ul className="group-select">
               {activeIncoming.map((edge) => (
                 <li key={edge.id}>
@@ -252,7 +254,13 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
                   { value: 'ALL', label: 'ALL（必须同时可用）' },
                 ]}
               />
-              <Button onClick={() => void createGroup()}>确认组合</Button>
+              <Button
+                onClick={() => void createGroup()}
+                disabled={maskedForGovernance}
+                title={maskedReason ?? undefined}
+              >
+                确认组合
+              </Button>
             </div>
           </div>
         ) : null}
@@ -413,6 +421,7 @@ function AddRelationDialog({
   onClose: () => void
 }): ReactNode {
   const { runQuery, runCommand, notify } = useRuntime()
+  const { masked: maskedForGovernance, reason: maskedReason } = useMaskedGovernance()
   const [relation, setRelation] = useState('authenticates')
   const [direction, setDirection] = useState<'incoming' | 'outgoing'>('incoming')
   const [peerId, setPeerId] = useState('')
@@ -464,7 +473,12 @@ function AddRelationDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             取消
           </Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+          <Button
+            variant="primary"
+            onClick={() => void submit()}
+            disabled={busy || maskedForGovernance}
+            title={maskedReason ?? undefined}
+          >
             {busy ? '正在写入…' : '确认这条关系'}
           </Button>
         </>
@@ -473,6 +487,7 @@ function AddRelationDialog({
       <p className="form-note form-note-strong">
         你即将把这条关系确认为现实。它会参与影响分析，直到你显式标记为不再有效。
       </p>
+      <MaskedGovernanceNote reason={maskedReason} />
       <Select
         label="关系类型"
         value={relation}
@@ -495,7 +510,7 @@ function AddRelationDialog({
         onChange={setPeerId}
         options={[
           { value: '', label: '选择一个对象' },
-          ...nodes.map((node) => ({ value: node.id, label: node.name })),
+          ...nodes.map((node) => ({ value: node.id, label: node.name, sensitive: true })),
         ]}
       />
       <Select

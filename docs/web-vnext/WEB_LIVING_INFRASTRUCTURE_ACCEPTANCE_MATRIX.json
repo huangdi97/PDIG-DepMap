@@ -22,6 +22,18 @@
       "head": "LOCAL_WORKING_TREE",
       "status": "PASS",
       "evidence": "chromium 31/31 incl. earth.spec.ts (spin/pause frames, anchors, back-face hiding, canvas stability, region list, empty reality)"
+    },
+    {
+      "name": "region-view-deep-link-and-drawer",
+      "head": "LOCAL_WORKING_TREE",
+      "status": "PASS",
+      "evidence": "region.spec.ts E2E-25a..e: deep link + selection parity, list/anchor drawer, count == list row, region=ZZ empty with no fallback, infrastructure scoping + exit; chromium 35 passed / 1 skipped (anchor case skipped only where WebGL2 is unavailable locally); firefox/webkit pass after switching the spec to data-region selectors (ICU region names differ per engine)"
+    },
+    {
+      "name": "privacy-closure",
+      "head": "LOCAL_WORKING_TREE",
+      "status": "PASS",
+      "evidence": "privacy-security.spec.ts E2E-26: whole-screen canary scan while masked (body HTML, aria-label/title, <option> text, relation/plan/import dialogs, search overlay), governance gate disabled + reason, unmask control assertion"
     }
   ],
   "capabilities": {
@@ -29,9 +41,9 @@
     "WEB_RUNTIME_INTEGRITY": "PASS",
     "WEB_ENCRYPTED_VAULT": "PASS",
     "WEB_CANONICAL_PARITY": "PARTIAL",
-    "WEB_PRIVACY_CLOSURE": "PARTIAL",
+    "WEB_PRIVACY_CLOSURE": "PASS",
     "WEB_GPU_EARTH": "PASS",
-    "WEB_REGION_LENS": "PARTIAL",
+    "WEB_REGION_LENS": "PASS",
     "WEB_ASSET_IDENTITY": "NOT_STARTED",
     "WEB_MAINTENANCE": "PARTIAL",
     "WEB_CARD_STUDIO": "NOT_STARTED",
@@ -44,23 +56,20 @@
   },
   "notes": {
     "WEB_GPU_EARTH": "WebGL2 sphere with bundled NASA albedo/night/cloud textures, world-fixed sun, fresnel rim, 0.6 deg/s idle spin, pause freezes orientation (anchor stable; loop stops redrawing), drag rotates orientation only, wheel zoom = camera distance. Verified locally on Chromium/Firefox/WebKit and by exact-head CI (run 47512855501, all six jobs green).",
-    "WEB_REGION_LENS": "Region facts decoded and aggregated; anchors + region list + region summary implemented. Deep-link filtering into Infrastructure collections and a full region drawer are NOT_STARTED.",
-    "WEB_PRIVACY_CLOSURE": "Long-text and fields_json leaks closed; <Select> option labels and masked governance gating remain OPEN.",
+    "WEB_REGION_LENS": "Deep link (?region=, incl. hash query) scopes Now (key infrastructure, findings by relatedNodeIds, plans by targetNodeId) and Infrastructure (table + chip counts) to the Core region bucket; anchors and Region List rows open the region drawer whose object count equals the list count; unknown territory shows an explicit empty state and never falls back to unconfirmed or other-territory data.",
+    "WEB_PRIVACY_CLOSURE": "No plaintext in DOM while masked: long text, fields dump, <Select> option labels (masked placeholder + stable ordinal), dialog option lists, aria-label/title; governance actions that assert Reality are disabled with an explicit reason while masked. Not claimed: OS screenshots, clipboard, extensions.",
     "WEB_VISUAL_CANDIDATE": "No per-state screenshot matrix or human review; only the automated visual.spec.ts artefacts exist."
   },
   "human": {
     "HUMAN_VISUAL_ACCEPTED": "NOT_RUN",
-    "MAIN_MERGED": "NO",
-    "PRODUCTION_DEPLOYED": "NO"
+    "MAIN_MERGED": "YES (PR #10 merged 0ffd7c1c; website/app republished to gh-pages by publish-web at 0ffd7c1c)",
+    "PRODUCTION_DEPLOYED": "YES for the web preview on GitHub Pages (automatic publish-web deploy); NOT a store release"
   },
   "openItems": [
-    "Region Lens deep-link filtering (?region=) and region drawer",
     "Maintenance editor + occurrence projection into Now",
     "Card/Number identity surfaces and studios",
     "Change choreography redesign (Current/Transition/After)",
     "Records/Import/Search/Me redesigns",
-    "Select option labels when privacy masking is on",
-    "Canary coverage for newly masked long-text surfaces",
     "Responsive/zoom/accessibility closure and the per-state visual evidence matrix"
   ]
 }
