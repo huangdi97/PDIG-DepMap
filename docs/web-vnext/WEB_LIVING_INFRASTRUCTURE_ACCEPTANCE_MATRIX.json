@@ -39,11 +39,11 @@
     "WEB_CHANGE_CHOREOGRAPHY": "NOT_STARTED",
     "WEB_EVIDENCE_TIMELINE": "PARTIAL",
     "WEB_IMPORT_REVIEW": "PARTIAL",
-    "WEB_BROWSER_MATRIX": "PARTIAL",
+    "WEB_BROWSER_MATRIX": "PASS",
     "WEB_VISUAL_CANDIDATE": "NOT_RUN"
   },
   "notes": {
-    "WEB_GPU_EARTH": "WebGL2 sphere with bundled NASA albedo/night/cloud textures, world-fixed sun, fresnel rim, 0.6 deg/s idle spin, pause freezes frame bytes, drag rotates orientation only. Verified on Chromium (system Chrome). Firefox/WebKit WebGL2 path: see browser-matrix run result.",
+    "WEB_GPU_EARTH": "WebGL2 sphere with bundled NASA albedo/night/cloud textures, world-fixed sun, fresnel rim, 0.6 deg/s idle spin, pause freezes orientation (anchor stable; loop stops redrawing), drag rotates orientation only, wheel zoom = camera distance. Verified locally on Chromium/Firefox/WebKit and by exact-head CI (run 47512855501, all six jobs green).",
     "WEB_REGION_LENS": "Region facts decoded and aggregated; anchors + region list + region summary implemented. Deep-link filtering into Infrastructure collections and a full region drawer are NOT_STARTED.",
     "WEB_PRIVACY_CLOSURE": "Long-text and fields_json leaks closed; <Select> option labels and masked governance gating remain OPEN.",
     "WEB_VISUAL_CANDIDATE": "No per-state screenshot matrix or human review; only the automated visual.spec.ts artefacts exist."

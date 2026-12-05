@@ -150,13 +150,18 @@ Verification (local, headless):
 Updated capability status:
 
 ```text
-WEB_GPU_EARTH        = PASS (Chromium + Firefox verified; WebKit flaky, recorded)
+WEB_GPU_EARTH        = PASS (Chromium + Firefox + WebKit: local runs and exact-head CI)
 WEB_REGION_LENS      = PARTIAL (projection + anchors + list + summary; no ?region= filtering / drawer)
-WEB_BROWSER_MATRIX   = PARTIAL (earth verified on chromium/firefox; webkit earth flaky)
+WEB_BROWSER_MATRIX   = PASS for the Earth surface (all three engines); full product matrix still partial
 ```
 
 Still NOT_STARTED: asset-family identities and studios, change choreography, records/import/search/me
 redesigns, maintenance editing, presentation profile persistence, responsive/a11y closure, the per-state
 visual evidence matrix, CI workflow changes for this branch.
+
+CI: `web-vnext` run **47512855501** on `0cbe5ad4` — **all six jobs green** (Shared Core / Canonical gate,
+Web source gates, Playwright chromium, firefox, webkit, visual matrix). The earlier local WebKit "flaky"
+note is superseded: after the pause invariant was corrected (stable anchor position instead of
+byte-identical frames), WebKit passes locally and in CI.
 
 `HUMAN_VISUAL_ACCEPTED = NOT_RUN` · `MAIN_MERGED = NO` · `PRODUCTION_DEPLOYED = NO`.
