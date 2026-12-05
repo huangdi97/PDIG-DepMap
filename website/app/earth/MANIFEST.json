@@ -1,0 +1,28 @@
+{
+  "generatedFrom": "spec/ui-vnext/assets/ASSET_MANIFEST.json",
+  "manifestVersion": "1.1.0",
+  "license": "NASA imagery (Public Domain — NASA image use policy; no copyright, no redistribution restriction)",
+  "textures": [
+    {
+      "id": "earth_albedo_2048",
+      "file": "earth/earth_albedo_2048.png",
+      "sha256": "1f3a570d3ea83c7375956fc89db04242008799b23bcd0103a2481292b07808a6",
+      "resolution": "2048x1024",
+      "usage": "TextureEarthRenderer day-side earth material (real continents, natural coastlines, land/ocean depth variation)"
+    },
+    {
+      "id": "earth_night_lights_2048",
+      "file": "earth/earth_night_lights_2048.png",
+      "sha256": "3a61542c553c04b44e000862882970c92fc6bede004466b9a1376f6e3c68f913",
+      "resolution": "2048x1024",
+      "usage": "TextureEarthRenderer night-side real city illumination (warm/amber distribution from real world)"
+    },
+    {
+      "id": "cloud_2048",
+      "file": "earth/cloud_2048.png",
+      "sha256": "32d502d7869045d52d9f6a92c1117a8e8117c4acc5f11d333b0261fdb864fe71",
+      "resolution": "2048x1024",
+      "usage": "TextureEarthRenderer cloud layer (real cloud field, subtle blend)"
+    }
+  ]
+}

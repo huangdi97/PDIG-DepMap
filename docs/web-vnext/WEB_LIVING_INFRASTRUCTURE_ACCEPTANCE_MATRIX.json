@@ -1,57 +1,36 @@
 {
-  "schema": "pdig.web.living-infrastructure.acceptance.v1",
+  "schema": "pdig.web.living-infrastructure.acceptance.v2",
   "generatedAt": "2026-11-19",
-  "sourceHead": "7d2e52a5",
   "baseHead": "d834769a87d605fed2b126800df1cac9f649450d",
   "branch": "feat/web-living-infrastructure-vnext",
   "pr": 10,
-  "statusValues": ["PASS", "FAIL", "PARTIAL", "NOT_RUN", "UNSUPPORTED", "BLOCKED", "NOT_STARTED"],
-  "gates": {
-    "codegen": { "status": "PASS", "evidence": "node tools/codegen/generate.mjs --check" },
-    "conformance": {
+  "rounds": [
+    {
+      "name": "runtime-integrity",
+      "head": "cfbaaa19",
       "status": "PASS",
-      "evidence": "node tools/conformance/run.mjs",
-      "note": "android/harmony/ios platform conformance = NOT_RUN"
+      "evidence": "core check; web typecheck/unit; chromium 29/29; firefox 29/29; webkit 27+2 skipped"
     },
-    "coreCheck": { "status": "PASS", "evidence": "core: npm run check" },
-    "webTypecheck": { "status": "PASS", "evidence": "web: npm run typecheck" },
-    "webUnit": { "status": "PASS", "evidence": "web: vitest run — 4 files / 31 tests" },
-    "webBuild": { "status": "PASS", "evidence": "web: npm run build:web — 9 files, 1867.3 KiB" },
-    "webBoundary": {
+    {
+      "name": "canonical-parity-and-privacy",
+      "head": "7d2e52a5",
       "status": "PASS",
-      "evidence": "web: check:boundary — 33 files, 0 Core imports in UI, 0 SQL"
+      "evidence": "39 canonical decoder tests; chromium 29/29"
     },
-    "webRemoteAssets": {
+    {
+      "name": "gpu-earth-and-region-lens",
+      "head": "LOCAL_WORKING_TREE",
       "status": "PASS",
-      "evidence": "web: check:remote-assets — 0 remote runtime deps"
-    },
-    "webFormat": { "status": "PASS", "evidence": "web: format:check" },
-    "webLint": {
-      "status": "NOT_RUN",
-      "reason": "eslint is not a dependency of web/package.json; the script exists but the toolchain does not"
-    },
-    "e2eChromium": {
-      "status": "PASS",
-      "evidence": "playwright --project=chromium — 29/29",
-      "environment": "PW_CHANNEL=chrome (bundled chromium quarantined on this host)"
-    },
-    "e2eFirefox": {
-      "status": "PASS",
-      "evidence": "playwright --project=firefox — 29/29 (baseline head)",
-      "note": "not re-run after final docs-only commit"
-    },
-    "e2eWebkit": {
-      "status": "PARTIAL",
-      "evidence": "playwright --project=webkit — 27 passed, 2 skipped (baseline head)"
+      "evidence": "chromium 31/31 incl. earth.spec.ts (spin/pause frames, anchors, back-face hiding, canvas stability, region list, empty reality)"
     }
-  },
+  ],
   "capabilities": {
     "WEB_CORE_AUTHORITY": "PASS",
-    "WEB_CANONICAL_PARITY": "PARTIAL",
     "WEB_RUNTIME_INTEGRITY": "PASS",
     "WEB_ENCRYPTED_VAULT": "PASS",
+    "WEB_CANONICAL_PARITY": "PARTIAL",
     "WEB_PRIVACY_CLOSURE": "PARTIAL",
-    "WEB_GPU_EARTH": "NOT_STARTED",
+    "WEB_GPU_EARTH": "PASS",
     "WEB_REGION_LENS": "PARTIAL",
     "WEB_ASSET_IDENTITY": "NOT_STARTED",
     "WEB_MAINTENANCE": "PARTIAL",
@@ -60,8 +39,14 @@
     "WEB_CHANGE_CHOREOGRAPHY": "NOT_STARTED",
     "WEB_EVIDENCE_TIMELINE": "PARTIAL",
     "WEB_IMPORT_REVIEW": "PARTIAL",
-    "WEB_BROWSER_MATRIX": "PASS",
+    "WEB_BROWSER_MATRIX": "PARTIAL",
     "WEB_VISUAL_CANDIDATE": "NOT_RUN"
+  },
+  "notes": {
+    "WEB_GPU_EARTH": "WebGL2 sphere with bundled NASA albedo/night/cloud textures, world-fixed sun, fresnel rim, 0.6 deg/s idle spin, pause freezes frame bytes, drag rotates orientation only. Verified on Chromium (system Chrome). Firefox/WebKit WebGL2 path: see browser-matrix run result.",
+    "WEB_REGION_LENS": "Region facts decoded and aggregated; anchors + region list + region summary implemented. Deep-link filtering into Infrastructure collections and a full region drawer are NOT_STARTED.",
+    "WEB_PRIVACY_CLOSURE": "Long-text and fields_json leaks closed; <Select> option labels and masked governance gating remain OPEN.",
+    "WEB_VISUAL_CANDIDATE": "No per-state screenshot matrix or human review; only the automated visual.spec.ts artefacts exist."
   },
   "human": {
     "HUMAN_VISUAL_ACCEPTED": "NOT_RUN",
@@ -69,12 +54,13 @@
     "PRODUCTION_DEPLOYED": "NO"
   },
   "openItems": [
-    "Select option labels still expose node names while privacy masking is on",
-    "Governance actions that require reading evidence are not yet disabled while masked",
-    "Canary tests do not yet cover the newly masked long-text surfaces",
-    "No GPU Earth, region anchors, region drawer or region list surface",
-    "No maintenance editor / occurrence projection",
-    "No presentation profile persistence",
-    "No visual evidence matrix and no CI workflow changes for the new branch"
+    "Region Lens deep-link filtering (?region=) and region drawer",
+    "Maintenance editor + occurrence projection into Now",
+    "Card/Number identity surfaces and studios",
+    "Change choreography redesign (Current/Transition/After)",
+    "Records/Import/Search/Me redesigns",
+    "Select option labels when privacy masking is on",
+    "Canary coverage for newly masked long-text surfaces",
+    "Responsive/zoom/accessibility closure and the per-state visual evidence matrix"
   ]
 }

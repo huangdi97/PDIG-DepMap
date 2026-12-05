@@ -8,9 +8,9 @@
     "node": ">=22.5.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/sync-earth-assets.mjs && vite",
     "build": "tsc -b --noEmit && vite build",
-    "build:web": "node scripts/build-web.mjs",
+    "build:web": "node scripts/sync-earth-assets.mjs && node scripts/build-web.mjs",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
