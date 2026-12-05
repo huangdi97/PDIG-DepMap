@@ -235,9 +235,18 @@ test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理
     .getByRole('button', { name: '创建计划' })
     .click()
   const planDialog = page.getByRole('dialog')
+  // 目标对象的候选来自异步 get_infrastructure：等它到达再断言，避免「读到空选项」的假阴性。
+  await expect
+    .poll(
+      async () =>
+        (await optionTexts(planDialog.getByLabel('2. 选择目标对象', { exact: true }))).some((text) =>
+          text.includes('•••••• · #'),
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true)
   const targetOptions = await optionTexts(planDialog.getByLabel('2. 选择目标对象', { exact: true }))
   expect(targetOptions.join('|')).not.toMatch(/CANARY/)
-  expect(targetOptions.some((text) => text.includes('•••••• · #'))).toBe(true)
   await expectNoCanary(page, planDialog)
   await page.keyboard.press('Escape')
 
