@@ -1131,6 +1131,15 @@ export class CoreAuthority {
         territoryCode,
         label: regionLabel(territoryCode),
         objectCount: bucket.length,
+        // 抽屉/筛选消费的同一 bucket；排序只影响展示顺序，不改变成员。
+        objects: bucket
+          .map((node) => this.nodeSummary(node))
+          .sort(
+            (a, b) =>
+              NODE_KIND_LABELS.findIndex((entry) => entry.kind === a.kind) -
+                NODE_KIND_LABELS.findIndex((entry) => entry.kind === b.kind) ||
+              a.name.localeCompare(b.name),
+          ),
         byKind: NODE_KIND_LABELS.map((entry) => ({
           kind: entry.kind,
           count: bucket.filter((node) => node.kind === entry.kind).length,

@@ -312,6 +312,7 @@ export function EarthView({
                     else anchorRefs.current.delete(region.territoryCode)
                   }}
                   onClick={() => onSelectRegion(region.territoryCode)}
+                  aria-current={selectedRegion === region.territoryCode ? 'true' : undefined}
                   aria-label={`${region.label}，${region.objectCount} 个对象${region.attentionCount > 0 ? `，${region.attentionCount} 项需要关注` : ''}`}
                 >
                   <span className="earth-anchor-dot" aria-hidden="true" />
@@ -347,6 +348,7 @@ export function EarthView({
                   type="button"
                   className={selectedRegion === region.territoryCode ? 'active' : ''}
                   onClick={() => onSelectRegion(region.territoryCode)}
+                  aria-current={selectedRegion === region.territoryCode ? 'true' : undefined}
                 >
                   <span>{region.label}</span>
                   <span className="earth-region-count">

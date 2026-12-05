@@ -15,7 +15,8 @@ export type Route =
 export const PRIMARY_ROUTES = ['now', 'infrastructure', 'change', 'records', 'me'] as const
 
 export function parseHash(hash: string): Route {
-  const path = hash.replace(/^#\/?/, '')
+  // hash 里的 query（`#/now?region=HK`）不是路由的一部分；地区视角由 region.ts 读取。
+  const path = hash.replace(/^#\/?/, '').split('?')[0] ?? ''
   const parts = path.split('/').filter((segment) => segment !== '')
   const [head, second] = parts
   switch (head) {
