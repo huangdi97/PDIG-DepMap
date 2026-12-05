@@ -114,3 +114,49 @@ choreography, records/import/search/me redesigns, responsive and accessibility c
 matrix) is multi-day work. Stopping with correct, tested, honest increments — rather than half-rendered
 globes and unverified visual claims — is the only defensible outcome for this session. Nothing was
 merged or deployed, and no human visual acceptance is implied.
+
+---
+
+## Addendum — round 2 (same session): GPU Earth + Region Lens
+
+Commit `8c790269` adds the Living Earth surface that the previous section listed as NOT_STARTED.
+
+Delivered:
+
+- **Real WebGL2 sphere** (96×64 UV sphere) with bundled NASA albedo / night-lights / cloud textures,
+  world-fixed sun, ocean specular and a fresnel atmosphere rim; no 3D library, no remote tiles.
+- **Build-time texture gate**: `web/scripts/sync-earth-assets.mjs` verifies every sha256 against
+  `spec/ui-vnext/assets/ASSET_MANIFEST.json` before copying into `web/public/earth/` (git-ignored).
+- **Honest render states**: `LOADING / TEXTURE_READY / DEGRADED / UNSUPPORTED / CONTEXT_LOST`; without
+  WebGL2 the UI says so and draws no anchors (region list still works).
+- **Motion**: 0.6 °/s idle spin; pause freezes spin _and_ cloud time and stops redrawing (byte-identical
+  frames, asserted); drag changes sphere orientation only (canvas box asserted unchanged); wheel zoom
+  changes camera distance; region flyTo 620 ms; deterministic reset; arrows/Escape; reduced motion;
+  visibility pause; full GL disposal.
+- **Region projection**: anchors are placed with the same matrices as the GPU, hidden on the back face and
+  when their chip would be clipped; the Region List is the accessible equivalent; the Now globe block
+  shows region summary (counts by kind, attention, unassigned objects) from confirmed `region_facts`.
+
+Verification (local, headless):
+
+| Suite                               | Result                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| `web: typecheck` / `build:web`      | PASS (13 files, 7 896.7 KiB incl. textures)                               |
+| Playwright chromium (full)          | **31/31 PASS** (incl. earth.spec.ts, all layout audits 1440→360)          |
+| Playwright firefox — earth.spec.ts  | 2/2 PASS                                                                  |
+| Playwright webkit — earth.spec.ts   | **FLAKY**: 2 passes / 1 failure across repeated runs; not claimed as PASS |
+| Playwright visual matrix (chromium) | 2/2 PASS                                                                  |
+
+Updated capability status:
+
+```text
+WEB_GPU_EARTH        = PASS (Chromium + Firefox verified; WebKit flaky, recorded)
+WEB_REGION_LENS      = PARTIAL (projection + anchors + list + summary; no ?region= filtering / drawer)
+WEB_BROWSER_MATRIX   = PARTIAL (earth verified on chromium/firefox; webkit earth flaky)
+```
+
+Still NOT_STARTED: asset-family identities and studios, change choreography, records/import/search/me
+redesigns, maintenance editing, presentation profile persistence, responsive/a11y closure, the per-state
+visual evidence matrix, CI workflow changes for this branch.
+
+`HUMAN_VISUAL_ACCEPTED = NOT_RUN` · `MAIN_MERGED = NO` · `PRODUCTION_DEPLOYED = NO`.
