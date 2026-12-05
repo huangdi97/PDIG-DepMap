@@ -1,10 +1,14 @@
 [
-  "./assets/domain.worker-D-vXAByI.js",
-  "./assets/index-BPpUWhFD.css",
-  "./assets/index-q0UwHacv.js",
+  "./assets/domain.worker-4AsniElp.js",
+  "./assets/index-BQQokbxE.js",
+  "./assets/index-zSZ177Id.css",
   "./assets/sqlite3-k2cTanUO.wasm",
   "./assets/sqlite3-opfs-async-proxy-DeAec6oc.js",
   "./assets/sqlite3-worker1-DzAvVUBR.js",
+  "./earth/MANIFEST.json",
+  "./earth/cloud_2048.png",
+  "./earth/earth_albedo_2048.png",
+  "./earth/earth_night_lights_2048.png",
   "./icon.svg",
   "./index.html",
   "./manifest.webmanifest"
