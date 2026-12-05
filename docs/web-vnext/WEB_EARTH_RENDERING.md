@@ -40,25 +40,25 @@ Status: `WEB_GPU_EARTH = IMPLEMENTED + VERIFIED (Chromium, tested)`; cross-GPU/d
 
 ## 4. Motion
 
-| Behaviour      | Implementation                                                                                                                                                |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Idle spin      | 0.6 °/s (DESIGN_TOKENS `globe.idleRotationDegPerSec`)                                                                                                         |
-| Pause          | stops the spin **and** freezes the cloud time axis; while fully static the loop stops redrawing, so two consecutive screenshots are byte-identical (asserted) |
-| Drag           | pauses idle spin while the pointer is down                                                                                                                    |
-| Zoom           | wheel, clamped 0.7–1.9                                                                                                                                        |
-| Region focus   | flyTo easing over 620 ms (`easeInOutCubic`), shortest angular path                                                                                            |
-| Reset          | deterministic camera `(yaw 0, pitch 0, zoom 1)`                                                                                                               |
-| Keyboard       | stage is focusable; arrows nudge yaw/pitch; Escape clears region selection globally                                                                           |
-| Reduced motion | idle spin disabled, flyTo becomes instant, anchor transitions removed                                                                                         |
-| Page hidden    | auto-pauses; disposing the component releases all GL resources                                                                                                |
+| Behaviour      | Implementation                                                                                                                                                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Idle spin      | 0.6 °/s (DESIGN_TOKENS `globe.idleRotationDegPerSec`)                                                                                                                                                                                              |
+| Pause          | stops the spin **and** freezes the cloud time axis; while fully static the loop stops redrawing (byte-identical frames observed locally; CI asserts the stable anchor position instead, because compositor/font settling can change encoded bytes) |
+| Drag           | pauses idle spin while the pointer is down                                                                                                                                                                                                         |
+| Zoom           | wheel, clamped 0.7–1.9                                                                                                                                                                                                                             |
+| Region focus   | flyTo easing over 620 ms (`easeInOutCubic`), shortest angular path                                                                                                                                                                                 |
+| Reset          | deterministic camera `(yaw 0, pitch 0, zoom 1)`                                                                                                                                                                                                    |
+| Keyboard       | stage is focusable; arrows nudge yaw/pitch; Escape clears region selection globally                                                                                                                                                                |
+| Reduced motion | idle spin disabled, flyTo becomes instant, anchor transitions removed                                                                                                                                                                              |
+| Page hidden    | auto-pauses; disposing the component releases all GL resources                                                                                                                                                                                     |
 
 ## 5. Evidence (Chromium 2026-11-19, system Chrome via `PW_CHANNEL=chrome`)
 
 `web/tests/e2e/earth.spec.ts`:
 
 - `E2E-23` — demo reality renders Earth; status is not `UNSUPPORTED`/`DEGRADED`; anchors exist for the four
-  confirmed demo regions (HK/CN/US/GB); **two frames 1.2 s apart differ** (real rotation); after pausing,
-  **two frames 900 ms apart are byte-identical**; resuming changes frames again; dragging leaves the canvas
+  confirmed demo regions (HK/CN/US/GB); after pausing, the visible anchor position is stable over 900 ms,
+  and on Chromium **two frames 1.2 s apart differ after resuming** (real rotation); dragging leaves the canvas
   box unchanged but moves the HK anchor; the Region List opens the same region summary; Escape clears it.
 - `E2E-24` — empty reality: no anchors, region list states that no region facts are confirmed.
 

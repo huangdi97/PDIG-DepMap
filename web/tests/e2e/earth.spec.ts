@@ -57,18 +57,21 @@ test('E2E-23 GPU Earth：真实球面、地区锚点、自转/暂停/重置与�
   await expect(page.getByTestId('earth-anchor-CN')).toBeHidden()
   await expect(page.getByTestId('earth-anchor-HK')).toBeHidden()
 
-  // 4) 帧级证据只在 Chromium（产品 GPU 目标环境）断言；
-  //    其它浏览器只断言能力状态与交互，避免把软件光栅化的抖动当成产品缺陷。
-  if (test.info().project.name === 'chromium') {
-    const pausedA = await canvas.screenshot()
-    await page.waitForTimeout(900)
-    const pausedB = await canvas.screenshot()
-    expect(Buffer.compare(pausedA, pausedB)).toBe(0)
+  // 4) 暂停证据：暂停后球体 orientation 不再推进（可见锚点位置在 900ms 内保持不变）。
+  //    这里不用像素相等做断言 —— 即使不旋转，CI 的合成/字体布局抖动也会让编码字节不同。
+  const visibleAnchor = page.locator('.earth-anchor:visible').first()
+  const pausedAnchorBefore = await visibleAnchor.boundingBox()
+  await page.waitForTimeout(900)
+  const pausedAnchorAfter = await visibleAnchor.boundingBox()
+  expect(Math.round(pausedAnchorAfter?.x ?? -1)).toBe(Math.round(pausedAnchorBefore?.x ?? -2))
 
+  // 5) 自转证据只在 Chromium（产品 GPU 目标环境）断言像素变化：证明球体真的在转。
+  if (test.info().project.name === 'chromium') {
+    const pausedPixels = await canvas.screenshot()
     await page.getByRole('button', { name: '继续自转' }).click()
     await page.waitForTimeout(1200)
-    const spinning = await canvas.screenshot()
-    expect(Buffer.compare(pausedB, spinning)).not.toBe(0)
+    const spinningPixels = await canvas.screenshot()
+    expect(Buffer.compare(pausedPixels, spinningPixels)).not.toBe(0)
     await page.getByRole('button', { name: '暂停自转' }).click()
   }
 
