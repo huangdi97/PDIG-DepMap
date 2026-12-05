@@ -8,8 +8,20 @@ import { expect, test, type Page } from '@playwright/test'
  * - 列表项与地球锚点都打开同一个抽屉，抽屉里的对象数等于地区摘要的计数；
  * - 没有该地区数据的地区（ZZ）显式写「没有该地区的已确认对象」，不回退到未确认/其它地区数据；
  * - 「回到全球」清掉视角并且不再过滤。
+ *
+ * 地区展示名来自运行时 ICU（Chromium 与 WebKit 对 HK 的中文名不同），
+ * 因此测试只在「同一运行时内」断言一致性（banner 标签 == 列表行标签），不写死文案。
  */
 const DEMO_HK_OBJECTS = ['示例主号码', '示例银行卡']
+
+const regionRow = (page: Page, code: string): ReturnType<Page['locator']> =>
+  page.locator(`[data-testid="region-list"] [data-region="${code}"]`)
+
+async function regionLabel(page: Page, code: string): Promise<string> {
+  const row = regionRow(page, code)
+  await expect(row).toHaveCount(1)
+  return (await row.locator('span').first().innerText()).trim()
+}
 
 async function earthStatusText(page: Page): Promise<string> {
   const status = page.locator('.earth-status')
@@ -29,13 +41,14 @@ test('E2E-25a ?region= 深链：只过滤已确认对象，选中态与地区列
   await page.goto('/?demo=1&region=HK')
   await expect(page.getByTestId('now-view')).toBeVisible({ timeout: 60_000 })
 
-  const banner = page.getByTestId('region-banner')
-  await expect(banner).toBeVisible()
-  await expect(page.getByTestId('region-banner-label')).toHaveText('香港')
+  await expect(page.getByTestId('region-banner')).toBeVisible()
+  const hkLabel = await regionLabel(page, 'HK')
+  await expect(page.getByTestId('region-banner-label')).toHaveText(hkLabel)
+  await expect(page.getByTestId('region-banner-code')).toHaveText('HK')
   await expect(page.getByTestId('region-banner-count')).toHaveText('2')
 
   // 选中态与地区列表一致（同一地区，同一计数）。
-  const hkRow = page.getByTestId('region-list').getByRole('button', { name: /香港/ })
+  const hkRow = regionRow(page, 'HK')
   await expect(hkRow).toHaveAttribute('aria-current', 'true')
   await expect(hkRow).toContainText('2 个对象')
 
@@ -50,7 +63,7 @@ test('E2E-25a ?region= 深链：只过滤已确认对象，选中态与地区列
 
   // 同一真源：hash 里的 query 也应被识别（`#/now?region=HK`）。
   await page.goto('/?demo=1#/now?region=HK')
-  await expect(page.getByTestId('region-banner-label')).toHaveText('香港')
+  await expect(page.getByTestId('region-banner-code')).toHaveText('HK')
   await expect(page.getByTestId('region-banner-count')).toHaveText('2')
 })
 
@@ -61,21 +74,23 @@ test('E2E-25b 地区列表项打开抽屉：对象数等于列表数，按 kind 
   await expect(page.getByTestId('earth')).toBeVisible()
   await earthStatusText(page)
 
-  const hkRow = page.getByTestId('region-list').getByRole('button', { name: /香港/ })
-  await hkRow.click()
+  const hkLabel = await regionLabel(page, 'HK')
+  await regionRow(page, 'HK').click()
 
   const drawer = page.getByTestId('region-drawer')
   await expect(drawer).toBeVisible()
   await expect(drawer).toHaveAttribute('data-region', 'HK')
   await expect(page.getByTestId('region-drawer-count')).toHaveText('2')
   await expect(drawer.getByTestId('region-object')).toHaveCount(2)
+  // 抽屉标题用的就是同一个地区标签（同一真源）。
+  await expect(drawer).toContainText(hkLabel)
   // 地区不是新事实：抽屉里只列已确认对象的展示词，不出现推断文案。
   await expect(drawer).toContainText('身份锚点')
   await expect(drawer).toContainText('支付工具')
   await expect(drawer).toContainText('未记录地区事实')
 
   // 抽屉打开时视角同步，列表项保持选中。
-  await expect(hkRow).toHaveAttribute('aria-current', 'true')
+  await expect(regionRow(page, 'HK')).toHaveAttribute('aria-current', 'true')
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('region-drawer')).toHaveCount(0)
 })
@@ -91,7 +106,7 @@ test('E2E-25c 地球锚点同样打开抽屉（无 WebGL2 时锚点不存在，�
   )
 
   // 先飞到香港，让锚点真正面向相机（背面的锚点按设计隐藏）。
-  await page.getByTestId('region-list').getByRole('button', { name: /香港/ }).click()
+  await regionRow(page, 'HK').click()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('earth-anchor-HK')).toBeVisible({ timeout: 15_000 })
 
@@ -99,9 +114,7 @@ test('E2E-25c 地球锚点同样打开抽屉（无 WebGL2 时锚点不存在，�
   await expect(page.getByTestId('region-drawer')).toBeVisible()
   await expect(page.getByTestId('region-drawer-count')).toHaveText('2')
   await expect(page.getByTestId('region-object')).toHaveCount(2)
-  await expect(
-    page.getByTestId('region-list').getByRole('button', { name: /香港/ }),
-  ).toHaveAttribute('aria-current', 'true')
+  await expect(regionRow(page, 'HK')).toHaveAttribute('aria-current', 'true')
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('region-drawer')).toHaveCount(0)
 })
@@ -110,7 +123,9 @@ test('E2E-25d 没有该地区的已确认对象：显式空态，不回退到未
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?demo=1&region=ZZ')
   await expect(page.getByTestId('now-view')).toBeVisible({ timeout: 60_000 })
+  // ZZ 不是任何已确认地区：标签退化为代码本身，计数为 0。
   await expect(page.getByTestId('region-banner-label')).toHaveText('ZZ')
+  await expect(page.getByTestId('region-banner-code')).toHaveText('ZZ')
   await expect(page.getByTestId('region-banner-count')).toHaveText('0')
 
   const scope = page.getByTestId('now-infrastructure')
@@ -127,7 +142,9 @@ test('E2E-25e Infrastructure 深链过滤 + 回到全球解除视角', async ({ 
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?demo=1&region=HK#/infrastructure')
   await expect(page.getByTestId('infrastructure-view')).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByTestId('region-banner-label')).toHaveText('香港')
+  await expect(page.getByTestId('region-banner-code')).toHaveText('HK')
+  await expect(page.getByTestId('region-banner-label')).not.toHaveText('')
+  await expect(page.getByTestId('region-banner-count')).toHaveText('2')
 
   const rows = page.locator('.table-row')
   await expect(rows).toHaveCount(2)

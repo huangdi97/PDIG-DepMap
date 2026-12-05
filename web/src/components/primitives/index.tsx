@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react'
 import { useEffect, useId, useRef } from 'react'
+import { MASK_TEXT, useMasked } from '../../privacy/Sensitive.tsx'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -42,6 +43,13 @@ export function Field({
   )
 }
 
+/**
+ * 受控下拉。
+ *
+ * `sensitive: true` 的选项在隐私遮蔽开启时**不渲染原值**，而是渲染占位 + 稳定序号，
+ * 这样既不会把对象名泄漏到 `<option>` 文本（关闭态显示的就是被选中的 option 文本），
+ * 也仍然可操作、可分辨（每个选项有唯一序号）。
+ */
 export function Select({
   label,
   value,
@@ -53,11 +61,13 @@ export function Select({
   label: string
   value: string
   onChange: (value: string) => void
-  options: Array<{ value: string; label: string }>
+  options: Array<{ value: string; label: string; sensitive?: boolean }>
   hint?: string | undefined
   disabled?: boolean
 }): ReactNode {
   const id = useId()
+  const masked = useMasked()
+  let ordinal = 0
   return (
     <label className="field" htmlFor={id}>
       <span className="field-label">{label}</span>
@@ -69,11 +79,15 @@ export function Select({
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
+        {options.map((option) => {
+          if (option.sensitive) ordinal += 1
+          const text = option.sensitive && masked ? `${MASK_TEXT} · #${ordinal}` : option.label
+          return (
+            <option key={option.value} value={option.value}>
+              {text}
+            </option>
+          )
+        })}
       </select>
       {hint ? <span className="field-hint">{hint}</span> : null}
     </label>

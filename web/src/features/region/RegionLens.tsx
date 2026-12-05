@@ -39,7 +39,9 @@ export function RegionBanner({
         <p className="region-banner-kicker">地区视角</p>
         <p className="region-banner-title">
           <strong data-testid="region-banner-label">{label}</strong>
-          <span className="region-banner-code">{code}</span>
+          <span className="region-banner-code" data-testid="region-banner-code">
+            {code}
+          </span>
         </p>
         <p className="region-banner-detail">
           已确认对象 <span data-testid="region-banner-count">{objects.length}</span> 个。
