@@ -74,3 +74,29 @@ with the Earth present. No human visual acceptance is claimed (`HUMAN_VISUAL_ACC
   unsupported browsers currently see the `UNSUPPORTED` status with the region list still fully usable.
 - Only the six IA-supported territories have anchor coordinates; other territories appear in the Region
   List without an anchor (documented in the component).
+
+---
+
+## Round 3 — vector Earth (2026-12-05)
+
+The photographic globe (albedo + night lights + clouds + specular) was replaced with the **vector/schematic**
+look that matches the ui-vnext design target (`vector-Earth globe · deep-space · calm`):
+
+| Aspect     | Now                                                                                                                                                                                           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surface    | one flat deep-slate colour (`--ocean-base #0d1620`), no photo sampling                                                                                                                        |
+| Land       | one flat colour (`--land-base #1b2b36`) from a **land mask derived at load**: albedo decoded to a 1024×512 canvas, classified blue-dominant = ocean, then a 3×3 majority vote removes speckle |
+| Coastline  | fragment-shader hairline from a 1.5-texel mask difference (`--land-highlight #2f4756`)                                                                                                        |
+| Graticule  | 15° lat/lon hairlines, longitude weight scaled by cos(lat) so poles do not stack                                                                                                              |
+| Light      | 0.88 ambient + 0.12 soft terminator (world-fixed sun), no specular, no clouds                                                                                                                 |
+| Atmosphere | single fresnel hairline at 0.5 strength, no bloom                                                                                                                                             |
+| Stars      | `--star` dimmed to `#2e3a52`                                                                                                                                                                  |
+
+Measured on the bundled albedo: land ratio **0.253** (sanity band 0.2–0.45; an inverted mask would be ≈0.75),
+so the mask is neither empty nor flipped.
+
+Verification after the change: `typecheck` PASS · Playwright earth.spec — chromium 2/2, firefox 2/2,
+webkit 2/2 · full chromium suite **31/31 PASS** · `npm run build` PASS.
+
+Interactions are untouched: 0.6 °/s spin, pause (freezes orientation, stops redrawing), drag = orientation,
+wheel = camera distance, flyTo 620 ms, reset, arrows/Escape, reduced motion, visibility pause, GL disposal.

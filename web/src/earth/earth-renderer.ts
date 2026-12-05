@@ -75,45 +75,49 @@ uniform float uCloudAmount;
 uniform float uTime;
 out vec4 outColor;
 
+float graticule(float deg, float stepDeg, float px) {
+  float half = stepDeg * 0.5;
+  float d = abs(mod(deg + half, stepDeg) - half);
+  return 1.0 - smoothstep(0.0, px, d);
+}
+
 void main() {
   vec3 n = normalize(vNormal);
   vec3 viewDir = normalize(uCamPos - vWorld);
   float sunDot = dot(n, uSunDir);
-  float day = smoothstep(-0.18, 0.34, sunDot);
 
-  vec3 dayColor;
-  float oceanMask;
-  if (uTextureReady > 0.5) {
-    vec3 albedo = texture(uAlbedo, vUv).rgb;
-    float luma = dot(albedo, vec3(0.299, 0.587, 0.114));
-    // 真实纹理只作为明暗细节来源；色相留在 token 调色板内，避免"照片壁纸"感。
-    oceanMask = 1.0 - smoothstep(0.10, 0.24, luma);
-    dayColor = mix(uOceanBase, uOceanDeep, oceanMask * 0.65);
-    dayColor = mix(dayColor, uLandBase * (0.55 + 1.1 * luma), 1.0 - oceanMask);
-    dayColor = mix(dayColor, uLandHighlight, smoothstep(0.42, 0.72, luma) * (1.0 - oceanMask) * 0.6);
-  } else {
-    oceanMask = 1.0;
-    dayColor = mix(uOceanDeep, uOceanBase, 0.5);
+  // 矢量地球：uAlbedo 现在承载加载期二值化的陆地遮罩（R 通道），不再采样照片。
+  float ready = uTextureReady;
+  float land = ready > 0.5 ? texture(uAlbedo, vUv).r : 0.0;
+
+  // 海岸线：遮罩在 ~1.5 texel 外的差值 → 只在陆海交界出现一次的发丝线。
+  float coast = 0.0;
+  if (ready > 0.5) {
+    vec2 texel = vec2(1.0 / 1024.0, 1.0 / 512.0);
+    float left = texture(uAlbedo, vUv - vec2(texel.x * 1.5, 0.0)).r;
+    float right = texture(uAlbedo, vUv + vec2(texel.x * 1.5, 0.0)).r;
+    float up = texture(uAlbedo, vUv - vec2(0.0, texel.y * 1.5)).r;
+    float down = texture(uAlbedo, vUv + vec2(0.0, texel.y * 1.5)).r;
+    coast = clamp(abs(right - left) + abs(down - up), 0.0, 1.0);
   }
 
-  // 世界固定的太阳方向：地球自转时大陆穿过 terminator，而不是把光照贴在屏幕上。
-  vec3 surface = dayColor * (0.22 + 0.9 * day);
+  vec3 surface = mix(mix(uOceanDeep, uOceanBase, 0.6), uLandBase, step(0.5, land));
+  surface = mix(surface, uLandHighlight, coast * (1.0 - land) * 0.85);
 
-  if (uTextureReady > 0.5) {
-    vec3 night = texture(uNight, vUv).rgb;
-    float nightLuma = dot(night, vec3(0.299, 0.587, 0.114));
-    surface += uNightLight * nightLuma * (1.0 - day) * 1.15;
+  // 15° 经纬线；经线按 cos(lat) 收敛，避免极区堆叠成一片。
+  float lat = (vUv.y - 0.5) * 180.0;
+  float lon = (vUv.x - 0.5) * 360.0;
+  float gLat = graticule(lat, 15.0, max(fwidth(lat), 0.02) * 1.1);
+  float polar = smoothstep(0.05, 0.25, cos(radians(lat)));
+  float gLon = graticule(lon, 15.0, max(fwidth(lon), 0.02) * 1.1) * polar;
+  surface = mix(surface, uLandHighlight, max(gLat, gLon) * 0.55);
 
-    vec3 reflected = reflect(-uSunDir, n);
-    float spec = pow(max(dot(reflected, viewDir), 0.0), 48.0);
-    surface += uSpecular * spec * day * oceanMask * 0.55;
+  // 平静光照：环境光为主，晨昏线只给一点点对比（世界固定太阳方向）。
+  surface *= 0.88 + 0.12 * smoothstep(-0.35, 0.55, sunDot);
 
-    float cloud = texture(uCloud, vUv + vec2(uTime * 0.0015, 0.0)).r;
-    surface = mix(surface, vec3(0.909, 0.945, 1.0), cloud * 0.55 * day * uCloudAmount);
-  }
-
-  float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 3.0);
-  surface += uRim * fresnel * 0.9;
+  // 只留一圈发丝级边缘光，不做泛光。
+  float fresnel = pow(1.0 - max(dot(n, viewDir), 0.0), 4.0);
+  surface += uRim * fresnel * 0.5;
 
   outColor = vec4(surface, 1.0);
 }`
@@ -181,7 +185,7 @@ export class EarthRenderer {
   private starProgram: WebGLProgram | null = null
   private sphere: { vao: WebGLVertexArrayObject; count: number } | null = null
   private quadVao: WebGLVertexArrayObject | null = null
-  private textures: { albedo: WebGLTexture; night: WebGLTexture; cloud: WebGLTexture } | null = null
+  private textures: { mask: WebGLTexture } | null = null
   private viewProj: Float32Array<ArrayBuffer> = new Float32Array(16)
   private aspect = 1
   private zoom = 1
@@ -232,16 +236,12 @@ export class EarthRenderer {
     gl.cullFace(gl.BACK)
     this.resize()
 
-    const [albedo, night, cloud] = await Promise.all([
-      this.loadTexture(`${this.options.textureBase}earth_albedo_2048.png`),
-      this.loadTexture(`${this.options.textureBase}earth_night_lights_2048.png`),
-      this.loadTexture(`${this.options.textureBase}cloud_2048.png`),
-    ])
+    const mask = await this.buildLandMaskTexture(`${this.options.textureBase}earth_albedo_2048.png`)
     if (this.disposed) return this.status
-    if (albedo === null || night === null || cloud === null) {
+    if (mask === null) {
       this.setStatus('DEGRADED')
     } else {
-      this.textures = { albedo, night, cloud }
+      this.textures = { mask }
       this.setStatus('TEXTURE_READY')
     }
     return this.status
@@ -365,9 +365,7 @@ export class EarthRenderer {
     gl.uniform1f(gl.getUniformLocation(this.earthProgram, 'uCloudAmount'), 1)
     gl.uniform1f(gl.getUniformLocation(this.earthProgram, 'uTime'), elapsedMs)
     if (this.textures) {
-      this.bindTexture(this.earthProgram, 'uAlbedo', this.textures.albedo, 0)
-      this.bindTexture(this.earthProgram, 'uNight', this.textures.night, 1)
-      this.bindTexture(this.earthProgram, 'uCloud', this.textures.cloud, 2)
+      this.bindTexture(this.earthProgram, 'uAlbedo', this.textures.mask, 0)
     }
     gl.bindVertexArray(this.sphere.vao)
     gl.drawElements(gl.TRIANGLES, this.sphere.count, gl.UNSIGNED_INT, 0)
@@ -381,9 +379,7 @@ export class EarthRenderer {
     if (this.sphere) gl.deleteVertexArray(this.sphere.vao)
     if (this.quadVao) gl.deleteVertexArray(this.quadVao)
     if (this.textures) {
-      gl.deleteTexture(this.textures.albedo)
-      gl.deleteTexture(this.textures.night)
-      gl.deleteTexture(this.textures.cloud)
+      gl.deleteTexture(this.textures.mask)
     }
     if (this.earthProgram) gl.deleteProgram(this.earthProgram)
     if (this.starProgram) gl.deleteProgram(this.starProgram)
@@ -513,25 +509,61 @@ export class EarthRenderer {
     gl.uniform1i(gl.getUniformLocation(program, uniform), unit)
   }
 
-  private async loadTexture(url: string): Promise<WebGLTexture | null> {
+  private async buildLandMaskTexture(url: string): Promise<WebGLTexture | null> {
     const gl = this.gl
     if (!gl) return null
     try {
       const response = await fetch(url)
       if (!response.ok) return null
-      const blob = await response.blob()
-      const bitmap = await createImageBitmap(blob)
+      const bitmap = await createImageBitmap(await response.blob())
+      const width = 1024
+      const height = 512
+      const canvas = globalThis.document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      if (!ctx) {
+        bitmap.close()
+        return null
+      }
+      ctx.drawImage(bitmap, 0, 0, width, height)
+      bitmap.close()
+      const { data } = ctx.getImageData(0, 0, width, height)
+      // 海洋在 albedo 里是蓝色主导的暗部；其余（陆地/冰盖）算陆地。
+      const raw = new Uint8Array(width * height)
+      for (let i = 0; i < raw.length; i += 1) {
+        const o = i * 4
+        const red = data[o] ?? 0
+        const green = data[o + 1] ?? 0
+        const blue = data[o + 2] ?? 0
+        const ocean = blue > red + 6 && blue >= green
+        raw[i] = ocean ? 0 : 255
+      }
+      // 3x3 多数表决：去掉散点与细碎噪点，海岸线才干净。
+      const mask = new Uint8Array(raw.length)
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          let votes = 0
+          for (let dy = -1; dy <= 1; dy += 1) {
+            const yy = (y + dy + height) % height
+            for (let dx = -1; dx <= 1; dx += 1) {
+              const xx = (x + dx + width) % width
+              if (raw[yy * width + xx] !== 0) votes += 1
+            }
+          }
+          mask[y * width + x] = votes >= 5 ? 255 : 0
+        }
+      }
       const texture = gl.createTexture()
       if (!texture) return null
       gl.bindTexture(gl.TEXTURE_2D, texture)
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, bitmap)
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, width, height, 0, gl.RED, gl.UNSIGNED_BYTE, mask)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-      gl.generateMipmap(gl.TEXTURE_2D)
-      bitmap.close()
       return texture
     } catch {
       return null
