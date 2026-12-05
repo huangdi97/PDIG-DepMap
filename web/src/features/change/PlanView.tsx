@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import type { ImpactSnapshot, PlanDetailView } from '../../runtime/protocol.ts'
 import { Badge, Button, EmptyState, Loading } from '../../components/primitives/index.tsx'
-import { Sensitive } from '../../privacy/Sensitive.tsx'
+import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
 
 const VERIFICATION_LABEL: Record<string, string> = {
   not_required: '无需验证',
@@ -83,7 +83,9 @@ export function PlanView({ planId }: { planId: string }): ReactNode {
       <header className="page-head">
         <div>
           <p className="page-kicker">变更 · {plan.scenario}</p>
-          <h1>{plan.title}</h1>
+          <h1>
+            <SensitiveText value={plan.title} />
+          </h1>
           <p className="page-lede">
             目标对象：{summary.targetName ? <Sensitive value={summary.targetName} /> : '未指定'} ·
             分析基准 revision {plan.lastAnalyzedGraphRevision} → 当前 {summary.currentGraphRevision}
@@ -130,7 +132,9 @@ export function PlanView({ planId }: { planId: string }): ReactNode {
                 <li key={action.id} className={`action-row ${alreadyDone ? 'done' : ''}`}>
                   <div className="action-head">
                     <span className="action-order">{view.order}</span>
-                    <span className="action-title">{action.title}</span>
+                    <span className="action-title">
+                      <SensitiveText value={action.title} />
+                    </span>
                     <Badge tone="neutral">{action.phase}</Badge>
                     {alreadyDone ? (
                       <Badge tone="ok">已记录完成</Badge>
@@ -143,7 +147,9 @@ export function PlanView({ planId }: { planId: string }): ReactNode {
                       </Badge>
                     ) : null}
                   </div>
-                  <p className="action-detail">{action.detail}</p>
+                  <p className="action-detail">
+                    <SensitiveText value={action.detail} />
+                  </p>
                   {blocked ? (
                     <p className="action-blocked" data-testid="action-blocked">
                       必须先完成：{view.blockedByPrerequisites.join('、')}

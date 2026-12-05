@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
 import type { NowProjection } from '../../runtime/protocol.ts'
+import { EarthView } from '../../earth/EarthView.tsx'
 import {
   Badge,
   Button,
@@ -10,7 +11,7 @@ import {
   Loading,
   SectionHeader,
 } from '../../components/primitives/index.tsx'
-import { Sensitive } from '../../privacy/Sensitive.tsx'
+import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
 
 const KIND_LABEL: Record<string, string> = {
   identity_anchor: '身份锚点',
@@ -26,6 +27,7 @@ export function NowView(): ReactNode {
   const { runQuery, revision } = useRuntime()
   const [data, setData] = useState<NowProjection | null>(null)
   const [loading, setLoading] = useState(true)
+  const [selectedRegion, setSelectedRegion] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -61,6 +63,49 @@ export function NowView(): ReactNode {
         <Fact label="已确认关系" value={data.counts.dependencies} />
         <Fact label="关键性未知的关系" value={data.counts.unknownCriticality} />
         <Fact label="待验证变更" value={data.counts.pendingVerifications} />
+      </section>
+
+      <section className="panel panel-earth" aria-label="全球基础设施">
+        <SectionHeader
+          title="你的全球基础设施"
+          detail="地区只来自已确认的 RegionFact。没有地区事实的对象不会出现在地球上，也不会被猜测归属。"
+        />
+        <EarthView
+          regions={data.regionLens.regions}
+          selectedRegion={selectedRegion}
+          onSelectRegion={setSelectedRegion}
+        />
+        {selectedRegion !== null
+          ? (() => {
+              const region = data.regionLens.regions.find(
+                (candidate) => candidate.territoryCode === selectedRegion,
+              )
+              if (!region) return null
+              return (
+                <div className="region-summary">
+                  <h3>{region.label}</h3>
+                  <p>
+                    已确认对象 {region.objectCount} 个
+                    {region.byKind.length > 0
+                      ? `：${region.byKind.map((entry) => `${KIND_LABEL[entry.kind] ?? entry.kind} ${entry.count}`).join(' · ')}`
+                      : ''}
+                  </p>
+                  {region.attentionCount > 0 ? (
+                    <p className="region-summary-attention">{region.attentionCount} 项需要关注</p>
+                  ) : null}
+                  {data.regionLens.unassignedCount > 0 ? (
+                    <p className="region-summary-note">
+                      另有 {data.regionLens.unassignedCount}{' '}
+                      个对象未记录地区事实（未记录不代表不存在）。
+                    </p>
+                  ) : null}
+                  <Button variant="ghost" onClick={() => navigate('/infrastructure')}>
+                    在基础设施中查看
+                  </Button>
+                </div>
+              )
+            })()
+          : null}
       </section>
 
       <section className="panel">
@@ -175,9 +220,16 @@ export function NowView(): ReactNode {
                   </Badge>
                   <span className="finding-capability">{finding.affectedCapability}</span>
                 </div>
-                <p className="finding-what">{finding.what}</p>
-                <p className="finding-why">{finding.why}</p>
-                <p className="finding-next">建议：{finding.recommendedNextAction}</p>
+                <p className="finding-what">
+                  <SensitiveText value={finding.what} />
+                </p>
+                <p className="finding-why">
+                  <SensitiveText value={finding.why} />
+                </p>
+                <p className="finding-next">
+                  建议：
+                  <SensitiveText value={finding.recommendedNextAction} />
+                </p>
               </li>
             ))}
           </ul>
@@ -196,8 +248,12 @@ export function NowView(): ReactNode {
             {data.nextSteps.map((step) => (
               <li key={step.id}>
                 <button type="button" className="next-row" onClick={() => navigate(step.route)}>
-                  <span className="next-label">{step.label}</span>
-                  <span className="next-detail">{step.detail}</span>
+                  <span className="next-label">
+                    <SensitiveText value={step.label} />
+                  </span>
+                  <span className="next-detail">
+                    <SensitiveText value={step.detail} />
+                  </span>
                 </button>
               </li>
             ))}

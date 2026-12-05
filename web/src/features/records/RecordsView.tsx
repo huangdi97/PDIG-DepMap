@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import type { RecordsProjection } from '../../runtime/protocol.ts'
 import { Badge, EmptyState, Loading } from '../../components/primitives/index.tsx'
+import { SensitiveText } from '../../privacy/Sensitive.tsx'
 
 const KIND_LABEL: Record<string, string> = {
   action_completion: '动作完成',
@@ -87,8 +88,12 @@ export function RecordsView(): ReactNode {
                 </Badge>
                 <span className="record-status">{record.status}</span>
               </div>
-              <p className="record-title">{record.title}</p>
-              <p className="record-sub">{record.subtitle}</p>
+              <p className="record-title">
+                <SensitiveText value={record.title} />
+              </p>
+              <p className="record-sub">
+                <SensitiveText value={record.subtitle} />
+              </p>
               <dl className="facts facts-grid clocks">
                 <div>
                   <dt>发生时间</dt>

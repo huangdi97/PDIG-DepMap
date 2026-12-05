@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import type { FindingsProjection } from '../../runtime/protocol.ts'
 import { Badge, EmptyState, Loading } from '../../components/primitives/index.tsx'
-import { Sensitive } from '../../privacy/Sensitive.tsx'
+import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
 
 export function FindingsView(): ReactNode {
   const { runQuery, revision } = useRuntime()
@@ -53,23 +53,33 @@ export function FindingsView(): ReactNode {
                 </Badge>
                 <span className="finding-capability">capability: {finding.affectedCapability}</span>
               </div>
-              <p className="finding-what">{finding.what}</p>
+              <p className="finding-what">
+                <SensitiveText value={finding.what} />
+              </p>
               <dl className="facts facts-grid">
                 <div>
                   <dt>为什么</dt>
-                  <dd>{finding.why}</dd>
+                  <dd>
+                    <SensitiveText value={finding.why} />
+                  </dd>
                 </div>
                 <div>
                   <dt>已确认依据</dt>
-                  <dd>{finding.confirmedBasis}</dd>
+                  <dd>
+                    <SensitiveText value={finding.confirmedBasis} />
+                  </dd>
                 </div>
                 <div>
                   <dt>仍然未知</dt>
-                  <dd>{finding.unknowns}</dd>
+                  <dd>
+                    <SensitiveText value={finding.unknowns} />
+                  </dd>
                 </div>
                 <div>
                   <dt>建议下一步</dt>
-                  <dd>{finding.recommendedNextAction}</dd>
+                  <dd>
+                    <SensitiveText value={finding.recommendedNextAction} />
+                  </dd>
                 </div>
                 <div>
                   <dt>证据引用</dt>

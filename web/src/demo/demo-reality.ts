@@ -1,8 +1,13 @@
 /**
  * Demo / Sample Reality —— 完全 synthetic，绝不写入生产 vault（§21）。
  *
- * 全部通过真实 Core command 建立（不是伪造 projection），但数据本身是示例：
- * 手机号/邮箱使用 reserved 示例域，卡号只保留 last4=0000。
+ * 全部通过真实 Core command 建立（不是伪造 projection），数据本身是示例：
+ * 手机号/邮箱使用 reserved 示例域 / 000 号段，卡号只保留 last4=0000。
+ *
+ * Canonical 纪律：
+ * - 身份 subtype 只写受治理的 `identity_anchor_profile`，不再写裸 `fields.subtype`。
+ * - 地区只写受治理的 `region_facts`（confirmed + user_confirmed），不从号码区号/币种推断。
+ * - 维护资料只写受治理的 `maintenance_profile` 事实，`last_completed_at` 只在真实动作后存在。
  */
 import type { WebCommand } from '../runtime/protocol.ts'
 
@@ -13,15 +18,104 @@ async function run(runner: CommandRunner, command: WebCommand): Promise<string> 
   return result.id
 }
 
+const CONFIRMED_AT = '2026-10-10T00:00:00Z'
+
+function identityProfile(subtype: 'phone_number' | 'email_address', identifier?: string) {
+  const profile: Record<string, unknown> = {
+    version: 1,
+    subtype,
+    verification_basis_type: 'user_confirmed',
+    confirmed_at: CONFIRMED_AT,
+    evidence_refs: ['demo:manual-entry'],
+  }
+  if (identifier !== undefined) {
+    profile['identifier'] = {
+      value: identifier,
+      verification_basis_type: 'user_confirmed',
+      confirmed_at: CONFIRMED_AT,
+      evidence_refs: ['demo:manual-entry'],
+    }
+  }
+  return profile
+}
+
+function regionFacts(entries: Array<{ facet: string; territory: string; id: string }>) {
+  return {
+    version: 1,
+    items: entries.map((entry) => ({
+      id: entry.id,
+      facet: entry.facet,
+      territory_code: entry.territory,
+      state: 'confirmed',
+      verification_basis_type: 'user_confirmed',
+      confirmed_at: CONFIRMED_AT,
+    })),
+  }
+}
+
 export const DEMO_REALITY = {
   async seed(runner: CommandRunner): Promise<void> {
     const phone = await run(runner, {
       type: 'create_node',
       payload: {
         kind: 'identity_anchor',
-        name: '示例主手机号',
+        name: '示例主号码',
         templateId: 'identity_anchor',
-        fields: { subtype: 'phone', sample: true },
+        fields: {
+          sample: true,
+          identity_anchor_profile: identityProfile('phone_number', '+852 0000 0001'),
+          region_facts: regionFacts([
+            { id: 'rf-phone-numbering', facet: 'numbering_territory', territory: 'HK' },
+            { id: 'rf-phone-market', facet: 'service_market', territory: 'HK' },
+          ]),
+          maintenance_profile: {
+            version: 1,
+            facts: [
+              {
+                id: 'maintenance:fact:number_plan_cost',
+                kind: 'number_plan_cost',
+                value_type: 'decimal_string',
+                value: '68',
+                state: 'confirmed',
+                verification_basis_type: 'user_confirmed',
+                confirmed_at: CONFIRMED_AT,
+              },
+              {
+                id: 'maintenance:fact:number_plan_currency',
+                kind: 'number_plan_currency',
+                value_type: 'currency_code',
+                value: 'HKD',
+                state: 'confirmed',
+                verification_basis_type: 'user_confirmed',
+                confirmed_at: CONFIRMED_AT,
+              },
+            ],
+            schedules: [
+              {
+                id: 'maintenance:schedule:number_keep_alive',
+                kind: 'number_keep_alive',
+                state: 'active',
+                cadence: { kind: 'interval_days', value: '180' },
+                last_completed_at: '2026-09-01T00:00:00Z',
+              },
+            ],
+          },
+        },
+      },
+    })
+    const backline = await run(runner, {
+      type: 'create_node',
+      payload: {
+        kind: 'identity_anchor',
+        name: '示例保号号码',
+        templateId: 'identity_anchor',
+        fields: {
+          sample: true,
+          identity_anchor_profile: identityProfile('phone_number', '+86 000 0000 0002'),
+          region_facts: regionFacts([
+            { id: 'rf-backline-numbering', facet: 'numbering_territory', territory: 'CN' },
+          ]),
+        },
       },
     })
     const email = await run(runner, {
@@ -30,7 +124,13 @@ export const DEMO_REALITY = {
         kind: 'identity_anchor',
         name: '示例备用邮箱',
         templateId: 'identity_anchor',
-        fields: { subtype: 'email', sample: true },
+        fields: {
+          sample: true,
+          identity_anchor_profile: identityProfile('email_address', 'sample@example.invalid'),
+          region_facts: regionFacts([
+            { id: 'rf-email-provider', facet: 'provider_jurisdiction', territory: 'US' },
+          ]),
+        },
       },
     })
     const card = await run(runner, {
@@ -40,7 +140,58 @@ export const DEMO_REALITY = {
         name: '示例银行卡',
         issuer: '示例银行',
         last4: '0000',
-        fields: { sample: true },
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-card-issuance', facet: 'issuance_jurisdiction', territory: 'HK' },
+          ]),
+          maintenance_profile: {
+            version: 1,
+            facts: [
+              {
+                id: 'maintenance:fact:card_billing_day',
+                kind: 'card_billing_day',
+                value_type: 'integer',
+                value: 12,
+                state: 'confirmed',
+                verification_basis_type: 'user_confirmed',
+                confirmed_at: CONFIRMED_AT,
+              },
+              {
+                id: 'maintenance:fact:card_annual_fee_currency',
+                kind: 'card_annual_fee_currency',
+                value_type: 'currency_code',
+                value: 'HKD',
+                state: 'confirmed',
+                verification_basis_type: 'user_confirmed',
+                confirmed_at: CONFIRMED_AT,
+              },
+            ],
+            schedules: [
+              {
+                id: 'maintenance:schedule:card_annual_fee_checkpoint',
+                kind: 'card_annual_fee_checkpoint',
+                state: 'active',
+                cadence: { kind: 'yearly_month_day', value: '2027-03-01' },
+              },
+            ],
+          },
+        },
+      },
+    })
+    const card2 = await run(runner, {
+      type: 'create_node',
+      payload: {
+        kind: 'payment_instrument',
+        name: '示例备用卡',
+        issuer: '示例第二银行',
+        last4: '0001',
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-card2-issuance', facet: 'issuance_jurisdiction', territory: 'GB' },
+          ]),
+        },
       },
     })
     const account = await run(runner, {
@@ -48,12 +199,30 @@ export const DEMO_REALITY = {
       payload: {
         kind: 'account',
         name: '示例云账户',
-        fields: { sample: true },
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-account-market', facet: 'service_market', territory: 'US' },
+          ]),
+        },
       },
+    })
+    const device = await run(runner, {
+      type: 'create_node',
+      payload: { kind: 'device', name: '示例手机设备', fields: { sample: true } },
     })
     const service = await run(runner, {
       type: 'create_node',
-      payload: { kind: 'service', name: '示例视频服务', fields: { sample: true } },
+      payload: {
+        kind: 'service',
+        name: '示例视频服务',
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-service-market', facet: 'service_market', territory: 'US' },
+          ]),
+        },
+      },
     })
     const membership = await run(runner, {
       type: 'create_node',
@@ -86,6 +255,22 @@ export const DEMO_REALITY = {
     })
     await runner({
       type: 'confirm_dependency',
+      from: card2,
+      relation: 'funding_source',
+      to: account,
+      capability: 'payment',
+      criticality: 'unknown',
+    })
+    await runner({
+      type: 'confirm_dependency',
+      from: device,
+      relation: 'authenticates',
+      to: account,
+      capability: 'authentication',
+      criticality: 'unknown',
+    })
+    await runner({
+      type: 'confirm_dependency',
       from: account,
       relation: 'merchant_agreement',
       to: service,
@@ -106,5 +291,6 @@ export const DEMO_REALITY = {
       templateId: 'replace_phone_number',
       inputs: { targetPhoneAnchorId: phone },
     })
+    void backline
   },
 }

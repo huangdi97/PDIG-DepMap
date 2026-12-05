@@ -1,0 +1,66 @@
+{
+  "schema": "pdig.web.living-infrastructure.acceptance.v2",
+  "generatedAt": "2026-11-19",
+  "baseHead": "d834769a87d605fed2b126800df1cac9f649450d",
+  "branch": "feat/web-living-infrastructure-vnext",
+  "pr": 10,
+  "rounds": [
+    {
+      "name": "runtime-integrity",
+      "head": "cfbaaa19",
+      "status": "PASS",
+      "evidence": "core check; web typecheck/unit; chromium 29/29; firefox 29/29; webkit 27+2 skipped"
+    },
+    {
+      "name": "canonical-parity-and-privacy",
+      "head": "7d2e52a5",
+      "status": "PASS",
+      "evidence": "39 canonical decoder tests; chromium 29/29"
+    },
+    {
+      "name": "gpu-earth-and-region-lens",
+      "head": "LOCAL_WORKING_TREE",
+      "status": "PASS",
+      "evidence": "chromium 31/31 incl. earth.spec.ts (spin/pause frames, anchors, back-face hiding, canvas stability, region list, empty reality)"
+    }
+  ],
+  "capabilities": {
+    "WEB_CORE_AUTHORITY": "PASS",
+    "WEB_RUNTIME_INTEGRITY": "PASS",
+    "WEB_ENCRYPTED_VAULT": "PASS",
+    "WEB_CANONICAL_PARITY": "PARTIAL",
+    "WEB_PRIVACY_CLOSURE": "PARTIAL",
+    "WEB_GPU_EARTH": "PASS",
+    "WEB_REGION_LENS": "PARTIAL",
+    "WEB_ASSET_IDENTITY": "NOT_STARTED",
+    "WEB_MAINTENANCE": "PARTIAL",
+    "WEB_CARD_STUDIO": "NOT_STARTED",
+    "WEB_NUMBER_STUDIO": "NOT_STARTED",
+    "WEB_CHANGE_CHOREOGRAPHY": "NOT_STARTED",
+    "WEB_EVIDENCE_TIMELINE": "PARTIAL",
+    "WEB_IMPORT_REVIEW": "PARTIAL",
+    "WEB_BROWSER_MATRIX": "PASS",
+    "WEB_VISUAL_CANDIDATE": "NOT_RUN"
+  },
+  "notes": {
+    "WEB_GPU_EARTH": "WebGL2 sphere with bundled NASA albedo/night/cloud textures, world-fixed sun, fresnel rim, 0.6 deg/s idle spin, pause freezes orientation (anchor stable; loop stops redrawing), drag rotates orientation only, wheel zoom = camera distance. Verified locally on Chromium/Firefox/WebKit and by exact-head CI (run 47512855501, all six jobs green).",
+    "WEB_REGION_LENS": "Region facts decoded and aggregated; anchors + region list + region summary implemented. Deep-link filtering into Infrastructure collections and a full region drawer are NOT_STARTED.",
+    "WEB_PRIVACY_CLOSURE": "Long-text and fields_json leaks closed; <Select> option labels and masked governance gating remain OPEN.",
+    "WEB_VISUAL_CANDIDATE": "No per-state screenshot matrix or human review; only the automated visual.spec.ts artefacts exist."
+  },
+  "human": {
+    "HUMAN_VISUAL_ACCEPTED": "NOT_RUN",
+    "MAIN_MERGED": "NO",
+    "PRODUCTION_DEPLOYED": "NO"
+  },
+  "openItems": [
+    "Region Lens deep-link filtering (?region=) and region drawer",
+    "Maintenance editor + occurrence projection into Now",
+    "Card/Number identity surfaces and studios",
+    "Change choreography redesign (Current/Transition/After)",
+    "Records/Import/Search/Me redesigns",
+    "Select option labels when privacy masking is on",
+    "Canary coverage for newly masked long-text surfaces",
+    "Responsive/zoom/accessibility closure and the per-state visual evidence matrix"
+  ]
+}

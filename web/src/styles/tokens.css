@@ -1,33 +1,126 @@
+/**
+ * PDIG Web 视觉令牌 —— 唯一来源是 spec/ui-vnext/DESIGN_TOKENS.json (specVersion 2.2.0)。
+ *
+ * 命名策略：变量名沿用 Web 既有的语义槽（bg/surface/text/accent…），值全部换成 vNext
+ * 冻结调色板，避免组件层散落新色值（token 变更顺序：reason → spec → codegen → 平台）。
+ *
+ * 分层（VISUAL_DNA L0–L6）：
+ *   L0/L1 空间背景与地球舞台：canvas / canvasDeep / star / atmosphere
+ *   L2 导航与浮动控件：surfaceGlass + borderSubtle
+ *   L3 数据面：surface / surfaceRaised + 1px 边框（不使用阴影堆叠表达层级）
+ *   L4/L5 资产身份与状态：primary / positive / warning / critical / unknown
+ */
 :root {
-  color-scheme: light;
-  --bg: #f5f7f9;
-  --surface: #ffffff;
-  --surface-soft: #f8fafb;
-  --surface-tint: #eef4f3;
-  --text: #17201f;
-  --text-2: #53605e;
-  --text-3: #84908e;
-  --line: #e3e8e7;
-  --line-strong: #d4dcda;
-  --accent: #266f62;
-  --accent-strong: #19584e;
-  --accent-soft: #e4f1ee;
-  --warning: #9a6428;
-  --warning-soft: #fbf1e3;
-  --danger: #a84943;
-  --danger-soft: #f9eae8;
-  --success: #2e7567;
-  --success-soft: #e7f3f0;
-  --shadow: 0 14px 38px rgba(25, 44, 40, 0.08);
-  --shadow-soft: 0 6px 20px rgba(25, 44, 40, 0.055);
-  --radius-xl: 24px;
-  --radius-lg: 18px;
-  --radius-md: 13px;
-  --radius-sm: 9px;
-  --rail: 232px;
+  color-scheme: dark;
+
+  /* ---- L0 空间 ---- */
+  --bg: #04060d;
+  --bg-deep: #020308;
+  --star: #2e3a52;
+  --atmosphere-inner: rgba(77, 116, 255, 0.18);
+  --atmosphere-outer: rgba(6, 18, 37, 0);
+  --atmosphere-rim: rgba(103, 167, 255, 0.38);
+
+  /* ---- L3 数据面 ---- */
+  --surface: #10141e;
+  --surface-raised: #1a2231;
+  --surface-soft: #131926;
+  --surface-tint: #14203c;
+  --surface-glass: rgba(22, 30, 46, 0.66);
+  --line: rgba(140, 170, 220, 0.12);
+  --line-strong: rgba(130, 170, 255, 0.3);
+
+  /* ---- Ink ---- */
+  --text: #f4f7ff;
+  --text-2: #a9b8d5;
+  --text-3: #7383a3;
+
+  /* ---- Brand ---- */
+  --accent: #4d74ff;
+  --accent-strong: #67a7ff;
+  --accent-soft: #14203c;
+  --focus: #67a7ff;
+
+  /* ---- Status（永不只靠颜色：icon + label + color） ---- */
+  --success: #3bd49b;
+  --success-soft: rgba(59, 212, 155, 0.14);
+  --warning: #f4b64b;
+  --warning-soft: rgba(244, 182, 75, 0.14);
+  --danger: #fa626b;
+  --danger-soft: rgba(250, 98, 107, 0.14);
+  --unknown: #8c9ab5;
+  --unknown-soft: rgba(140, 154, 181, 0.14);
+
+  /* ---- Earth 材质 ---- */
+  --ocean-base: #0d1620;
+  --ocean-deep: #0a1218;
+  --ocean-specular: #5e87c8;
+  --land-base: #1b2b36;
+  --land-highlight: #2f4756;
+  --land-hi: #3a628f;
+  --land-lo: #142c48;
+  --night-light: #ffd98a;
+  --night-glow: rgba(255, 217, 138, 0.35);
+  --cloud: #e8f1ff;
+  --terminator: #67a7ff;
+  --local-illum: #2c4a7e;
+  --region-hi: #67a7ff;
+  --region-lo: rgba(103, 167, 255, 0.35);
+  --arc-active: rgba(103, 167, 255, 0.55);
+  --arc-quiet: rgba(115, 131, 163, 0.28);
+
+  /* ---- 层级：靠 1px 边框 + 分层底色，不靠阴影堆叠 ---- */
+  --shadow: 0 18px 48px rgba(2, 3, 8, 0.55);
+  --shadow-soft: 0 8px 24px rgba(2, 3, 8, 0.4);
+
+  /* ---- 几何 ---- */
+  --radius-xl: 18px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
+  --pill: 999px;
+  --rail: 188px;
+  --rail-collapsed: 80px;
   --context: 320px;
+  --topbar: 48px;
+  --page-max: 1400px;
+
+  /* ---- 排版（DESIGN_TOKENS typography） ---- */
   --font:
     ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --mono: ui-monospace, SFMono-Regular, 'Cascadia Mono', Menlo, monospace;
+  --fs-page-title: 36px;
+  --fs-major-number: 30px;
+  --fs-section: 20px;
+  --fs-body: 16px;
+  --fs-secondary: 14px;
+  --fs-meta: 12px;
+  --fs-label: 13px;
+  --fs-display-globe: 18px;
+
+  /* ---- 间距（4pt 标度） ---- */
+  --sp-xs: 4px;
+  --sp-sm: 8px;
+  --sp-md: 12px;
+  --sp-lg: 16px;
+  --sp-xl: 20px;
+  --sp-xxl: 24px;
+  --sp-xxxl: 32px;
+
+  /* ---- 动效（MOTION_CONTRACT 应用值） ---- */
+  --motion-fast: 140ms;
+  --motion-normal: 200ms;
+  --motion-slow: 260ms;
+  --motion-focus: 620ms;
+  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 1ms;
+    --motion-normal: 1ms;
+    --motion-slow: 1ms;
+    --motion-focus: 1ms;
+  }
 }

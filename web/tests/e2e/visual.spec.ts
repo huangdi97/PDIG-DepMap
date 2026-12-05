@@ -60,7 +60,7 @@ test('visual matrix: onboarding / locked / demo screens / responsive', async ({ 
   await expect(page.getByTestId('infrastructure-view')).toBeVisible()
   await shot(page, 'infrastructure')
 
-  await page.locator('.table-row', { hasText: '示例主手机号' }).first().click()
+  await page.locator('.table-row', { hasText: '示例主号码' }).first().click()
   await expect(page.getByTestId('node-detail')).toBeVisible()
   await shot(page, 'node-detail-phone')
 

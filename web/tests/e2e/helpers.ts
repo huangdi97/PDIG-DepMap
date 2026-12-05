@@ -57,6 +57,8 @@ export interface NodeSeed {
   kind: string
   name: string
   subtype?: 'phone' | 'email' | 'other'
+  /** 已确认的标识值（可选）；测试断言它必须被隐私遮蔽覆盖。 */
+  identifier?: string
   issuer?: string
   last4?: string
 }
@@ -67,7 +69,19 @@ export async function addNode(page: Page, node: NodeSeed): Promise<void> {
   await dialog.getByLabel('类型', { exact: true }).selectOption(node.kind)
   await dialog.getByLabel('名称', { exact: true }).fill(node.name)
   if (node.kind === 'identity_anchor' && node.subtype) {
-    await dialog.getByLabel('身份锚点类型', { exact: true }).selectOption(node.subtype)
+    // 表单值现在是治理词表（phone_number/email_address/other_identity）。
+    const governed =
+      node.subtype === 'phone'
+        ? 'phone_number'
+        : node.subtype === 'email'
+          ? 'email_address'
+          : 'other_identity'
+    await dialog.getByLabel('身份锚点类型（受治理确认）', { exact: true }).selectOption(governed)
+    if (node.identifier !== undefined) {
+      await dialog
+        .getByLabel(governed === 'phone_number' ? '号码（可选）' : '邮箱（可选）', { exact: true })
+        .fill(node.identifier)
+    }
   }
   if (node.kind === 'payment_instrument') {
     if (node.issuer) await dialog.getByLabel('发卡机构（可选）').fill(node.issuer)
