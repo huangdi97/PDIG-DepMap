@@ -1130,10 +1130,14 @@ a {
   gap: 10px;
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
+  /* 窄视口（360/390）下输入框不得把 Esc 按钮挤出视口。 */
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .overlay-input {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   border: 0;
   font-size: 15px;
   padding: 6px 4px;
