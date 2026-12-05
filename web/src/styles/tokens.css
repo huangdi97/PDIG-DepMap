@@ -16,7 +16,7 @@
   /* ---- L0 空间 ---- */
   --bg: #04060d;
   --bg-deep: #020308;
-  --star: #c9d8ff;
+  --star: #2e3a52;
   --atmosphere-inner: rgba(77, 116, 255, 0.18);
   --atmosphere-outer: rgba(6, 18, 37, 0);
   --atmosphere-rim: rgba(103, 167, 255, 0.38);
@@ -52,11 +52,11 @@
   --unknown-soft: rgba(140, 154, 181, 0.14);
 
   /* ---- Earth 材质 ---- */
-  --ocean-base: #0b2447;
-  --ocean-deep: #071833;
+  --ocean-base: #0d1620;
+  --ocean-deep: #0a1218;
   --ocean-specular: #5e87c8;
-  --land-base: #1e3a5f;
-  --land-highlight: #2c5380;
+  --land-base: #1b2b36;
+  --land-highlight: #2f4756;
   --land-hi: #3a628f;
   --land-lo: #142c48;
   --night-light: #ffd98a;
