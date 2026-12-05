@@ -215,6 +215,9 @@ export interface RecordView {
   sourceId: string
   planId: string | null
   actionId: string | null
+  /** 该记录归属的对象（Core 决定；无归属时 null，UI 不得猜测）。 */
+  nodeId: string | null
+  nodeName: string | null
   evidenceRefs: string[]
 }
 
@@ -250,6 +253,17 @@ export interface InfrastructureProjection {
   nodes: NodeSummary[]
   templates: Array<{ kind: NodeKind; label: string }>
   regionLens: RegionLensView
+  /**
+   * 「我」页的入口数据：只统计已确认对象上的受治理资料。
+   * 未记录 ≠ 没有：count 为 0 时必须由 UI 说明这一点。
+   */
+  materials: {
+    identityAnchors: Array<{ id: string; name: string; subtype: string | null }>
+    regionFacet: string | null
+    regionCount: number
+    unassignedCount: number
+    maintenance: { nodesWithFacts: number; nodesWithSchedules: number; factCount: number }
+  }
 }
 
 /**
@@ -260,6 +274,13 @@ export interface InfrastructureProjection {
  * - `unknown`：没有可用地区事实。
  * - `unassigned`：存在对象但没有任何当前地区事实（未记录 ≠ 现实中不存在）。
  */
+export interface RegionLensView {
+  status: 'selected' | 'needs_review' | 'unknown'
+  facet: string | null
+  regions: RegionAggregate[]
+  unassignedCount: number
+  conflictTerritories: string[]
+}
 export interface RegionAggregate {
   territoryCode: string
   /** 消费端展示名；地区展示名是 presentation，不是 Canonical 事实。 */
@@ -284,6 +305,28 @@ export interface RegionLensView {
   conflictTerritories: string[]
 }
 
+/**
+ * 维护到期项（occurrence）投影。
+ *
+ * 铁律：只有 Core 记录过 `next_due_at` 才有到期日。
+ * 没有记录时状态必须是 `no_date` —— 不允许用 cadence + 上次完成时间推算（那是编造日期）。
+ */
+export interface MaintenanceOccurrence {
+  scheduleId: string
+  kind: string
+  status: 'overdue' | 'due_soon' | 'scheduled' | 'no_date'
+  dueAt: string | null
+  basis: 'recorded_next_due_at' | 'not_recorded'
+  lastCompletedAt: string | null
+  state: string
+}
+
+/** 展示偏好（自转暂停等）：存 vault 内文档，不写 localStorage 明文。 */
+export interface PresentationProfile {
+  globePaused: boolean
+  updatedAt: string | null
+}
+
 export interface NodeDetailProjection {
   node: DepNode
   outgoing: DependencyView[]
@@ -300,13 +343,24 @@ export interface NodeDetailProjection {
   regionFacts: RegionFact[]
   /** 受治理的维护资料；version=null 表示未记录（≠ 0 / 免费 / 无需维护）。 */
   maintenance: MaintenanceProfileDecode
+  /** 维护到期项投影（按 Core 记录的状态分组，未知日期不编造）。 */
+  maintenanceOccurrences: MaintenanceOccurrence[]
+  /**
+   * 维护编辑器的受控词表：来自 Core 的 Canonical 枚举，UI 不手写枚举副本。
+   * 写入仍然只走 `update_maintenance_fact` 命令（fencing/epoch 与其它命令一致）。
+   */
+  maintenanceEditor: {
+    /** Canonical 维护事实种类（来自 core/domain/canonical-profiles）。 */
+    factKinds: string[]
+    /** Canonical 值类型词表；UI 不手写枚举副本。 */
+    valueTypes: string[]
+  }
 }
 
 export interface FindingsProjection {
   findings: FindingView[]
   counts: Record<string, number>
 }
-
 export interface PlansProjection {
   plans: PlanSummary[]
   templates: Array<{
@@ -349,6 +403,11 @@ export interface SearchResult {
   title: string
   detail: string
   route: string
+  /** 结果来自哪类记录（Core 给出，不由 UI 推断）。 */
+  source:
+    'confirmed_reality' | 'change_plan' | 'derived_finding' | 'evidence_record' | 'import_source'
+  /** 确认状态：只有 Reality 是 confirmed；计划是 projection；记录/来源是 evidence。 */
+  confirmation: 'confirmed' | 'projection' | 'derived' | 'evidence'
 }
 
 export interface SearchProjection {
@@ -446,6 +505,15 @@ export type WebCommand =
   | { type: 'restore_backup'; fileText: string; password: string; newVaultPassword: string | null }
   | { type: 'reset_local_data' }
   | { type: 'seed_demo' }
+  | {
+      type: 'update_maintenance_fact'
+      nodeId: string
+      kind: string
+      valueType: string
+      value: string
+    }
+  | { type: 'complete_maintenance'; nodeId: string; scheduleId: string }
+  | { type: 'set_presentation'; globePaused: boolean }
 
 export type WebQuery =
   | { type: 'get_status' }
@@ -459,6 +527,7 @@ export type WebQuery =
   | { type: 'get_import_state' }
   | { type: 'search'; query: string }
   | { type: 'get_diagnostics' }
+  | { type: 'get_presentation' }
 
 export interface CommandResultMap {
   create_vault: VaultStatus
@@ -510,6 +579,9 @@ export interface CommandResultMap {
   restore_backup: { graphRevision: number; counts: Record<string, number> }
   reset_local_data: { ok: true }
   seed_demo: { ok: true }
+  update_maintenance_fact: { nodeId: string; kind: string }
+  complete_maintenance: { nodeId: string; scheduleId: string }
+  set_presentation: PresentationProfile
 }
 
 export interface QueryResultMap {
@@ -524,6 +596,7 @@ export interface QueryResultMap {
   get_import_state: ImportStateProjection
   search: SearchProjection
   get_diagnostics: DiagnosticsProjection
+  get_presentation: PresentationProfile
 }
 
 export type RequestBody =

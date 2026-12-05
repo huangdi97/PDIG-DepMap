@@ -1,5 +1,16 @@
 # BLOCKERS.md
 
+> **（最新）WEB vNEXT：本轮没有新增任何外部 blocker（2026-12-06）**
+>
+> - PR #10 已合并进 `main`（`0ffd7c1c`，merge tree 与已验证 head 一致），gh-pages 由 `publish-web` 自动发布成功。
+> - 分支审计结论：除本分支外，29 个远端分支均为「已并入」或「已被后续取代」，无需合并；
+>   删除远端分支 / 关闭 PR 未执行（不可逆，需人工确认）。
+> - 已知环境边界（不是产品 blocker）：本机 headless Chrome 无可用 WebGL2，`region.spec.ts` 的
+>   「锚点打开抽屉」用例会在本地 `skip`，由 CI chromium（有 WebGL2）覆盖；本机证据见
+>   `artifacts/web-states/local/`。
+> - 仍然成立的外部 blocker（与本轮无关）：Apple Developer / macOS + Xcode、Android/Harmony 发布身份、
+>   真实账单样本、最终隐私政策 URL。`IOS_BUILD` / `*_RUNTIME` 依旧 NOT_RUN。
+
 > **iOS CI（2026-11-13）：runner 谜团解开；canonical 161/161 真绿；视觉/模拟器改跑 arm64 待复测**
 >
 > - **阶段一 runner（已定位，且我先前的一个判断被推翻）**：合并后每次 push 两条 iOS workflow 都在 1–3 秒内

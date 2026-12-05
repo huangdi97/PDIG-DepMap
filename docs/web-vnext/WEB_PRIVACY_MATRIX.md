@@ -12,28 +12,28 @@ Key rule: when masked, the sensitive string is **not rendered at all** (not CSS 
 
 ## Surface matrix
 
-| Surface        | Field                                                                    | Before                           | After                              | Status              |
-| -------------- | ------------------------------------------------------------------------ | -------------------------------- | ---------------------------------- | ------------------- |
-| Now            | attention `what` / `why` / `recommendedNextAction`                       | raw text                         | `SensitiveText`                    | DONE                |
-| Now            | `nextSteps.label` / `.detail`                                            | raw text                         | `SensitiveText`                    | DONE                |
-| Now            | key infrastructure name / issuer / plan title                            | masked                           | masked                             | DONE (pre-existing) |
-| Infrastructure | node name / issuer / last4                                               | masked                           | masked                             | DONE (pre-existing) |
-| Infrastructure | creation form subtype                                                    | wrote bare `fields.subtype`      | writes governed profile            | DONE                |
-| Node detail    | name / issuer / last4                                                    | masked                           | masked                             | DONE (pre-existing) |
-| Node detail    | raw `fields_json` dump                                                   | **all entries printed verbatim** | replaced by governed fields        | DONE                |
-| Node detail    | confirmed identifier                                                     | n/a                              | `Sensitive`                        | DONE                |
-| Node detail    | region facts (facet · ISO code)                                          | n/a                              | shown (not personal data)          | DONE                |
-| Node detail    | maintenance presence (counts only)                                       | n/a                              | shown (no values)                  | DONE                |
-| Findings       | `what` / `why` / `confirmedBasis` / `unknowns` / `recommendedNextAction` | raw text                         | `SensitiveText`                    | DONE                |
-| Records        | `title` / `subtitle`                                                     | raw text (no masking at all)     | `SensitiveText`                    | DONE                |
-| Change plan    | `plan.title`, `action.title`, `action.detail`                            | raw text                         | `SensitiveText`                    | DONE                |
-| Change center  | plan title                                                               | masked                           | masked                             | DONE (pre-existing) |
-| Search         | result title (all types)                                                 | only `node` masked               | `SensitiveText` for title + detail | DONE                |
-| Import         | proposal from/to, candidate label, drift names, `merchantRaw`            | masked                           | masked                             | DONE (pre-existing) |
+| Surface        | Field                                                                    | Before                           | After                                                   | Status              |
+| -------------- | ------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------- | ------------------- |
+| Now            | attention `what` / `why` / `recommendedNextAction`                       | raw text                         | `SensitiveText`                                         | DONE                |
+| Now            | `nextSteps.label` / `.detail`                                            | raw text                         | `SensitiveText`                                         | DONE                |
+| Now            | key infrastructure name / issuer / plan title                            | masked                           | masked                                                  | DONE (pre-existing) |
+| Infrastructure | node name / issuer / last4                                               | masked                           | masked                                                  | DONE (pre-existing) |
+| Infrastructure | creation form subtype                                                    | wrote bare `fields.subtype`      | writes governed profile                                 | DONE                |
+| Node detail    | name / issuer / last4                                                    | masked                           | masked                                                  | DONE (pre-existing) |
+| Node detail    | raw `fields_json` dump                                                   | **all entries printed verbatim** | replaced by governed fields                             | DONE                |
+| Node detail    | confirmed identifier                                                     | n/a                              | `Sensitive`                                             | DONE                |
+| Node detail    | region facts (facet · ISO code)                                          | n/a                              | shown (not personal data)                               | DONE                |
+| Node detail    | maintenance presence (counts only)                                       | n/a                              | shown (no values)                                       | DONE                |
+| Findings       | `what` / `why` / `confirmedBasis` / `unknowns` / `recommendedNextAction` | raw text                         | `SensitiveText`                                         | DONE                |
+| Records        | `title` / `subtitle`                                                     | raw text (no masking at all)     | `SensitiveText`                                         | DONE                |
+| Change plan    | `plan.title`, `action.title`, `action.detail`                            | raw text                         | `SensitiveText`                                         | DONE                |
+| Change center  | plan title                                                               | masked                           | masked                                                  | DONE (pre-existing) |
+| Search         | result title (all types)                                                 | only `node` masked               | `SensitiveText` for title + detail                      | DONE                |
+| Import         | proposal from/to, candidate label, drift names, `merchantRaw`            | masked                           | masked                                                  | DONE (pre-existing) |
 | Import         | `<Select>` option labels of node names                                   | raw in `<option>` text           | masked placeholder + stable ordinal (`sensitive: true`) | DONE                |
 | Change         | `<Select>` option labels of node names                                   | raw in `<option>` text           | masked placeholder + stable ordinal (`sensitive: true`) | DONE                |
 | Node detail    | relation dialog peer `<Select>` option labels                            | raw in `<option>` text           | masked placeholder + stable ordinal (`sensitive: true`) | DONE                |
-| Me             | diagnostics counts only                                                  | n/a                              | n/a                                | OK                  |
+| Me             | diagnostics counts only                                                  | n/a                              | n/a                                                     | OK                  |
 
 ## Governance while masked
 

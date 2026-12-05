@@ -41,22 +41,28 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /visual\.spec\.ts/,
+      testIgnore: /(visual|states)\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], ...channel },
     },
     {
       name: 'firefox',
-      testIgnore: /visual\.spec\.ts/,
+      testIgnore: /(visual|states)\.spec\.ts/,
       use: { ...devices['Desktop Firefox'] },
     },
     {
       name: 'webkit',
-      testIgnore: /visual\.spec\.ts/,
+      testIgnore: /(visual|states)\.spec\.ts/,
       use: { ...devices['Desktop Safari'] },
     },
     {
       name: 'visual-chromium',
       testMatch: /visual\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 }, ...channel },
+    },
+    {
+      // 逐状态视觉证据（人工复核材料，不是像素基线）：单独跑，产出 artifacts/web-states/。
+      name: 'states',
+      testMatch: /states\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1000 }, ...channel },
     },
   ],

@@ -174,6 +174,30 @@ export function ImportView(): ReactNode {
         </div>
       </header>
 
+      <section className="panel" data-testid="import-flow">
+        <SectionHeader
+          title="审查动线"
+          detail="观察 → 指纹 → 建议，任何一步都不会把原始交易行渲染进 DOM。"
+        />
+        <ol className="import-steps">
+          <li>
+            <strong>1. 本机会话内存</strong>
+            <span>文件在本标签页内存中解析；关闭标签页即销毁，不落盘、不上传。</span>
+          </li>
+          <li>
+            <strong>2. 指纹去重</strong>
+            <span>持久化只包含 fingerprint、证据摘要与会话计数，不含单笔交易内容。</span>
+          </li>
+          <li>
+            <strong>3. 建议（Proposal）</strong>
+            <span>商户解析与周期识别只产生提案；只有你接受后才进入 Reality。</span>
+          </li>
+        </ol>
+        <p className="form-note">
+          界面只显示聚合计数与商户级名称，不会把导入文件里的原始交易行（金额、单号、备注）渲染出来。
+        </p>
+      </section>
+
       <section className="panel">
         <SectionHeader
           title="选择文件"

@@ -3,7 +3,7 @@ import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
 import { useRegionParam } from '../../app/region.ts'
 import { kindLabel } from '../../app/labels.ts'
-import type { NowProjection } from '../../runtime/protocol.ts'
+import type { NowProjection, PresentationProfile } from '../../runtime/protocol.ts'
 import { EarthView } from '../../earth/EarthView.tsx'
 import {
   Badge,
@@ -17,11 +17,12 @@ import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
 import { RegionBanner, RegionDrawer } from '../region/RegionLens.tsx'
 
 export function NowView(): ReactNode {
-  const { runQuery, revision } = useRuntime()
+  const { runQuery, runCommand, revision } = useRuntime()
   const [data, setData] = useState<NowProjection | null>(null)
   const [loading, setLoading] = useState(true)
   const [region, setRegion] = useRegionParam()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [presentation, setPresentation] = useState<PresentationProfile | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -30,6 +31,17 @@ export function NowView(): ReactNode {
       if (cancelled) return
       setData(result)
       setLoading(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [runQuery, revision])
+
+  // 展示偏好来自 vault 内文档（不是 localStorage）：解锁后异步读取。
+  useEffect(() => {
+    let cancelled = false
+    void runQuery({ type: 'get_presentation' }).then((result) => {
+      if (!cancelled) setPresentation(result)
     })
     return () => {
       cancelled = true
@@ -117,6 +129,11 @@ export function NowView(): ReactNode {
           regions={data.regionLens.regions}
           selectedRegion={region}
           onSelectRegion={selectRegion}
+          defaultPaused={presentation?.globePaused ?? false}
+          onPauseChange={(next) => {
+            setPresentation({ globePaused: next, updatedAt: null })
+            void runCommand({ type: 'set_presentation', globePaused: next })
+          }}
         />
         {data.regionLens.unassignedCount > 0 ? (
           <p className="region-summary-note">
