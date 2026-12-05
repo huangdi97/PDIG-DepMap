@@ -1,0 +1,273 @@
+/**
+ * Living Earth 样式（DESIGN_TOKENS v2.2：深空 canvas、玻璃仅用于浮动控件、数据面保持实心）。
+ * 所有颜色取自 tokens.css，不在组件里写死新色值。
+ */
+.earth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--sp-lg);
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .earth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.earth-stage {
+  position: relative;
+  min-height: 320px;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 50% 45%, #060d1c 0%, var(--bg-deep) 68%, var(--bg) 100%);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.earth-stage:focus-visible {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+.earth-stage.dragging {
+  cursor: grabbing;
+}
+
+.earth-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.earth-status {
+  position: absolute;
+  left: var(--sp-md);
+  top: var(--sp-md);
+  padding: 4px 10px;
+  border-radius: var(--pill);
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+  background: var(--surface-glass);
+  border: 1px solid var(--line);
+}
+
+.earth-status-degraded,
+.earth-status-unsupported,
+.earth-status-context_lost {
+  color: var(--warning);
+  border-color: rgba(244, 182, 75, 0.35);
+}
+
+.earth-anchors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.earth-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px 6px 8px;
+  min-height: 32px;
+  border-radius: var(--pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface-glass);
+  color: var(--text);
+  font-size: var(--fs-secondary);
+  backdrop-filter: blur(6px);
+  transition:
+    opacity var(--motion-fast) linear,
+    transform var(--motion-fast) linear;
+  will-change: transform, opacity;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.earth-anchor:hover,
+.earth-anchor:focus-visible {
+  border-color: var(--focus);
+  outline: none;
+}
+
+.earth-anchor.active {
+  border-color: var(--focus);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--region-hi) inset;
+}
+
+.earth-anchor-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--region-hi);
+  box-shadow: 0 0 10px var(--night-glow);
+}
+
+.earth-anchor.active .earth-anchor-dot {
+  width: 14px;
+  height: 14px;
+}
+
+.earth-anchor-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.earth-anchor-label em {
+  font-style: normal;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+
+.earth-controls {
+  position: absolute;
+  right: var(--sp-md);
+  bottom: var(--sp-md);
+  display: flex;
+  gap: var(--sp-sm);
+}
+
+.earth-controls button {
+  border: 1px solid var(--line);
+  background: var(--surface-glass);
+  color: var(--text-2);
+  border-radius: var(--pill);
+  padding: 6px 12px;
+  font-size: var(--fs-meta);
+  cursor: pointer;
+}
+
+.earth-controls button:hover,
+.earth-controls button:focus-visible {
+  color: var(--text);
+  border-color: var(--focus);
+  outline: none;
+}
+
+.earth-region-list {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  padding: var(--sp-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  min-height: 0;
+}
+
+.earth-region-list h3 {
+  margin: 0;
+  font-size: var(--fs-label);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.earth-region-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  max-height: 340px;
+}
+
+.earth-region-list li button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-sm);
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--fs-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.earth-region-list li button:hover,
+.earth-region-list li button:focus-visible {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  outline: none;
+}
+
+.earth-region-list li button.active {
+  background: var(--accent-soft);
+  border-color: var(--line-strong);
+}
+
+.earth-region-count {
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+}
+
+.earth-empty,
+.earth-legend {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .earth-anchor {
+    transition: none;
+  }
+}
+
+.region-summary {
+  margin-top: var(--sp-md);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  padding: var(--sp-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  font-size: var(--fs-secondary);
+  color: var(--text-2);
+}
+
+.region-summary h3 {
+  margin: 0;
+  font-size: var(--fs-section);
+  color: var(--text);
+}
+
+.region-summary p {
+  margin: 0;
+}
+
+.region-summary-attention {
+  color: var(--warning);
+}
+
+.region-summary-note {
+  color: var(--text-3);
+  font-size: var(--fs-meta);
+}
+
+/* 浮动控件永远在锚点之上：锚点可以被拖到画布边缘，但不能挡住控制按钮。 */
+.earth-anchors {
+  z-index: 1;
+}
+
+.earth-status,
+.earth-controls {
+  z-index: 2;
+}
