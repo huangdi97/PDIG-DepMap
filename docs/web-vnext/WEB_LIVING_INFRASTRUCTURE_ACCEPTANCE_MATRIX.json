@@ -19,31 +19,31 @@
     },
     {
       "name": "gpu-earth-and-region-lens",
-      "head": "LOCAL_WORKING_TREE",
+      "head": "0cbe5ad4 (CI run 47512855501)",
       "status": "PASS",
       "evidence": "chromium 31/31 incl. earth.spec.ts (spin/pause frames, anchors, back-face hiding, canvas stability, region list, empty reality)"
     },
     {
       "name": "region-view-deep-link-and-drawer",
-      "head": "LOCAL_WORKING_TREE",
+      "head": "ed2569b3 (CI run 47584452023)",
       "status": "PASS",
       "evidence": "region.spec.ts E2E-25a..e: deep link + selection parity, list/anchor drawer, count == list row, region=ZZ empty with no fallback, infrastructure scoping + exit; chromium 35 passed / 1 skipped (anchor case skipped only where WebGL2 is unavailable locally); firefox/webkit pass after switching the spec to data-region selectors (ICU region names differ per engine)"
     },
     {
       "name": "privacy-closure",
-      "head": "LOCAL_WORKING_TREE",
+      "head": "ed2569b3 (CI run 47584452023)",
       "status": "PASS",
       "evidence": "privacy-security.spec.ts E2E-26: whole-screen canary scan while masked (body HTML, aria-label/title, <option> text, relation/plan/import dialogs, search overlay), governance gate disabled + reason, unmask control assertion"
     },
     {
       "name": "four-screens-and-markers",
-      "head": "LOCAL_WORKING_TREE",
+      "head": "ed2569b3 (CI run 47584452023)",
       "status": "PASS",
       "evidence": "screens.spec.ts E2E-27..31: records grouped by object (evidence != transactions), import flow + raw rows never in DOM + pending proposal never becomes a dependency, search source/confirmation markers, Me materials entry + empty states; layout-audit 1440/1024/768/430/390/360 + search overlay"
     },
     {
       "name": "maintenance-and-presentation",
-      "head": "LOCAL_WORKING_TREE",
+      "head": "ed2569b3 (CI run 47584452023)",
       "status": "PASS",
       "evidence": "maintenance.spec.ts E2E-32..34: controlled fact write via the existing command channel, completion records only today, missing next_due_at never inferred (no_date), real-vault persistence across reload for facts and the globe-pause preference in the vault meta document (never localStorage), decoder rejects invalid values; a11y.spec.ts E2E-35..38: focus order, role/aria-live, WCAG AA contrast, prefers-reduced-motion; states.spec.ts E2E-39: 11 per-state evidence shots + manifest in artifacts/web-states/local"
     }
