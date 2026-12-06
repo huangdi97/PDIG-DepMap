@@ -1,5 +1,9 @@
 # GOAL_MVP01.md — DepMap 从空目录到三端 MVP 的连续执行目标
 
+> ⚠️ 2026-12-06 仓库瘦身：本文引用的轮次报告（`PRE_IMPLEMENTATION_AUDIT.md`、`FINAL_REPORT.md`、
+> `PLATFORM_DECISION.md` 等）已从工作树移除，原文在 git 历史中；当前范围以本文档结论与
+> `GOAL_PDIG_NATIVE_MIGRATION.md` 为准。
+
 > 执行模型：ZCode + GLM-5.3-Flash  
 > 当前 Workspace：从空目录开始  
 > 目标：尽可能一次连续推进到 Core 完整、Android/HarmonyOS 可运行构建、iOS 工程可构建/可签名前状态，并完成三端上架基础资料。  
