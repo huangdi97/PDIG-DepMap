@@ -1,8 +1,0 @@
-
-com.pdig.uivnext.evidence.TabletAdaptiveContractTest:.....
-
-Time: 21.327
-
-OK (5 tests)
-
-

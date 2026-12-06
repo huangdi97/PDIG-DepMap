@@ -183,3 +183,6 @@ tools/ui-vnext/image-metrics/*.class
 
 # Copied from spec/ui-vnext/assets by web/scripts/sync-earth-assets.mjs (sha256 verified at build time).
 web/public/earth/
+
+# Runtime evidence snapshots are CI artifacts, not source (removed from git 2026-12-06)
+artifacts/runtime-evidence/
