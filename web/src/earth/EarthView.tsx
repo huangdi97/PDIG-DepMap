@@ -37,6 +37,10 @@ export interface EarthViewProps {
   onSelectRegion: (territory: string | null) => void
   /** 视觉高度；默认按容器宽度给出稳定的 4:3 舞台。 */
   height?: number
+  /** vault 内 PresentationProfile 的初值（自转暂停偏好）。 */
+  defaultPaused?: boolean
+  /** 用户切换暂停时上报，用于写回 vault（不写 localStorage）。 */
+  onPauseChange?: (paused: boolean) => void
 }
 
 function easeInOutCubic(t: number): number {
@@ -48,13 +52,20 @@ export function EarthView({
   selectedRegion,
   onSelectRegion,
   height = 460,
+  defaultPaused = false,
+  onPauseChange,
 }: EarthViewProps): ReactNode {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const rendererRef = useRef<EarthRenderer | null>(null)
   const frameRef = useRef<EarthFrame>({ yawDeg: 0, pitchDeg: 0, zoom: 1 })
   const anchorRefs = useRef(new Map<string, HTMLButtonElement>())
   const [status, setStatus] = useState<EarthStatus>('LOADING')
-  const [paused, setPaused] = useState(false)
+  const [paused, setPaused] = useState(defaultPaused)
+
+  // vault 里的展示偏好可能在解锁后异步到达：到达时同步一次（用户点击后会再次写回）。
+  useEffect(() => {
+    setPaused(defaultPaused)
+  }, [defaultPaused])
   const [dragging, setDragging] = useState(false)
   const pausedRef = useRef(false)
   /** 暂停状态下仍需重绘一次的场景（reset / resize / 恢复上下文）。 */
@@ -299,6 +310,11 @@ export function EarthView({
             {statusLabel[status]}
           </div>
         ) : null}
+        {reducedMotion ? (
+          <p className="earth-reduced-note" data-testid="earth-reduced-motion" role="status">
+            已按系统设置减少动态效果：地球不会自动旋转。
+          </p>
+        ) : null}
         <div className="earth-anchors">
           {gpuReady
             ? drawableRegions.map((region) => (
@@ -312,7 +328,9 @@ export function EarthView({
                     else anchorRefs.current.delete(region.territoryCode)
                   }}
                   onClick={() => onSelectRegion(region.territoryCode)}
+                  aria-current={selectedRegion === region.territoryCode ? 'true' : undefined}
                   aria-label={`${region.label}，${region.objectCount} 个对象${region.attentionCount > 0 ? `，${region.attentionCount} 项需要关注` : ''}`}
+                  data-region={region.territoryCode}
                 >
                   <span className="earth-anchor-dot" aria-hidden="true" />
                   <span className="earth-anchor-label">
@@ -324,7 +342,15 @@ export function EarthView({
             : null}
         </div>
         <div className="earth-controls">
-          <button type="button" onClick={() => setPaused((value) => !value)} aria-pressed={paused}>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !paused
+              setPaused(next)
+              onPauseChange?.(next)
+            }}
+            aria-pressed={paused}
+          >
             {paused ? '继续自转' : '暂停自转'}
           </button>
           <button type="button" onClick={reset}>
@@ -347,6 +373,8 @@ export function EarthView({
                   type="button"
                   className={selectedRegion === region.territoryCode ? 'active' : ''}
                   onClick={() => onSelectRegion(region.territoryCode)}
+                  data-region={region.territoryCode}
+                  aria-current={selectedRegion === region.territoryCode ? 'true' : undefined}
                 >
                   <span>{region.label}</span>
                   <span className="earth-region-count">

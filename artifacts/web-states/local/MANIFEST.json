@@ -1,0 +1,79 @@
+{
+  "schema": "pdig.web.state-evidence.v1",
+  "scope": "local-only (not a CI pixel baseline)",
+  "capturedAt": "2026-12-05T22:20:38.363Z",
+  "engine": "chromium (PW_CHANNEL system Chrome on this host)",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "note": "CI 视觉基线是 visual.spec.ts（Ubuntu + Noto CJK）；本目录只用于人工复核各状态，请不要当作回归基线。",
+  "shots": [
+    {
+      "state": "01-empty-now",
+      "file": "01-empty-now.png",
+      "description": "新库的「现在」：空态与事实计数为 0",
+      "evidence": "no records ≠ nothing exists"
+    },
+    {
+      "state": "02-empty-records",
+      "file": "02-empty-records.png",
+      "description": "记录筛选到空类别：显式空态",
+      "evidence": "未记录 ≠ 不存在"
+    },
+    {
+      "state": "03-empty-import",
+      "file": "03-empty-import.png",
+      "description": "导入：审查动线与空提案",
+      "evidence": "session memory → fingerprint → proposal"
+    },
+    {
+      "state": "04-loading-boot",
+      "file": "04-loading-boot.png",
+      "description": "本地引擎启动中的引导屏",
+      "evidence": "worker delayed via route interception"
+    },
+    {
+      "state": "05-degraded-earth",
+      "file": "05-degraded-earth.png",
+      "description": "地球降级/不可用状态：此浏览器不支持 WebGL2",
+      "evidence": "status machine must be honest (DEGRADED/UNSUPPORTED never shown as ready)"
+    },
+    {
+      "state": "06-blocked-second-tab",
+      "file": "06-blocked-second-tab.png",
+      "description": "单写者：第二个标签页只读阻断",
+      "evidence": "lease fence epoch"
+    },
+    {
+      "state": "07-unlock-error",
+      "file": "07-unlock-error.png",
+      "description": "错误状态：认证失败的明确提示（不泄漏细节）",
+      "evidence": "fail closed"
+    },
+    {
+      "state": "08-region-view",
+      "file": "08-region-view.png",
+      "description": "地区视角：只收敛已确认对象",
+      "evidence": "?region=HK + banner + filtered list"
+    },
+    {
+      "state": "09-privacy-masked",
+      "file": "09-privacy-masked.png",
+      "description": "隐私遮蔽：列表与属性都不渲染原值",
+      "evidence": "masked placeholders, no plaintext in DOM"
+    },
+    {
+      "state": "10-search-status",
+      "file": "10-search-status.png",
+      "description": "搜索结果：来源 + 确认状态标注",
+      "evidence": "confirmed / projection / derived / evidence"
+    },
+    {
+      "state": "11-maintenance-empty",
+      "file": "11-maintenance-empty.png",
+      "description": "维护资料未记录：明确「未记录 ≠ 无需维护」",
+      "evidence": "no inferred due dates"
+    }
+  ]
+}

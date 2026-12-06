@@ -12,34 +12,38 @@ Key rule: when masked, the sensitive string is **not rendered at all** (not CSS 
 
 ## Surface matrix
 
-| Surface        | Field                                                                    | Before                           | After                              | Status              |
-| -------------- | ------------------------------------------------------------------------ | -------------------------------- | ---------------------------------- | ------------------- |
-| Now            | attention `what` / `why` / `recommendedNextAction`                       | raw text                         | `SensitiveText`                    | DONE                |
-| Now            | `nextSteps.label` / `.detail`                                            | raw text                         | `SensitiveText`                    | DONE                |
-| Now            | key infrastructure name / issuer / plan title                            | masked                           | masked                             | DONE (pre-existing) |
-| Infrastructure | node name / issuer / last4                                               | masked                           | masked                             | DONE (pre-existing) |
-| Infrastructure | creation form subtype                                                    | wrote bare `fields.subtype`      | writes governed profile            | DONE                |
-| Node detail    | name / issuer / last4                                                    | masked                           | masked                             | DONE (pre-existing) |
-| Node detail    | raw `fields_json` dump                                                   | **all entries printed verbatim** | replaced by governed fields        | DONE                |
-| Node detail    | confirmed identifier                                                     | n/a                              | `Sensitive`                        | DONE                |
-| Node detail    | region facts (facet · ISO code)                                          | n/a                              | shown (not personal data)          | DONE                |
-| Node detail    | maintenance presence (counts only)                                       | n/a                              | shown (no values)                  | DONE                |
-| Findings       | `what` / `why` / `confirmedBasis` / `unknowns` / `recommendedNextAction` | raw text                         | `SensitiveText`                    | DONE                |
-| Records        | `title` / `subtitle`                                                     | raw text (no masking at all)     | `SensitiveText`                    | DONE                |
-| Change plan    | `plan.title`, `action.title`, `action.detail`                            | raw text                         | `SensitiveText`                    | DONE                |
-| Change center  | plan title                                                               | masked                           | masked                             | DONE (pre-existing) |
-| Search         | result title (all types)                                                 | only `node` masked               | `SensitiveText` for title + detail | DONE                |
-| Import         | proposal from/to, candidate label, drift names, `merchantRaw`            | masked                           | masked                             | DONE (pre-existing) |
-| Import         | `<Select>` option labels of node names                                   | raw                              | raw                                | **OPEN**            |
-| Change         | `<Select>` option labels of node names                                   | raw                              | raw                                | **OPEN**            |
-| Me             | diagnostics counts only                                                  | n/a                              | n/a                                | OK                  |
+| Surface        | Field                                                                    | Before                           | After                                                   | Status              |
+| -------------- | ------------------------------------------------------------------------ | -------------------------------- | ------------------------------------------------------- | ------------------- |
+| Now            | attention `what` / `why` / `recommendedNextAction`                       | raw text                         | `SensitiveText`                                         | DONE                |
+| Now            | `nextSteps.label` / `.detail`                                            | raw text                         | `SensitiveText`                                         | DONE                |
+| Now            | key infrastructure name / issuer / plan title                            | masked                           | masked                                                  | DONE (pre-existing) |
+| Infrastructure | node name / issuer / last4                                               | masked                           | masked                                                  | DONE (pre-existing) |
+| Infrastructure | creation form subtype                                                    | wrote bare `fields.subtype`      | writes governed profile                                 | DONE                |
+| Node detail    | name / issuer / last4                                                    | masked                           | masked                                                  | DONE (pre-existing) |
+| Node detail    | raw `fields_json` dump                                                   | **all entries printed verbatim** | replaced by governed fields                             | DONE                |
+| Node detail    | confirmed identifier                                                     | n/a                              | `Sensitive`                                             | DONE                |
+| Node detail    | region facts (facet · ISO code)                                          | n/a                              | shown (not personal data)                               | DONE                |
+| Node detail    | maintenance presence (counts only)                                       | n/a                              | shown (no values)                                       | DONE                |
+| Findings       | `what` / `why` / `confirmedBasis` / `unknowns` / `recommendedNextAction` | raw text                         | `SensitiveText`                                         | DONE                |
+| Records        | `title` / `subtitle`                                                     | raw text (no masking at all)     | `SensitiveText`                                         | DONE                |
+| Change plan    | `plan.title`, `action.title`, `action.detail`                            | raw text                         | `SensitiveText`                                         | DONE                |
+| Change center  | plan title                                                               | masked                           | masked                                                  | DONE (pre-existing) |
+| Search         | result title (all types)                                                 | only `node` masked               | `SensitiveText` for title + detail                      | DONE                |
+| Import         | proposal from/to, candidate label, drift names, `merchantRaw`            | masked                           | masked                                                  | DONE (pre-existing) |
+| Import         | `<Select>` option labels of node names                                   | raw in `<option>` text           | masked placeholder + stable ordinal (`sensitive: true`) | DONE                |
+| Change         | `<Select>` option labels of node names                                   | raw in `<option>` text           | masked placeholder + stable ordinal (`sensitive: true`) | DONE                |
+| Node detail    | relation dialog peer `<Select>` option labels                            | raw in `<option>` text           | masked placeholder + stable ordinal (`sensitive: true`) | DONE                |
+| Me             | diagnostics counts only                                                  | n/a                              | n/a                                                     | OK                  |
 
 ## Governance while masked
 
-- `maskedGovernanceReason(masked)` exists and returns an explicit reason. It is **not yet wired into**
-  accept-proposal / resolve-drift buttons: those still rely on the user having read the masked placeholder.
-  **OPEN** — required by the Goal ("遮蔽状态下禁用需要读证据的操作").
-- Node/plan pickers still expose names in `<option>` text while masked. **OPEN**.
+- `useMaskedGovernance()` + `MaskedGovernanceNote` are wired into every action that asserts reality:
+  accept proposal, accept candidate, resolve drift (additional / replacement), confirm dependency,
+  create dependency group. While masked the button is `disabled` with a `title` reason and the section
+  shows a visible `role="note"` explanation. `reject` / `dismiss` / `ignore` stay enabled (they never add
+  a claim to Reality). **DONE**.
+- Node/plan pickers expose only masked labels while masked; the selected value stays identifiable by its
+  ordinal, so the control remains operable. **DONE**.
 
 ## What is explicitly not claimed
 
@@ -49,8 +53,9 @@ Key rule: when masked, the sensitive string is **not rendered at all** (not CSS 
 
 ## Evidence
 
-- `web/tests/e2e/privacy-security.spec.ts` (E2E-10) — canary scan over visible text, `aria-label`,
-  `title`, and search while masked; passes on the new projection.
-- `web/tests/e2e/privacy-security.spec.ts` (E2E-11/13/14) — restore equivalence, tamper, multi-tab.
-- Canary coverage for the **newly masked** long-text surfaces (findings/records/plan) is **not yet
-  extended**; the current E2E-10 asserts the surfaces it already covered. **OPEN**.
+- `web/tests/e2e/privacy-security.spec.ts` (E2E-26) — canary scan (`CANARY-*` names, issuer, identifier)
+  over every screen while masked: body HTML, `aria-label`/`title` attributes, `<option>` texts, the
+  relation dialog, the plan dialog, the import selects and the search overlay; plus the governance gate
+  (disabled + reason) and the "unmask ⇒ same objects visible again" control assertion. **DONE**.
+- Canary coverage now includes the long-text surfaces added in this round (findings / records / plan
+  copy / next steps) because E2E-26 scans whole-screen HTML after opening each surface. **DONE**.

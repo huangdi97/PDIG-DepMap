@@ -165,3 +165,50 @@ note is superseded: after the pause invariant was corrected (stable anchor posit
 byte-identical frames), WebKit passes locally and in CI.
 
 `HUMAN_VISUAL_ACCEPTED = NOT_RUN` · `MAIN_MERGED = NO` · `PRODUCTION_DEPLOYED = NO`.
+
+---
+
+## Addendum — round 3 (follow-up session): web backlog ①–⑤
+
+PR #10 (the round-1/2 branch) was merged to `main` at **`0ffd7c1c`** and republished to GitHub
+Pages by `publish-web` at the same SHA. Two merge-blockers had to be fixed first:
+
+1. `docs/web-vnext/NEXT_SESSION_PROMPT.md` failed the core docs prettier gate (CI was red at HEAD).
+2. `website/app/BUILD_SHA256SUMS.txt` + `website/app/sw-manifest.json` had been dropped in
+   `8c790269`; without them `publish-web`'s `sha256sum -c` fails and the service worker never
+   activates offline (local chromium E2E-15 failed for exactly this reason).
+
+The follow-up work landed on `feat/web-living-infrastructure-vnext` → **PR #11** (draft), one commit
+per backlog item:
+
+| Item                              | What changed                                                                                                                                                                                                                                                                                                             | Evidence (local chromium unless stated)                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| ① `?region=` view + region drawer | `RegionAggregate.objects` (single bucket for counts and list), `app/region.ts` URL state (search + hash query), banner + drawer, Now/Infrastructure scoped to the bucket, explicit "没有该地区的已确认对象" with no fallback                                                                                             | `region.spec.ts` E2E-25a..e (4 pass, 1 skipped: no WebGL2 locally)                        |
+| ② Privacy closure                 | `<Select>` masked placeholder + stable ordinal for object options; governance gate (`useMaskedGovernance`, disabled + reason + visible note) on accept proposal/candidate, resolve drift, confirm dependency, create group                                                                                               | `privacy-security.spec.ts` E2E-26 canary scan over every screen and dialog                |
+| ③ Four screens                    | Records grouped by Core-provided object attribution with three clocks and "证据不是流水"; Import review flow + raw rows never in DOM + pending proposal never becomes a dependency; Search results carry `source` + `confirmation`; Me materialises identity anchors / region facts / maintenance counts as entry points | `screens.spec.ts` E2E-27..31; `layout-audit.spec.ts` 6 widths × 7 routes + search overlay |
+| ④ Maintenance + presentation      | `update_maintenance_fact` / `complete_maintenance` go through the existing command channel (fencing unchanged); occurrence projection never infers `next_due_at`; globe-pause preference stored in the vault `meta` document (survives reload, included in the encrypted payload)                                        | `maintenance.spec.ts` E2E-32..34                                                          |
+| ⑤ Responsive/a11y + evidence + CI | Focus order, role/aria-live (banner, toast, boot), WCAG AA contrast checks, `prefers-reduced-motion` note + zero infinite animations; per-state screenshots + manifest; CI visual job now runs region/privacy/four-screens/maintenance/a11y + the states project                                                         | `a11y.spec.ts` E2E-35..38; `states.spec.ts` E2E-39 → `artifacts/web-states/local/`        |
+
+Honest status after this round:
+
+```text
+WEB_REGION_LENS      = PASS  (deep link + drawer; anchors verified by CI chromium, where WebGL2 exists)
+WEB_PRIVACY_CLOSURE  = PASS  (DOM contains no plaintext while masked; governance gated)
+WEB_EVIDENCE_TIMELINE= PASS  (object-grouped records; three clocks; no amount/transaction rows)
+WEB_IMPORT_REVIEW    = PASS  (session memory → fingerprint → proposal; raw rows never rendered)
+WEB_MAINTENANCE      = PASS  (controlled editor + occurrence projection + vault persistence)
+WEB_A11Y_BASELINE    = PASS  (automated checks only; not a substitute for human review)
+WEB_VISUAL_CANDIDATE = PARTIAL (per-state local evidence + CI job; HUMAN_VISUAL_ACCEPTED = NOT_RUN)
+WEB_CANONICAL_PARITY = PARTIAL (read/decoders + maintenance writer; no identity/region editors)
+IOS_BUILD / *_RUNTIME= NOT_RUN (no macOS, no devices — unchanged)
+```
+
+CI evidence for this round: run **47584452023** at **`ed2569b3`** — **14/14 checks green**
+(Shared Core / Canonical gate, Web source gates, Playwright chromium / firefox / webkit, Visual matrix
+incl. the new states + region/privacy/screens/maintenance/a11y steps, Android app + core, iOS core,
+Harmony static, 4× phone-production-evidence). Two CI-only defects were found and fixed first, not
+silenced: the Esc control overflowed narrow viewports in Firefox (`min-width:0` on the overlay input)
+and the plan-dialog picker was asserted before its async options arrived.
+
+Not done in this round (unchanged scope, not regressions): Card/Number studios, asset-family
+identities, change choreography redesign. Human visual acceptance remains the user's call.

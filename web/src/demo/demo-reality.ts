@@ -173,6 +173,7 @@ export const DEMO_REALITY = {
                 kind: 'card_annual_fee_checkpoint',
                 state: 'active',
                 cadence: { kind: 'yearly_month_day', value: '2027-03-01' },
+                next_due_at: '2027-03-01T00:00:00Z',
               },
             ],
           },

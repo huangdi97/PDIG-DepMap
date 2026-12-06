@@ -252,7 +252,7 @@ function PlanWizard({
         onChange={setTarget}
         options={[
           { value: '', label: '选择对象' },
-          ...eligible.map((node) => ({ value: node.id, label: node.name })),
+          ...eligible.map((node) => ({ value: node.id, label: node.name, sensitive: true })),
         ]}
         hint="只列出与模板匹配的对象类型。"
       />
@@ -265,7 +265,7 @@ function PlanWizard({
             { value: '', label: '暂不指定' },
             ...nodes
               .filter((node) => node.kind === 'payment_instrument' && node.id !== target)
-              .map((node) => ({ value: node.id, label: node.name })),
+              .map((node) => ({ value: node.id, label: node.name, sensitive: true })),
           ]}
         />
       ) : null}

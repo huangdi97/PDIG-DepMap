@@ -12,6 +12,8 @@ import {
   decodeIdentityAnchorProfile,
   decodeMaintenanceProfile,
   decodeRegionFacts,
+  MAINTENANCE_FACT_KINDS,
+  MAINTENANCE_VALUE_TYPES,
   regionLens,
   regionLensConflictTerritories,
   type IdentityAnchorProfile,
@@ -33,6 +35,7 @@ import { RealityDriftRepository } from '@core/repositories/reality-drift-reposit
 import { ChangePlanRepository } from '@core/repositories/change-plan-repository.ts'
 import { SourceInstanceRepository } from '@core/repositories/source-instance-repository.ts'
 import { ImportSessionRepository } from '@core/repositories/import-session-repository.ts'
+import { MetaRepository } from '@core/repositories/meta-repository.ts'
 import { ChangePlanService } from '@core/services/change-plan-service.ts'
 import {
   analyzePlanImpact,
@@ -86,7 +89,13 @@ import type {
   WebQuery,
   RegionAggregate,
   RegionLensView,
+  MaintenanceOccurrence,
+  PresentationProfile,
 } from '../protocol.ts'
+import { isRecord } from '../protocol.ts'
+
+/** meta 表里的展示偏好文档 key（vault 内文档，随加密快照持久化）。 */
+const PRESENTATION_PROFILE_KEY = 'presentation_profile_v1'
 
 const NODE_KIND_LABELS: Array<{ kind: NodeKind; label: string }> = [
   { kind: 'identity_anchor', label: '身份锚点' },
@@ -176,6 +185,7 @@ export class CoreAuthority {
   private readonly driftService: RealityDriftService
   private readonly hooks: AuthorityHooks
   private readonly now: () => string
+  private readonly meta: MetaRepository
 
   private importPending: {
     coordinator: ImportCoordinator
@@ -193,6 +203,7 @@ export class CoreAuthority {
     this.hooks = hooks
     this.now = now
     this.nodes = new NodeRepository(driver)
+    this.meta = new MetaRepository(driver)
     this.deps = new DependencyRepository(driver)
     this.groups = new DependencyGroupRepository(driver)
     this.proposals = new DependencyProposalRepository(driver)
@@ -459,6 +470,21 @@ export class CoreAuthority {
         await this.commit()
         return { ok: true }
       }
+      case 'update_maintenance_fact': {
+        this.updateMaintenanceFact(command.nodeId, command.kind, command.valueType, command.value)
+        await this.commit()
+        return { nodeId: command.nodeId, kind: command.kind }
+      }
+      case 'complete_maintenance': {
+        this.completeMaintenance(command.nodeId, command.scheduleId)
+        await this.commit()
+        return { nodeId: command.nodeId, scheduleId: command.scheduleId }
+      }
+      case 'set_presentation': {
+        const profile = this.writePresentation(command.globePaused)
+        await this.commit()
+        return profile
+      }
       default: {
         const unknown = command as { type: string }
         throw new AuthorityError('VALIDATION', `unsupported command: ${unknown.type}`)
@@ -466,6 +492,153 @@ export class CoreAuthority {
     }
   }
 
+  // -------------------------------------------------------------------------
+  // 维护资料（occurrence 投影 / 受控编辑）与展示偏好
+  // -------------------------------------------------------------------------
+
+  /**
+   * 到期项投影：只按 Core 记录过的 `next_due_at` 判定状态。
+   *
+   * 没有记录 → `no_date`（不得用 cadence + 上次完成时间推算，那会编造日期）。
+   */
+  private maintenanceOccurrencesOf(node: DepNode): MaintenanceOccurrence[] {
+    const decoded = decodeMaintenanceProfile(node.fields)
+    const nowMs = Date.parse(this.now())
+    const soonMs = nowMs + 30 * 24 * 60 * 60 * 1000
+    const rank: Record<MaintenanceOccurrence['status'], number> = {
+      overdue: 0,
+      due_soon: 1,
+      scheduled: 2,
+      no_date: 3,
+    }
+    return decoded.schedules
+      .filter((schedule) => schedule.state !== 'retired')
+      .map((schedule): MaintenanceOccurrence => {
+        const due = schedule.nextDueAt
+        const dueMs = due === null ? Number.NaN : Date.parse(due)
+        const status: MaintenanceOccurrence['status'] = Number.isNaN(dueMs)
+          ? 'no_date'
+          : dueMs < nowMs
+            ? 'overdue'
+            : dueMs <= soonMs
+              ? 'due_soon'
+              : 'scheduled'
+        return {
+          scheduleId: schedule.id,
+          kind: schedule.kind,
+          status,
+          dueAt: status === 'no_date' ? null : due,
+          basis: status === 'no_date' ? 'not_recorded' : 'recorded_next_due_at',
+          lastCompletedAt: schedule.lastCompletedAt,
+          state: schedule.state,
+        }
+      })
+      .sort(
+        (a, b) => rank[a.status] - rank[b.status] || (a.dueAt ?? '').localeCompare(b.dueAt ?? ''),
+      )
+  }
+
+  /** 维护事实写入：只接受 Canonical 词表内的 kind/valueType，写后由 decoder 复验。 */
+  private updateMaintenanceFact(
+    nodeId: string,
+    kind: string,
+    valueType: string,
+    value: string,
+  ): void {
+    const node = this.nodes.getById(nodeId)
+    if (!node) throw new AuthorityError('NOT_FOUND', `对象不存在: ${nodeId}`)
+    if (!(MAINTENANCE_FACT_KINDS as readonly string[]).includes(kind)) {
+      throw new AuthorityError('VALIDATION', `unsupported maintenance fact kind: ${kind}`)
+    }
+    if (!(MAINTENANCE_VALUE_TYPES as readonly string[]).includes(valueType)) {
+      throw new AuthorityError('VALIDATION', `unsupported maintenance value type: ${valueType}`)
+    }
+    const fields = isRecord(node.fields) ? { ...node.fields } : {}
+    const profile: Record<string, unknown> = isRecord(fields['maintenance_profile'])
+      ? { ...fields['maintenance_profile'] }
+      : { version: 1, facts: [], schedules: [] }
+    const facts: Array<Record<string, unknown>> = Array.isArray(profile['facts'])
+      ? profile['facts'].filter((entry): entry is Record<string, unknown> => isRecord(entry))
+      : []
+    const item = {
+      id: `maintenance:fact:${kind}`,
+      kind,
+      value_type: valueType,
+      value: this.encodeMaintenanceValue(valueType, value),
+      state: 'confirmed',
+      verification_basis_type: 'user_confirmed',
+      confirmed_at: this.now(),
+    }
+    const index = facts.findIndex(
+      (entry) => isRecord(entry) && (entry['kind'] === kind || entry['id'] === item.id),
+    )
+    if (index >= 0) facts[index] = item
+    else facts.push(item)
+    profile['facts'] = facts
+    fields['maintenance_profile'] = profile
+    // 写后复验：decoder 不认可的值一律不落盘（宁可漏报，不写不确定）。
+    const probe = decodeMaintenanceProfile(fields)
+    if (!probe.facts.some((fact) => fact.kind === kind)) {
+      throw new AuthorityError('VALIDATION', `维护事实无效: ${kind}`)
+    }
+    this.nodes.update(nodeId, { fields })
+  }
+
+  private encodeMaintenanceValue(valueType: string, value: string): string | number | boolean {
+    if (valueType === 'integer') return Number.parseInt(value, 10)
+    if (valueType === 'boolean') return value === 'true'
+    return value
+  }
+
+  /**
+   * 记录一次维护动作完成：只写 `last_completed_at = now`。
+   * 不推算下一次到期日（`next_due_at` 保持原样，没有记录就继续没有记录）。
+   */
+  private completeMaintenance(nodeId: string, scheduleId: string): void {
+    const node = this.nodes.getById(nodeId)
+    if (!node) throw new AuthorityError('NOT_FOUND', `对象不存在: ${nodeId}`)
+    const fields = isRecord(node.fields) ? { ...node.fields } : {}
+    const profile: Record<string, unknown> | null = isRecord(fields['maintenance_profile'])
+      ? { ...fields['maintenance_profile'] }
+      : null
+    if (!profile) throw new AuthorityError('VALIDATION', '该对象还没有维护资料')
+    const schedules: Array<Record<string, unknown>> = Array.isArray(profile['schedules'])
+      ? profile['schedules'].filter((entry): entry is Record<string, unknown> => isRecord(entry))
+      : []
+    const index = schedules.findIndex((entry) => isRecord(entry) && entry['id'] === scheduleId)
+    if (index < 0) throw new AuthorityError('NOT_FOUND', `维护节点不存在: ${scheduleId}`)
+    const schedule = { ...(schedules[index] as Record<string, unknown>) }
+    schedule['last_completed_at'] = this.now()
+    schedules[index] = schedule
+    profile['schedules'] = schedules
+    fields['maintenance_profile'] = profile
+    this.nodes.update(nodeId, { fields })
+  }
+
+  /** 展示偏好存在 vault 内的 meta 文档（随快照/备份持久化，不写 localStorage）。 */
+  private presentation(): PresentationProfile {
+    const raw = this.meta.get(PRESENTATION_PROFILE_KEY)
+    if (raw !== null) {
+      try {
+        const parsed = JSON.parse(raw) as unknown
+        if (isRecord(parsed) && typeof parsed['globePaused'] === 'boolean') {
+          return {
+            globePaused: parsed['globePaused'],
+            updatedAt: typeof parsed['updatedAt'] === 'string' ? parsed['updatedAt'] : null,
+          }
+        }
+      } catch {
+        // 损坏的展示偏好按「未记录」处理，不猜测用户意图。
+      }
+    }
+    return { globePaused: false, updatedAt: null }
+  }
+
+  private writePresentation(globePaused: boolean): PresentationProfile {
+    const profile: PresentationProfile = { globePaused, updatedAt: this.now() }
+    this.meta.set(PRESENTATION_PROFILE_KEY, JSON.stringify(profile))
+    return profile
+  }
   private async commit(): Promise<void> {
     await this.persistNow()
   }
@@ -718,6 +891,8 @@ export class CoreAuthority {
         return this.search(query.query)
       case 'get_diagnostics':
         return this.diagnostics()
+      case 'get_presentation':
+        return this.presentation()
       default: {
         const unknown = query as { type: string }
         throw new AuthorityError('VALIDATION', `unsupported query: ${unknown.type}`)
@@ -1076,20 +1251,50 @@ export class CoreAuthority {
     }
   }
 
+  /** 基础设施投影：对象清单 + 地区聚合 + 「我」页的入口资料（只统计已确认对象）。 */
   private infrastructureProjection(): InfrastructureProjection {
     const nodes = this.allNodes(true)
+    const active = nodes.filter((node) => !node.archived)
+    const lens = this.regionLensView(nodes)
+    let nodesWithFacts = 0
+    let nodesWithSchedules = 0
+    let factCount = 0
+    for (const node of active) {
+      const decoded = decodeMaintenanceProfile(node.fields)
+      if (decoded.facts.length > 0) {
+        nodesWithFacts += 1
+        factCount += decoded.facts.length
+      }
+      if (decoded.schedules.length > 0) nodesWithSchedules += 1
+    }
     return {
       counts: NODE_KIND_LABELS.map((entry) => ({
         kind: entry.kind,
-        count: nodes.filter((node) => node.kind === entry.kind && !node.archived).length,
+        count: active.filter((node) => node.kind === entry.kind).length,
       })),
       archivedCount: nodes.filter((node) => node.archived).length,
       nodes: nodes.map((node) => this.nodeSummary(node)),
       templates: NODE_KIND_LABELS,
-      regionLens: this.regionLensView(nodes),
+      regionLens: lens,
+      materials: {
+        identityAnchors: active
+          .filter((node) => node.kind === 'identity_anchor')
+          .map((node) => ({
+            id: node.id,
+            name: node.name,
+            subtype: this.identitySubtypeOf(node),
+          })),
+        regionFacet: lens.facet,
+        regionCount: lens.regions.length,
+        unassignedCount: lens.unassignedCount,
+        maintenance: {
+          nodesWithFacts,
+          nodesWithSchedules,
+          factCount,
+        },
+      },
     }
   }
-
   /**
    * Region Lens 聚合：只统计已确认且当前有效的 RegionFact。
    *
@@ -1131,6 +1336,15 @@ export class CoreAuthority {
         territoryCode,
         label: regionLabel(territoryCode),
         objectCount: bucket.length,
+        // 抽屉/筛选消费的同一 bucket；排序只影响展示顺序，不改变成员。
+        objects: bucket
+          .map((node) => this.nodeSummary(node))
+          .sort(
+            (a, b) =>
+              NODE_KIND_LABELS.findIndex((entry) => entry.kind === a.kind) -
+                NODE_KIND_LABELS.findIndex((entry) => entry.kind === b.kind) ||
+              a.name.localeCompare(b.name),
+          ),
         byKind: NODE_KIND_LABELS.map((entry) => ({
           kind: entry.kind,
           count: bucket.filter((node) => node.kind === entry.kind).length,
@@ -1221,6 +1435,11 @@ export class CoreAuthority {
       identityProfile: this.identityProfileOf(node),
       regionFacts: this.currentRegionFactsOf(node),
       maintenance: decodeMaintenanceProfile(node.fields),
+      maintenanceOccurrences: this.maintenanceOccurrencesOf(node),
+      maintenanceEditor: {
+        factKinds: [...MAINTENANCE_FACT_KINDS],
+        valueTypes: [...MAINTENANCE_VALUE_TYPES],
+      },
     }
   }
 
@@ -1277,6 +1496,8 @@ export class CoreAuthority {
         sourceId: plan.id,
         planId: plan.id,
         actionId: null,
+        nodeId: plan.targetNodeId,
+        nodeName: plan.targetNodeId ? this.nodeName(plan.targetNodeId) : null,
         evidenceRefs: [],
       })
       for (const action of plan.actions) {
@@ -1294,6 +1515,8 @@ export class CoreAuthority {
             sourceId: plan.id,
             planId: plan.id,
             actionId: action.id,
+            nodeId: plan.targetNodeId,
+            nodeName: plan.targetNodeId ? this.nodeName(plan.targetNodeId) : null,
             evidenceRefs: action.verification?.evidenceRefs ?? [],
           })
         }
@@ -1311,6 +1534,8 @@ export class CoreAuthority {
             sourceId: plan.id,
             planId: plan.id,
             actionId: action.id,
+            nodeId: plan.targetNodeId,
+            nodeName: plan.targetNodeId ? this.nodeName(plan.targetNodeId) : null,
             evidenceRefs: action.verification.evidenceRefs,
           })
         }
@@ -1331,6 +1556,8 @@ export class CoreAuthority {
         sourceId: drift.id,
         planId: null,
         actionId: null,
+        nodeId: drift.targetNodeId,
+        nodeName: this.nodeName(drift.targetNodeId),
         evidenceRefs: drift.evidenceRefs ?? [],
       })
     }
@@ -1350,6 +1577,11 @@ export class CoreAuthority {
         sourceId: item.sourceId,
         planId: null,
         actionId: null,
+        nodeId: item.sourceType === 'node_expiry' ? (item.actionTarget ?? item.sourceId) : null,
+        nodeName:
+          item.sourceType === 'node_expiry'
+            ? this.nodeName(item.actionTarget ?? item.sourceId)
+            : null,
         evidenceRefs: [],
       })
     }
@@ -1417,6 +1649,8 @@ export class CoreAuthority {
         title: node.name,
         detail: `对象 · ${NODE_KIND_LABELS.find((entry) => entry.kind === node.kind)?.label ?? node.kind}`,
         route: `/infrastructure/${node.id}`,
+        source: 'confirmed_reality',
+        confirmation: 'confirmed',
       })
     }
     for (const plan of this.plans.listAll()) {
@@ -1427,6 +1661,8 @@ export class CoreAuthority {
         title: plan.title,
         detail: `变更 · ${plan.workflowState}`,
         route: `/change/${plan.id}`,
+        source: 'change_plan',
+        confirmation: 'projection',
       })
     }
     for (const finding of this.findings().findings) {
@@ -1437,6 +1673,8 @@ export class CoreAuthority {
         title: finding.what,
         detail: `发现 · ${finding.type}`,
         route: '/findings',
+        source: 'derived_finding',
+        confirmation: 'derived',
       })
     }
     for (const record of this.records().records) {
@@ -1447,6 +1685,8 @@ export class CoreAuthority {
         title: record.title,
         detail: `记录 · ${record.status}`,
         route: '/records',
+        source: 'evidence_record',
+        confirmation: 'evidence',
       })
     }
     for (const source of this.sources.listAll()) {
@@ -1457,6 +1697,8 @@ export class CoreAuthority {
         title: source.label,
         detail: `来源 · ${source.adapterId}`,
         route: '/import',
+        source: 'import_source',
+        confirmation: 'evidence',
       })
     }
     return { query, results: results.slice(0, 40) }

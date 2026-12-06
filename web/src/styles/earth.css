@@ -262,6 +262,118 @@
   font-size: var(--fs-meta);
 }
 
+/* 地区视角条：这是「视角」，不是新的事实来源。 */
+.region-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-md);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  padding: var(--sp-md);
+}
+
+.region-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.region-banner-kicker {
+  margin: 0;
+  font-size: var(--fs-meta);
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+
+.region-banner-title {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--fs-section);
+}
+
+.region-banner-code {
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+}
+
+.region-banner-detail {
+  margin: 0;
+  font-size: var(--fs-meta);
+  color: var(--text-2);
+}
+
+.region-drawer-code,
+.region-drawer-count {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-meta);
+}
+
+.region-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-md);
+  margin-top: var(--sp-sm);
+}
+
+.region-group h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: var(--fs-label);
+  color: var(--text-2);
+}
+
+.region-group-count {
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+}
+
+.region-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.region-object {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--sp-sm);
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.region-object:hover,
+.region-object:focus-visible {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  outline: none;
+}
+
+.region-object-meta {
+  font-size: var(--fs-meta);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
 /* 浮动控件永远在锚点之上：锚点可以被拖到画布边缘，但不能挡住控制按钮。 */
 .earth-anchors {
   z-index: 1;
