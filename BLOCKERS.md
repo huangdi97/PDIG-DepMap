@@ -449,13 +449,12 @@
 
 - `PDIG_v2.3-R1_个人数字基础设施图谱与连续性系统_ProductArchitectureVNext_统一全量母版_2026-10-07.md`
   在本机与远端 `86c482e4` 树中**均不存在**。本轮以仓库内既有冻结规范替代，并已在
-  `BASELINE.md` §6 与 `LOCAL_AGENT_HANDOFF.md` §5 记录。
+  `BASELINE.md` §6 记录。
 
 ### 4. 人为视觉验收（保持 PENDING）
 
 - `HUMAN_ACCEPTED = PENDING`；`ANDROID_REFERENCE_FREEZE = HOLD`；`PRODUCTION_CUTOVER = HOLD`。
-- 待审阅截图清单见 `docs/ui-vnext/R48_R51_VISUAL_ACCEPTANCE_MATRIX.md` 与
-  `LOCAL_AGENT_HANDOFF.md` §5。
+- 待审阅截图清单见 `docs/ui-vnext/R48_R51_VISUAL_ACCEPTANCE_MATRIX.md`。
 
 ---
 

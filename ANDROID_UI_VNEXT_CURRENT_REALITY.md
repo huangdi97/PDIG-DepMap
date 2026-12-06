@@ -825,15 +825,6 @@ Only after Android Reference Freeze may iOS/Harmony UI translation leave HOLD.
 
 ## 19. Source/design closure documents
 
-- `ANDROID_UI_VNEXT_R19_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R20_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R21_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R22_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R23_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R24_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R25_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R26_SOURCE_REPORT.md`
-- `ANDROID_UI_VNEXT_R29_SOURCE_REPORT.md`
 - `spec/ui-vnext/PDIG_VNEXT_DESIGN_CLOSURE_MATRIX.md`
 - `spec/ui-vnext/CAPABILITY_AUTHORITY_MATRIX.md`
 - `spec/proposals/access-recovery-factor-v1.md`
@@ -1117,7 +1108,6 @@ Operational contract:
 
 ```text
 docs/ANDROID_PRODUCTION_VNEXT_CUTOVER_RUNBOOK.md
-ANDROID_UI_VNEXT_R36_SOURCE_REPORT.md
 ```
 
 Permanent distinction:
