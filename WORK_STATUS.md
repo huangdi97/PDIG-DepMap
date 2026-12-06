@@ -1,6 +1,8 @@
-> **（最新）WEB vNEXT 收口（2026-12-06 · 分支 `feat/web-living-infrastructure-vnext`）**
+> **（最新）WEB vNEXT 收口（2026-12-06 · PR #10 + PR #11 均已合并 `main`）**
 > —— PR #10 已合并进 `main`（merge commit `0ffd7c1c`，tree 与已验证 head `c4f7c0c3` **完全一致**），
 > `publish-web` 在同一 SHA 重新发布 gh-pages。
+> —— PR #11 已合并进 `main`（merge commit **`96b8152b`**，tree 与已验证 head `fe343b30` **完全一致**）；
+> `publish-web` run `47595052533` 在 `96b8152b` **success**，main 上的 `CI` run 亦 success。
 > —— 合并前修掉两个真实阻塞：`docs/web-vnext/NEXT_SESSION_PROMPT.md` 让 core docs prettier gate 变红；
 > `website/app/BUILD_SHA256SUMS.txt` + `sw-manifest.json` 在 `8c790269` 被删除（会让 publish 的
 > `sha256sum -c` 失败，且离线 SW 永不激活 —— 本地 chromium E2E-15 就是因此失败）。
