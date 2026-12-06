@@ -19,6 +19,9 @@
 > 已从工作树移除（`docs/ui-vnext/**`、`artifacts/runtime-evidence/**`、`website/human-review/**`、
 > `website/ios-review/**`、`docs/release-evidence/**`）。本文档中出现这些路径的句子属于历史记录，
 > 指向 git 历史而不是当前工作树；当前可信来源是 CI run 与本文档的结论。
+> —— 同一轮的**历史瘦身**（不可逆，已执行）：`git filter-repo` 从全部历史删除上述路径，main
+> `42b30c64` → `3d1cc0d4`、gh-pages `56696a19` → `f0f05813`，两分支 tree 逐字节不变；197 个 tag 全部
+> 重写（tagger/message 不变），对照表见 `docs/TAG_REWRITE_MAP_2026-12-06.md`。镜像 pack 578.98 MiB → 60.98 MiB。
 
 > **（最新）ANDROID TABLET FONT-1.5 已在 CI 闭环（2026-11-12 · 分支 `fix/tablet-capture-swipe` · HEAD `84c6211c`）**
 > —— 因果更正：`PostFreezeEvidenceSeedTest.seedPhoneMakeBeforeBreakJourney` 建计划时**已经**认领 must-change
