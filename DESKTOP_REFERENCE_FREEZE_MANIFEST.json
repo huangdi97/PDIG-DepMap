@@ -53,7 +53,7 @@
     "scope": "deterministic Desktop dark reference only (frozen viewport/profile 1920x1080@1.0)",
     "excludes": "real-window unstable captures (stale-capture-surface / occlusion) are NOT pixel-golden material",
     "regressionGate": "unexpected screenshot drift -> FAIL; expected intentional change -> requires explicit reference revision",
-    "location": "docs/ui-vnext/DESKTOP_VISUAL_GOLDEN_BASELINE.md"
+    "location": "removed from the working tree 2026-12-06 (was docs/ui-vnext/DESKTOP_VISUAL_GOLDEN_BASELINE.md; text remains in git history)"
   },
   "platformTranslationAllowed": true,
   "platformPriority": ["android", "ios", "harmony"],
