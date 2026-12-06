@@ -55,6 +55,11 @@ was used. **No remote branch was deleted and no PR was closed** (both irreversib
 
 ## Post-merge state
 
+> **Round 2 (2026-12-06): all remaining branches were studied and merged as history-only closures.**
+> See `BRANCH_DEEP_AUDIT.md` — 28 of 29 branches are now reachable from `main`; every one of the 7
+> additional merges produced a **zero tree delta**, so no superseded code was resurrected.
+> `gh-pages` stays outside `main` (no merge base; it is the publish target).
+
 - `origin/main` = `0ffd7c1c`; tree identical to the verified PR head → the PR's CI evidence applies to `main`.
 - Follow-up backlog work continues on the same branch as **PR #11** (draft): region view + drawer, privacy
   closure, four screens, maintenance/occurrence/presentation, a11y + per-state evidence + CI matrix.
