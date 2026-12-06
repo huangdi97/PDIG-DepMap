@@ -33,3 +33,13 @@ Git 历史净化（git-filter-repo 字面量替换）导致的 ref / commit 重�
 
 - 语义保全：全部 PRESERVED
 - 旧对象因未执行 `git gc` 仍保留在本地（恢复源），但已不可达，不会进入推送范围。
+
+## 2026-12-06 历史瘦身（第二次重写，删除路径）
+
+第二次重写不再做字面量替换，而是用 `git filter-repo --invert-paths` 从**全部历史**里删除轮次报告、
+运行时截图与 agent 会话提示（清单与 197 个 tag 的旧→新对照见 `docs/TAG_REWRITE_MAP_2026-12-06.md`）。
+
+- main：`42b30c64` → `3d1cc0d4`；gh-pages：`56696a19` → `f0f05813`
+- 两分支 tree 前后**逐字节一致**（`3e8c74e6…` / `e6a76a97…`），只删路径、不改内容
+- 镜像 pack：578.98 MiB → 60.98 MiB
+- 197 个 tag 全部重写（tagger / message 不变，指向等价的新提交）
