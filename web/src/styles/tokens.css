@@ -1,103 +1,103 @@
 /**
- * PDIG Web 视觉令牌 —— 唯一来源是 spec/ui-vnext/DESIGN_TOKENS.json (specVersion 2.2.0)。
+ * PDIG Web 视觉令牌 —— Android R17 浅色设计（R9 调色板）。
  *
- * 命名策略：变量名沿用 Web 既有的语义槽（bg/surface/text/accent…），值全部换成 vNext
- * 冻结调色板，避免组件层散落新色值（token 变更顺序：reason → spec → codegen → 平台）。
+ * 权威来源：android/.../ui/r9/R9VisualKit.kt（R9.Ink / Muted / Blue / Line / Mist /
+ * Ice / Green / Amber / Rose）+ R17MiniAsset 的 Purple。
  *
- * 分层（VISUAL_DNA L0–L6）：
- *   L0/L1 空间背景与地球舞台：canvas / canvasDeep / star / atmosphere
- *   L2 导航与浮动控件：surfaceGlass + borderSubtle
- *   L3 数据面：surface / surfaceRaised + 1px 边框（不使用阴影堆叠表达层级）
- *   L4/L5 资产身份与状态：primary / positive / warning / critical / unknown
+ * 命名策略：沿用 Web 既有的语义槽（bg/surface/text/accent…），只换值，
+ * 避免组件层散落新色值。新增槽位同样先定义在这里。
+ *
+ * 浅色体系的层级规则：
+ *   L0 页面底：Ice → Mist 柔和渐变
+ *   L2 顶栏/底栏：白色 + 1px Line
+ *   L3 数据面：白卡片 + 1px Line + 14–20px 圆角 + 极轻阴影（不用深色玻璃/星空）
+ *   L4 状态：Green / Amber / Rose / Blue；文本色用 *-ink 以保证白底 AA。
  */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* ---- L0 空间 ---- */
-  --bg: #04060d;
-  --bg-deep: #020308;
-  --star: #2e3a52;
-  --atmosphere-inner: rgba(77, 116, 255, 0.18);
-  --atmosphere-outer: rgba(6, 18, 37, 0);
-  --atmosphere-rim: rgba(103, 167, 255, 0.38);
+  /* ---- L0 页面与浅色面 ---- */
+  --bg: #f5faff; /* Ice */
+  --bg-deep: #e8f2ff;
+  --ice: #f5faff;
+  --mist: #eaf4ff;
+  --paper: #ffffff;
+  --sky-top: #f8fbff;
+  --sky-bottom: #dcecff;
 
   /* ---- L3 数据面 ---- */
-  --surface: #10141e;
-  --surface-raised: #1a2231;
-  --surface-soft: #131926;
-  --surface-tint: #14203c;
-  --surface-glass: rgba(22, 30, 46, 0.66);
-  --line: rgba(140, 170, 220, 0.12);
-  --line-strong: rgba(130, 170, 255, 0.3);
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-soft: #f4f9ff;
+  --surface-tint: #e5f0ff;
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --line: #cfe1f8;
+  --line-strong: #a9c9ef;
 
   /* ---- Ink ---- */
-  --text: #f4f7ff;
-  --text-2: #a9b8d5;
-  --text-3: #7383a3;
+  --text: #112646; /* Ink */
+  --text-2: #52678a; /* Muted：Ice 底 5.4:1 / Mist 底 5.1:1（浅色体系要保住 AA） */
+  --text-3: #4b5f80; /* 更深的 Muted，用于极小字号标签（白底 6.4:1） */
 
   /* ---- Brand ---- */
-  --accent: #4d74ff;
-  --accent-strong: #67a7ff;
-  --accent-soft: #14203c;
-  --focus: #67a7ff;
+  --accent: #176ef2; /* Blue */
+  --accent-strong: #0f57c8;
+  --accent-soft: #eaf4ff;
+  --accent-line: #c9ddf5;
+  --focus: #176ef2;
 
-  /* ---- Status（永不只靠颜色：icon + label + color） ---- */
-  --success: #3bd49b;
-  --success-soft: rgba(59, 212, 155, 0.14);
-  --warning: #f4b64b;
-  --warning-soft: rgba(244, 182, 75, 0.14);
-  --danger: #fa626b;
-  --danger-soft: rgba(250, 98, 107, 0.14);
-  --unknown: #8c9ab5;
-  --unknown-soft: rgba(140, 154, 181, 0.14);
+  /* ---- 状态（永不只靠颜色：icon + label + color） ---- */
+  --success: #17b889; /* Green */
+  --success-ink: #0b7a5c;
+  --success-soft: rgba(23, 184, 137, 0.12);
+  --warning: #f39b49; /* Amber */
+  --warning-ink: #96551a;
+  --warning-soft: rgba(243, 155, 73, 0.14);
+  --danger: #de6376; /* Rose */
+  --danger-ink: #b3324a;
+  --danger-soft: rgba(222, 99, 118, 0.12);
+  --purple: #9877ed;
+  --purple-ink: #6a4bc4;
+  --purple-soft: rgba(152, 119, 237, 0.13);
+  --unknown: #617896;
+  --unknown-soft: rgba(97, 120, 150, 0.12);
 
-  /* ---- Earth 材质 ---- */
-  --ocean-base: #0d1620;
-  --ocean-deep: #0a1218;
-  --ocean-specular: #5e87c8;
-  --land-base: #1b2b36;
-  --land-highlight: #2f4756;
-  --land-hi: #3a628f;
-  --land-lo: #142c48;
-  --night-light: #ffd98a;
-  --night-glow: rgba(255, 217, 138, 0.35);
-  --cloud: #e8f1ff;
-  --terminator: #67a7ff;
-  --local-illum: #2c4a7e;
-  --region-hi: #67a7ff;
-  --region-lo: rgba(103, 167, 255, 0.35);
-  --arc-active: rgba(103, 167, 255, 0.55);
-  --arc-quiet: rgba(115, 131, 163, 0.28);
+  /* ---- 世界英雄区（静态贴图，无 GPU） ---- */
+  --world-glow: rgba(23, 110, 242, 0.18);
+  --world-glow-clear: rgba(23, 110, 242, 0);
+  --world-frame: #ffffff;
 
-  /* ---- 层级：靠 1px 边框 + 分层底色，不靠阴影堆叠 ---- */
-  --shadow: 0 18px 48px rgba(2, 3, 8, 0.55);
-  --shadow-soft: 0 8px 24px rgba(2, 3, 8, 0.4);
+  /* ---- 层级：白底 + 1px 边框 + 极轻阴影 ---- */
+  --shadow: 0 20px 48px rgba(23, 110, 242, 0.12);
+  --shadow-soft: 0 6px 18px rgba(23, 110, 242, 0.08);
+  --shadow-card: 0 1px 2px rgba(17, 38, 70, 0.04);
 
   /* ---- 几何 ---- */
-  --radius-xl: 18px;
-  --radius-lg: 14px;
-  --radius-md: 10px;
-  --radius-sm: 6px;
+  --radius-xl: 20px;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
   --pill: 999px;
   --rail: 188px;
-  --rail-collapsed: 80px;
   --context: 320px;
-  --topbar: 48px;
-  --page-max: 1400px;
+  --topbar: 59px;
+  --bottom-nav: 64px;
+  --page-max: 1120px;
 
-  /* ---- 排版（DESIGN_TOKENS typography） ---- */
+  /* ---- 排版 ---- */
   --font:
     ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --mono: ui-monospace, SFMono-Regular, 'Cascadia Mono', Menlo, monospace;
-  --fs-page-title: 36px;
-  --fs-major-number: 30px;
-  --fs-section: 20px;
-  --fs-body: 16px;
-  --fs-secondary: 14px;
-  --fs-meta: 12px;
+  --fs-greeting: 23px;
+  --fs-page-title: 23px;
+  --fs-major-number: 20px;
+  --fs-section: 15px;
+  --fs-body: 15px;
+  --fs-secondary: 13px;
+  --fs-meta: 11px;
   --fs-label: 13px;
-  --fs-display-globe: 18px;
+  --fs-micro: 10px;
 
   /* ---- 间距（4pt 标度） ---- */
   --sp-xs: 4px;
@@ -112,8 +112,8 @@
   --motion-fast: 140ms;
   --motion-normal: 200ms;
   --motion-slow: 260ms;
-  --motion-focus: 620ms;
-  --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -121,6 +121,5 @@
     --motion-fast: 1ms;
     --motion-normal: 1ms;
     --motion-slow: 1ms;
-    --motion-focus: 1ms;
   }
 }

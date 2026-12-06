@@ -1,7 +1,7 @@
 {
   "schema": "pdig.web.state-evidence.v1",
   "scope": "local-only (not a CI pixel baseline)",
-  "capturedAt": "2026-12-05T22:20:38.363Z",
+  "capturedAt": "2026-12-06T16:16:26.553Z",
   "engine": "chromium (PW_CHANNEL system Chrome on this host)",
   "viewport": {
     "width": 1440,
@@ -34,10 +34,10 @@
       "evidence": "worker delayed via route interception"
     },
     {
-      "state": "05-degraded-earth",
-      "file": "05-degraded-earth.png",
-      "description": "地球降级/不可用状态：此浏览器不支持 WebGL2",
-      "evidence": "status machine must be honest (DEGRADED/UNSUPPORTED never shown as ready)"
+      "state": "05-static-world-hero",
+      "file": "05-static-world-hero.png",
+      "description": "静态世界英雄区：贴图 + 地区胶囊 + 缩放控件",
+      "evidence": "no canvas / no WebGL / no status machine"
     },
     {
       "state": "06-blocked-second-tab",

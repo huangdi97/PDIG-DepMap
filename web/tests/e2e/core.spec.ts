@@ -31,6 +31,8 @@ test('E2E-01 首次进入 → 创建 vault → 空现实 → 锁定/解锁', asy
   await lockFromRail(page)
   await expect(page.getByTestId('now-view')).toHaveCount(0)
   await unlock(page)
+  // 锁定入口在「我」页，所以解锁后停在 /me；回到「现在」才有 now-view。
+  await openNav(page, '现在')
   await expect(page.getByTestId('now-view')).toBeVisible()
 })
 
@@ -266,5 +268,7 @@ test('E2E-12 错误口令 fail closed，不产生半解锁状态', async ({ page
   await expect(page.getByTestId('now-view')).toHaveCount(0)
 
   await unlock(page)
+  // 锁定入口在「我」页，解锁后回到 /me；显式回到「现在」再断言主视图。
+  await openNav(page, '现在')
   await expect(page.getByTestId('now-view')).toBeVisible()
 })

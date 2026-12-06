@@ -18,13 +18,13 @@ export async function unlock(page: Page): Promise<void> {
   await expect(page.locator('#main')).toBeVisible({ timeout: 60_000 })
 }
 
+/**
+ * 锁定入口在「我」页（顶栏只留搜索 / 我两个按钮）。
+ * 这里点的是真实 UI：先切到「我」，再按「立即锁定」。
+ */
 export async function lockFromRail(page: Page): Promise<void> {
-  const railLock = page.locator('.rail-action', { hasText: '锁定' })
-  if (await railLock.count()) {
-    await railLock.first().click()
-  } else {
-    await page.locator('.topbar-lock').click()
-  }
+  await openNav(page, '我')
+  await page.getByRole('button', { name: '立即锁定' }).click()
   await expect(page.getByLabel('本地密码')).toBeVisible()
 }
 

@@ -95,20 +95,20 @@ test('E2E-39 加载状态：worker 被延迟时的引导屏', async ({ page }) =
   await page.unroute('**/assets/domain.worker-*.js')
 })
 
-test('E2E-39 降级状态：没有 WebGL2 时的地球', async ({ page }) => {
+test('E2E-39 世界英雄区：静态贴图，没有 GPU 状态机', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?demo=1#/now')
   await expect(page.getByTestId('now-view')).toBeVisible({ timeout: 60_000 })
-  const status = page.locator('.earth-status')
-  await expect
-    .poll(async () => ((await status.count()) > 0 ? await status.first().innerText() : ''))
-    .not.toContain('加载中')
-  const text = (await status.count()) > 0 ? await status.first().innerText() : 'TEXTURE_READY'
+  // 英雄区是静态贴图：没有 canvas、没有渲染状态文案（加载中 / 不支持 / 降级）。
+  await expect(page.getByTestId('earth-map')).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.locator('.earth-status')).toHaveCount(0)
+  await expect(page.locator('.world-pill').first()).toBeVisible()
   await capture(
     page,
-    '05-degraded-earth',
-    `地球降级/不可用状态：${text.trim()}`,
-    'status machine must be honest (DEGRADED/UNSUPPORTED never shown as ready)',
+    '05-static-world-hero',
+    '静态世界英雄区：贴图 + 地区胶囊 + 缩放控件',
+    'no canvas / no WebGL / no status machine',
   )
 })
 
@@ -131,7 +131,8 @@ test('E2E-39 阻断状态：第二个标签页被单写者阻断', async ({ page
 test('E2E-39 错误状态：解锁口令错误', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await createVault(page)
-  await page.getByRole('button', { name: '锁定' }).first().click()
+  await openNav(page, '我')
+  await page.getByRole('button', { name: '立即锁定' }).click()
   await expect(page.getByLabel('本地密码')).toBeVisible({ timeout: 30_000 })
   await page.getByLabel('本地密码').fill('wrong-password-123')
   await page.getByRole('button', { name: '解锁' }).click()
