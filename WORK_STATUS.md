@@ -26,6 +26,24 @@
 > `42b30c64` → `3d1cc0d4`、gh-pages `56696a19` → `f0f05813`，两分支 tree 逐字节不变；197 个 tag 全部
 > 重写（tagger/message 不变），对照表见 `docs/TAG_REWRITE_MAP_2026-12-06.md`。镜像 pack 578.98 MiB → 60.98 MiB。
 
+> **（最新）WEB 视觉方向变更：按 Android R17 浅色设计重做，并移除 GPU 地球（2026-12-06 · 分支 `feat/web-r17-light-ui`）**
+> —— 产品负责人明确：web 参照实现要长得像真机 R17，且**不要 GPU/WebGL 地球、不要 3D 渲染、
+> 不要"加载/不支持"状态文案**。
+> — 已删除 `web/src/earth/{earth-renderer.ts,globe-math.ts,EarthView.tsx}`（WebGL2 球体、投影数学、
+> canvas 组件），改用 `WorldHero.tsx`：静态 2:1 等距圆柱贴图 + 光晕 + 缩放/复位 + 地区胶囊
+> （胶囊只来自已确认 `RegionFact`，数量 = 该地区已确认对象数）。
+> — `tokens.css` 改为 Android R9 浅色调色板（Ink #112646 / Muted #617896 / Blue #176EF2 /
+> Line #CFE1F8 / Mist #EAF4FF / Ice #F5FAFF + Amber/Green/Purple），变量名不变；
+> `spec/ui-vnext/DESIGN_TOKENS.json` 仍描述旧的 dark reference，**本轮未改 spec**。
+> — Now 页按 R17 顺序重排（问候/地区副标题/4 张统计卡/事实计数/关键基础设施/需要处理/正在变化/下一步）；
+> 统计卡数字全部来自 Core `byKind`，无新分类。
+> — 顶栏改为 R17 形态（40px 蓝块 `P`、`PDIG`、`本机预览 · demo|local vault`、搜索、我），
+> 删除桌面 rail，底部五项导航；锁定入口移到「我」，解锁后落点由 `/` 变为 `/me`。
+> — e2e 同步改断言（非删测试）：canvas 计数必须为 0、旧状态文案计数为 0、贴图必须 2:1 且真的加载、
+> 胶囊数 = 地区列表行数、`data-zoom` 1→1.2→1、胶囊→抽屉等价、无 infinite 动画。
+> — 诚实缺口：手机端英雄区 169px（等距圆柱不裁切）；demo 无派生发现故需要处理为空态；
+> `web/` 无 eslint 依赖，`npm run lint` 在本仓库**本来就跑不了**（未在本次修）。
+
 > **（最新）ANDROID TABLET FONT-1.5 已在 CI 闭环（2026-11-12 · 分支 `fix/tablet-capture-swipe` · HEAD `84c6211c`）**
 > —— 因果更正：`PostFreezeEvidenceSeedTest.seedPhoneMakeBeforeBreakJourney` 建计划时**已经**认领 must-change
 > （诊断行 `SEEDED_PLAN_ACTIONS=…rpn-change-1:change:done=false:claims=<account>|authentication/<service>|recovery`，
