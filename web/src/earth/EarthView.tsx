@@ -102,7 +102,9 @@ export function EarthView({
       .then(() => {
         if (!disposed) renderer.resize()
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        // 任何初始化异常都不能伪装成"浏览器不支持"：先记录真实原因，再降级。
+        console.error('[earth] init failed', error)
         if (!disposed) setStatus('UNSUPPORTED')
       })
 

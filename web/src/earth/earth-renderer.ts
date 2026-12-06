@@ -76,8 +76,8 @@ uniform float uTime;
 out vec4 outColor;
 
 float graticule(float deg, float stepDeg, float px) {
-  float half = stepDeg * 0.5;
-  float d = abs(mod(deg + half, stepDeg) - half);
+  float halfStep = stepDeg * 0.5;
+  float d = abs(mod(deg + halfStep, stepDeg) - halfStep);
   return 1.0 - smoothstep(0.0, px, d);
 }
 
