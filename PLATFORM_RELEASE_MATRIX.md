@@ -10,7 +10,7 @@
 > **2026-09-15 重写**：旧版称「本机无 JDK / 无 Android SDK / 无 DevEco / 无 HBuilderX」，
 > 经实测**全部与事实不符**；旧版还把 B10 描述为「CLI 无 build 命令」，本轮实测
 > `cli pack` 是 DCloud 官方文档定义的 uni-app x 打包命令，真正的闸门是**账号**。
-> 详见 `AGENT_PLATFORM_HANDOFF_AUDIT.md` 与 `docs/UTS_COMPILE_VERIFICATION.md`。
+> 详见 `docs/UTS_COMPILE_VERIFICATION.md`。
 
 ---
 
