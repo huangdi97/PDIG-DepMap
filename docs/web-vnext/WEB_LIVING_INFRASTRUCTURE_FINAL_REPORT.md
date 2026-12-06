@@ -203,5 +203,12 @@ WEB_CANONICAL_PARITY = PARTIAL (read/decoders + maintenance writer; no identity/
 IOS_BUILD / *_RUNTIME= NOT_RUN (no macOS, no devices — unchanged)
 ```
 
+CI evidence for this round: run **47584452023** at **`ed2569b3`** — **14/14 checks green**
+(Shared Core / Canonical gate, Web source gates, Playwright chromium / firefox / webkit, Visual matrix
+incl. the new states + region/privacy/screens/maintenance/a11y steps, Android app + core, iOS core,
+Harmony static, 4× phone-production-evidence). Two CI-only defects were found and fixed first, not
+silenced: the Esc control overflowed narrow viewports in Firefox (`min-width:0` on the overlay input)
+and the plan-dialog picker was asserted before its async options arrived.
+
 Not done in this round (unchanged scope, not regressions): Card/Number studios, asset-family
 identities, change choreography redesign. Human visual acceptance remains the user's call.
