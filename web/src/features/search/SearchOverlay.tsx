@@ -13,6 +13,33 @@ const TYPE_LABEL: Record<SearchResult['type'], string> = {
   source: '来源',
 }
 
+/**
+ * 结果必须标注来源与确认状态：
+ * - 只有 Reality（对象）是 confirmed；变更计划是 projection；发现是 derived；记录/来源是 evidence。
+ *   这些标签直接来自 Core 的投影字段，UI 不做二次推断。
+ */
+const SOURCE_LABEL: Record<SearchResult['source'], string> = {
+  confirmed_reality: '现实',
+  change_plan: '变更计划',
+  derived_finding: '派生发现',
+  evidence_record: '记录证据',
+  import_source: '来源元数据',
+}
+
+const CONFIRMATION_LABEL: Record<SearchResult['confirmation'], string> = {
+  confirmed: '已确认现实',
+  projection: '计划投影（未发生）',
+  derived: '派生自已确认关系',
+  evidence: '证据（不是事实）',
+}
+
+const CONFIRMATION_TONE: Record<SearchResult['confirmation'], 'ok' | 'warn' | 'neutral'> = {
+  confirmed: 'ok',
+  projection: 'warn',
+  derived: 'neutral',
+  evidence: 'neutral',
+}
+
 export function SearchOverlay({ onClose }: { onClose: () => void }): ReactNode {
   const { runQuery } = useRuntime()
   const masked = useMasked()
@@ -110,6 +137,16 @@ export function SearchOverlay({ onClose }: { onClose: () => void }): ReactNode {
                     </span>
                     <span className="search-detail">
                       <SensitiveText value={result.detail} />
+                    </span>
+                    <span className="search-meta">
+                      <span data-testid="search-source">
+                        <Badge tone="neutral">{SOURCE_LABEL[result.source]}</Badge>
+                      </span>{' '}
+                      <span data-testid="search-confirmation">
+                        <Badge tone={CONFIRMATION_TONE[result.confirmation]}>
+                          {CONFIRMATION_LABEL[result.confirmation]}
+                        </Badge>
+                      </span>
                     </span>
                   </button>
                 </li>

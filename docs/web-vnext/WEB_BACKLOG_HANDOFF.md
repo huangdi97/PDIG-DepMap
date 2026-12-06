@@ -40,16 +40,19 @@ cd ..\..\core; npm run check
 
 ## 1. 已完成（已提交、已过 CI）
 
-| 领域                                                                                                     | 状态    | 证据                                                            |
-| -------------------------------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------- |
-| 运行时完整性（命令串行化、fencing epoch 事务内校验、restore 原子化、绝对截止自动锁定、pagehide/BFCache） | DONE    | `WEB_RUNTIME_INTEGRITY.md`；privacy-security.spec E2E-11/13/14  |
-| Canonical 解码器（`identity_anchor_profile` / `region_facts` / `maintenance_profile` + 249 ISO）         | DONE    | 39 项一致性测试 + spec 同步门禁                                 |
-| 手机号变更资格（必须 `subtype=phone_number` 已确认）                                                     | DONE    | 同上                                                            |
-| GPU Earth → **矢量地球**                                                                                 | DONE    | `WEB_EARTH_RENDERING.md`（Round 3 段落）；earth.spec 三引擎 2/2 |
-| Region Lens（锚点投影 + 地区列表 + 地区摘要）                                                            | PARTIAL | `WEB_REGION_PROJECTION.md`                                      |
-| Privacy 投影（长文本占位、移除原始 `fields_json`）                                                       | PARTIAL | `WEB_PRIVACY_MATRIX.md`                                         |
+| 领域                                                                                                     | 状态                       | 证据                                                                               |
+| -------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------- |
+| 运行时完整性（命令串行化、fencing epoch 事务内校验、restore 原子化、绝对截止自动锁定、pagehide/BFCache） | DONE                       | `WEB_RUNTIME_INTEGRITY.md`；privacy-security.spec E2E-11/13/14                     |
+| Canonical 解码器（`identity_anchor_profile` / `region_facts` / `maintenance_profile` + 249 ISO）         | DONE                       | 39 项一致性测试 + spec 同步门禁                                                    |
+| 手机号变更资格（必须 `subtype=phone_number` 已确认）                                                     | DONE                       | 同上                                                                               |
+| GPU Earth → **矢量地球**                                                                                 | DONE                       | `WEB_EARTH_RENDERING.md`（Round 3 段落）；earth.spec 三引擎 2/2                    |
+| Region Lens（锚点投影 + 地区列表 + `?region=` 深链 + 地区抽屉）                                          | DONE                       | `WEB_REGION_PROJECTION.md`；`region.spec.ts` E2E-25a..e                            |
+| Privacy 投影（长文本占位、移除原始 `fields_json`、`<Select>` 遮蔽、治理门控）                            | DONE                       | `WEB_PRIVACY_MATRIX.md`；`privacy-security.spec.ts` E2E-26                         |
+| 四屏重构 Records / Import / Search / Me                                                                  | DONE                       | `screens.spec.ts` E2E-27..31；`layout-audit.spec.ts` 6 宽度 × 7 路由 + 搜索遮罩    |
+| 维护编辑器 + occurrence 投影 + PresentationProfile                                                       | DONE                       | `maintenance.spec.ts` E2E-32..34（含 reload 持久化）                               |
+| 无障碍收口 + 逐状态视觉证据 + CI 矩阵                                                                    | DONE（人眼验收仍 NOT_RUN） | `a11y.spec.ts` E2E-35..38；`states.spec.ts` E2E-39 → `artifacts/web-states/local/` |
 
-## 2. 待办（按依赖顺序，逐项做完再进下一项）
+## 2. 待办（按顺序逐项收口；①–⑤ 已在 2026-12-06 全部完成，证据见下表与 `BRANCH_MERGE_LOG.md`）
 
 每项 Definition of Done：`typecheck` 通过 → 对应 e2e 通过（chromium 必跑，改动 GPU/布局时加 firefox+webkit）→ `npm run build` → 提交 → 推送 → CI 绿。
 
@@ -97,11 +100,12 @@ cd ..\..\core; npm run check
 ## 4. 交接检查表
 
 ```text
-[x] main 未合并             [x] 未部署
-[x] chromium 31/31          [x] earth.spec 三引擎 2/2
-[x] CI 全绿 @893166e0       [ ] region 深链/抽屉
-[ ] privacy 收口            [ ] 四屏重构
-[ ] 维护编辑器              [ ] 视觉证据矩阵
+[x] PR #10 已合并 main (0ffd7c1c)   [x] publish-web 已发布 gh-pages
+[x] chromium 全量 54 passed/1 skip（本地 @5f67787b）+ 修复后定向复跑全绿  [x] states 7/7
+[x] CI 全绿见 PR #11 最终 run       [x] region 深链/抽屉
+[x] privacy 收口                   [x] 四屏重构
+[x] 维护编辑器/occurrence/展示偏好  [x] 视觉证据矩阵（本地）+ CI 矩阵
+[ ] HUMAN_VISUAL_ACCEPTED（需人工）  [ ] 删远端分支/关 PR（需人工确认）
 ```
 
 ## 5. 分支审计 → 合并到 main（新会话第一件事）

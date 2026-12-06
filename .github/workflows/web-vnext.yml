@@ -156,6 +156,19 @@ jobs:
         env:
           VISUAL_REGRESSION: '1'
         run: node node_modules/@playwright/test/cli.js test --project=visual-chromium tests/e2e/visual.spec.ts
+      - name: region / privacy / state evidence (no pixel compare)
+        # 把新增的 region / privacy / 四屏 / 维护 / 无障碍用例并入矩阵，
+        # 并产出逐状态证据（artifacts/web-states/）。这里不做像素比较：
+        # 像素基线只属于 visual-chromium + Ubuntu + Noto CJK。
+        if: always()
+        run: |
+          node node_modules/@playwright/test/cli.js test --project=states
+          node node_modules/@playwright/test/cli.js test --project=chromium \
+            tests/e2e/region.spec.ts \
+            tests/e2e/privacy-security.spec.ts \
+            tests/e2e/screens.spec.ts \
+            tests/e2e/maintenance.spec.ts \
+            tests/e2e/a11y.spec.ts
       - name: manifest
         if: always()
         run: node scripts/collect-evidence.mjs
@@ -167,4 +180,5 @@ jobs:
           path: |
             web/artifacts/visual/**
             web/artifacts/test-results/**
+            artifacts/web-states/**
           retention-days: 30

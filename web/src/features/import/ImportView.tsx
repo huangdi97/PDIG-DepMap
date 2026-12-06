@@ -9,7 +9,7 @@ import {
   SectionHeader,
   Select,
 } from '../../components/primitives/index.tsx'
-import { Sensitive } from '../../privacy/Sensitive.tsx'
+import { MaskedGovernanceNote, Sensitive, useMaskedGovernance } from '../../privacy/Sensitive.tsx'
 
 interface MerchantRow {
   merchantRaw: string
@@ -20,6 +20,7 @@ interface MerchantRow {
 
 export function ImportView(): ReactNode {
   const { runQuery, runCommand, notify, revision } = useRuntime()
+  const { masked: maskedForGovernance, reason: maskedReason } = useMaskedGovernance()
   const [state, setState] = useState<ImportStateProjection | null>(null)
   const [loading, setLoading] = useState(true)
   const [adapterId, setAdapterId] = useState('wechat_statement')
@@ -173,6 +174,30 @@ export function ImportView(): ReactNode {
         </div>
       </header>
 
+      <section className="panel" data-testid="import-flow">
+        <SectionHeader
+          title="审查动线"
+          detail="观察 → 指纹 → 建议，任何一步都不会把原始交易行渲染进 DOM。"
+        />
+        <ol className="import-steps">
+          <li>
+            <strong>1. 本机会话内存</strong>
+            <span>文件在本标签页内存中解析；关闭标签页即销毁，不落盘、不上传。</span>
+          </li>
+          <li>
+            <strong>2. 指纹去重</strong>
+            <span>持久化只包含 fingerprint、证据摘要与会话计数，不含单笔交易内容。</span>
+          </li>
+          <li>
+            <strong>3. 建议（Proposal）</strong>
+            <span>商户解析与周期识别只产生提案；只有你接受后才进入 Reality。</span>
+          </li>
+        </ol>
+        <p className="form-note">
+          界面只显示聚合计数与商户级名称，不会把导入文件里的原始交易行（金额、单号、备注）渲染出来。
+        </p>
+      </section>
+
       <section className="panel">
         <SectionHeader
           title="选择文件"
@@ -193,7 +218,7 @@ export function ImportView(): ReactNode {
               { value: '', label: '选择账户' },
               ...nodes
                 .filter((node) => node.kind === 'account')
-                .map((node) => ({ value: node.id, label: node.name })),
+                .map((node) => ({ value: node.id, label: node.name, sensitive: true })),
             ]}
             hint="账单必须归属于某个账户；没有账户归属时不会生成支付路径提案。"
           />
@@ -347,7 +372,7 @@ export function ImportView(): ReactNode {
                   onChange={(value) => void resolve(merchant.merchantRaw, value)}
                   options={[
                     { value: '', label: '未解析' },
-                    ...nodes.map((node) => ({ value: node.id, label: node.name })),
+                    ...nodes.map((node) => ({ value: node.id, label: node.name, sensitive: true })),
                   ]}
                 />
               </li>
@@ -361,6 +386,7 @@ export function ImportView(): ReactNode {
           title="提案（未进入 Reality）"
           detail="只有你接受后才会成为已确认依赖；拒绝不是永久为假。"
         />
+        <MaskedGovernanceNote reason={maskedReason} />
         {state.proposals.length === 0 ? (
           <EmptyState title="没有待处理的提案" detail="导入产生的提案会出现在这里。" />
         ) : (
@@ -383,6 +409,8 @@ export function ImportView(): ReactNode {
                   <span className="proposal-actions">
                     <Button
                       variant="primary"
+                      disabled={maskedForGovernance}
+                      title={maskedReason ?? undefined}
                       onClick={() =>
                         void runCommand({
                           type: 'accept_proposal',
@@ -410,6 +438,7 @@ export function ImportView(): ReactNode {
 
       <section className="panel">
         <SectionHeader title="发现候选" detail="Candidate 不参与影响分析。" />
+        <MaskedGovernanceNote reason={maskedReason} />
         {state.candidates.length === 0 ? (
           <EmptyState title="没有候选" />
         ) : (
@@ -427,6 +456,8 @@ export function ImportView(): ReactNode {
                   {candidate.status === 'pending' ? (
                     <>
                       <Button
+                        disabled={maskedForGovernance}
+                        title={maskedReason ?? undefined}
                         onClick={() =>
                           void runCommand({ type: 'accept_candidate', id: candidate.id })
                         }
@@ -452,6 +483,7 @@ export function ImportView(): ReactNode {
 
       <section className="panel">
         <SectionHeader title="可能的变化（Drift）" detail="只在用户确认后才改变 Reality。" />
+        <MaskedGovernanceNote reason={maskedReason} />
         {state.drifts.length === 0 ? (
           <EmptyState title="没有检测到可能的变化" />
         ) : (
@@ -467,6 +499,8 @@ export function ImportView(): ReactNode {
                 </span>
                 <span className="proposal-actions">
                   <Button
+                    disabled={maskedForGovernance}
+                    title={maskedReason ?? undefined}
                     onClick={() =>
                       void runCommand({
                         type: 'resolve_drift',
@@ -478,6 +512,8 @@ export function ImportView(): ReactNode {
                     确认为额外路径
                   </Button>
                   <Button
+                    disabled={maskedForGovernance}
+                    title={maskedReason ?? undefined}
                     onClick={() =>
                       void runCommand({
                         type: 'resolve_drift',
