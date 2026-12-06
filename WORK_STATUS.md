@@ -2177,7 +2177,6 @@ PRODUCTION_CUTOVER          = HOLD（未执行；Production 默认入口保持 l
 - `docs/ui-vnext/R50_ME_SEARCH_IMPLEMENTATION_REPORT.md`
 - `docs/ui-vnext/R51_ANDROID_EXACT_HEAD_RUNTIME_REPORT.md`
 - `docs/ui-vnext/R48_R51_VISUAL_ACCEPTANCE_MATRIX.md`
-- `LOCAL_AGENT_HANDOFF.md`
 - `artifacts/runtime-evidence/2026-10-11-r48-r51/`（BASELINE.md + phone/ + tablet/ + production/
   - logs/ + EVIDENCE_SHA256SUMS.txt，264 项哈希）
 
