@@ -2,6 +2,8 @@
 
 > 持续更新。格式：PHASE / ANDROID / HARMONY / IOS / CONFORMANCE / BLOCKERS / NEXT。
 > 状态枚举：`PASS` `FAIL` `BLOCKED` `NOT_RUN` `PARTIAL_WITH_REPORT`
+> ⚠️ 2026-12-06 仓库瘦身：本文历史叙述里引用的轮次报告（`ANDROID_*` / `HARMONY_*` / `*_FINAL_REPORT.md` 等）已从
+> 工作树移除，原文仍在 git 历史与对应 tag 中；当前有效状态以本文档结论、`WORK_STATUS.md` 与 CI run 为准。
 >
 > 2026-11-11 — ANDROID_TABLET_FONT15_EVIDENCE_LOOP（evidence + collector only，无 UI/domain 变更）：
 > `PostFreezeEvidenceSeedTest.seedPhoneMakeBeforeBreakJourney` 现在断言并打印「每条 must-change 必须被某个 CHANGE 步骤显式声明」；
