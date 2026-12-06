@@ -15,6 +15,10 @@
 > —— 本地证据：`web: npm run check` PASS；chromium 全量 e2e PASS（数字见 PR #11 CI）；
 > `artifacts/web-states/local/` 11 张状态截图 + `MANIFEST.json`（**仅本机证据，不是 CI 像素基线**）。
 > —— 明确未声明：`IOS_BUILD` / `*_RUNTIME` / `HUMAN_VISUAL_ACCEPTED`（无 macOS、无真机、无人工验收）。
+> —— 2026-12-06 仓库瘦身（第二次）：agent 会话提示、轮次报告、运行时截图快照、评审页与下载冒烟证据
+> 已从工作树移除（`docs/ui-vnext/**`、`artifacts/runtime-evidence/**`、`website/human-review/**`、
+> `website/ios-review/**`、`docs/release-evidence/**`）。本文档中出现这些路径的句子属于历史记录，
+> 指向 git 历史而不是当前工作树；当前可信来源是 CI run 与本文档的结论。
 
 > **（最新）ANDROID TABLET FONT-1.5 已在 CI 闭环（2026-11-12 · 分支 `fix/tablet-capture-swipe` · HEAD `84c6211c`）**
 > —— 因果更正：`PostFreezeEvidenceSeedTest.seedPhoneMakeBeforeBreakJourney` 建计划时**已经**认领 must-change
@@ -2172,13 +2176,8 @@ PRODUCTION_CUTOVER          = HOLD（未执行；Production 默认入口保持 l
 
 ### 交付物
 
-- `docs/ui-vnext/R48_ASSET_EXPERIENCE_IMPLEMENTATION_REPORT.md`
-- `docs/ui-vnext/R49_CONTINUITY_CHANGE_IMPLEMENTATION_REPORT.md`
-- `docs/ui-vnext/R50_ME_SEARCH_IMPLEMENTATION_REPORT.md`
-- `docs/ui-vnext/R51_ANDROID_EXACT_HEAD_RUNTIME_REPORT.md`
-- `docs/ui-vnext/R48_R51_VISUAL_ACCEPTANCE_MATRIX.md`
-- `artifacts/runtime-evidence/2026-10-11-r48-r51/`（BASELINE.md + phone/ + tablet/ + production/
-  - logs/ + EVIDENCE_SHA256SUMS.txt，264 项哈希）
+- 该轮的实现报告与视觉验收矩阵、运行时证据快照（`docs/ui-vnext/R48…R51*`、`artifacts/runtime-evidence/2026-10-11-r48-r51/`）
+  已于 2026-12-06 从工作树移除，避免把轮次工作日志与截图快照长期放在仓库；原文仍在 git 历史中。
 
 ---
 

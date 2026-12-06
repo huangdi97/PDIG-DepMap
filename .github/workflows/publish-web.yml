@@ -6,8 +6,6 @@ on:
     branches: [main]
     paths:
       - website/app/**
-      - website/human-review/**
-      - website/ios-review/**
       - .github/pages/**
       - .github/workflows/publish-web.yml
   workflow_dispatch:
@@ -21,7 +19,7 @@ concurrency:
 
 jobs:
   publish:
-    name: Publish website/app + website/human-review + website/ios-review -> gh-pages
+    name: Publish website/app -> gh-pages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,14 +48,14 @@ jobs:
 
           rm -rf "$WORK/app"
           cp -R website/app "$WORK/app"
-          # 人眼验收只读页（Android post-freeze 证据）；gh-pages 上其它页面仍保持不动。
+          # 人眼验收只读页已于 2026-12-06 从仓库移除：目标目录先清空，
+          # 源目录不存在就保持删除状态（否则旧页面会继续留在 gh-pages 上）。
+          rm -rf "$WORK/human-review"
           if [ -d website/human-review ]; then
-            rm -rf "$WORK/human-review"
             cp -R website/human-review "$WORK/human-review"
           fi
-          # iOS 运行时渲染人眼验收只读页（30 屏 × light/dark = 60 张）。
+          rm -rf "$WORK/ios-review"
           if [ -d website/ios-review ]; then
-            rm -rf "$WORK/ios-review"
             cp -R website/ios-review "$WORK/ios-review"
           fi
           cp .github/pages/index.html "$WORK/index.html"
