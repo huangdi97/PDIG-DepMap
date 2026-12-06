@@ -109,6 +109,11 @@ test('E2E-25c 地球锚点同样打开抽屉（无 WebGL2 时锚点不存在，�
   await regionRow(page, 'HK').click()
   await page.keyboard.press('Escape')
   await expect(page.getByTestId('earth-anchor-HK')).toBeVisible({ timeout: 15_000 })
+  // 地球在自转时锚点每帧都在移动，Playwright 的可操作性检查（要求元素稳定）会让 click
+  // 一直等到测试超时。先暂停自转，锚点才静止可点。
+  const pauseSpin = page.getByRole('button', { name: '暂停自转' })
+  if ((await pauseSpin.count()) > 0) await pauseSpin.first().click()
+
 
   await page.getByTestId('earth-anchor-HK').click()
   await expect(page.getByTestId('region-drawer')).toBeVisible()

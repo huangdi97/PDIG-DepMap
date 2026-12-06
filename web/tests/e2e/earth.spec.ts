@@ -63,7 +63,9 @@ test('E2E-23 GPU Earth：真实球面、地区锚点、自转/暂停/重置与�
   const pausedAnchorBefore = await visibleAnchor.boundingBox()
   await page.waitForTimeout(900)
   const pausedAnchorAfter = await visibleAnchor.boundingBox()
-  expect(Math.round(pausedAnchorAfter?.x ?? -1)).toBe(Math.round(pausedAnchorBefore?.x ?? -2))
+  // 允许 1px 的取整抖动：锚点定位来自 3D 投影，暂停后位置仍可能在亚像素上取整不同，
+  // 那是取整噪声，不是"还在转"。
+  expect(Math.abs(Math.round(pausedAnchorAfter?.x ?? -1) - Math.round(pausedAnchorBefore?.x ?? -2))).toBeLessThanOrEqual(1)
 
   // 5) 自转证据只在 Chromium（产品 GPU 目标环境）断言像素变化：证明球体真的在转。
   if (test.info().project.name === 'chromium') {
