@@ -15,7 +15,7 @@ import {
 import { Sensitive } from '../../privacy/Sensitive.tsx'
 
 export function ChangeView(): ReactNode {
-  const { runQuery, runCommand, notify, revision } = useRuntime()
+  const { runQuery, revision } = useRuntime()
   const [data, setData] = useState<PlansProjection | null>(null)
   const [loading, setLoading] = useState(true)
   const [wizard, setWizard] = useState<{ templateId: string; target: string } | null>(null)

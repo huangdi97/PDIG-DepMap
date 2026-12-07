@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { PASSWORD, addNode, createVault, lockFromRail, openNav, openNode } from './helpers.ts'
+import { addNode, createVault, lockFromRail, openNav } from './helpers.ts'
 
 const OUT = resolve(process.cwd(), 'artifacts/visual')
 mkdirSync(OUT, { recursive: true })

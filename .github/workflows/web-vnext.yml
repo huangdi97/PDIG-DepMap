@@ -62,8 +62,10 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: format / typecheck / lint-free build
-        run: npm run format:check
+      - name: format + lint
+        run: |
+          npm run format:check
+          npm run lint
       - name: typecheck
         run: |
           if npm run typecheck > typecheck.log 2>&1; then

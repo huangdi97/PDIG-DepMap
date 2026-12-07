@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { PASSWORD, addNode, createVault, lockFromRail, openNav, unlock } from './helpers.ts'
+import { addNode, createVault, lockFromRail, openNav, unlock } from './helpers.ts'
 
 test.describe.configure({ mode: 'serial' })
 
