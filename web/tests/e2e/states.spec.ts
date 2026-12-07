@@ -103,7 +103,8 @@ test('E2E-39 世界英雄区：静态贴图，没有 GPU 状态机', async ({ pa
   await expect(page.getByTestId('earth-map')).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.locator('.earth-status')).toHaveCount(0)
-  await expect(page.locator('.world-pill').first()).toBeVisible()
+  // 背面地区的胶囊是 hidden 的（DOM 里存在但不可见），要断第一个"可见"的胶囊。
+  await expect(page.locator('.world-pill:visible').first()).toBeVisible()
   await capture(
     page,
     '05-static-world-hero',
