@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChanged
@@ -149,6 +150,17 @@ internal fun R15WorldScene(
                     from.latitude.toFloat(), from.longitude.toFloat(),
                     to.latitude.toFloat(), to.longitude.toFloat(), 42,
                 )
+                // 一端在背面时，实线会穿过不可见的半球：改画虚线，停在球缘，
+                // 并在出口补一个圆点（和 web 端同一语义：线不越过地平线）。
+                val head = project(samples.first(), camera, radius, cx, cy)
+                val tail = project(samples.last(), camera, radius, cx, cy)
+                val behindOneEnd = (head.zDepth > 0f) != (tail.zDepth > 0f)
+                val dash = if (behindOneEnd) {
+                    PathEffect.dashPathEffect(floatArrayOf(9f, 7f))
+                } else {
+                    null
+                }
+                var rimExit: Offset? = null
                 for (index in 1 until samples.size) {
                     val a = project(samples[index - 1], camera, radius, cx, cy)
                     val b = project(samples[index], camera, radius, cx, cy)
@@ -156,16 +168,21 @@ internal fun R15WorldScene(
                     val start = Offset(clipped.first.x, clipped.first.y)
                     val end = Offset(clipped.second.x, clipped.second.y)
                     drawLine(Color(0xFF008DFF).copy(alpha = .19f), start, end,
-                        strokeWidth = 10f, cap = StrokeCap.Round)
+                        strokeWidth = 10f, cap = StrokeCap.Round, pathEffect = dash)
                     drawLine(Color(0xFF3FB9FF).copy(alpha = .68f), start, end,
-                        strokeWidth = 3.2f, cap = StrokeCap.Round)
-                    // Warm luminous core inside the real recorded blue link.
-                    // This is NOT a decorative invented dependency edge.
-                    drawLine(Color(0xFFFFCA71).copy(alpha = .72f), start, end,
-                        strokeWidth = 1.65f, cap = StrokeCap.Round)
-                    drawLine(Color.White.copy(alpha = .88f), start, end,
-                        strokeWidth = 0.85f, cap = StrokeCap.Round)
+                        strokeWidth = 3.2f, cap = StrokeCap.Round, pathEffect = dash)
+                    if (!behindOneEnd) {
+                        // Warm luminous core inside the real recorded blue link.
+                        // This is NOT a decorative invented dependency edge.
+                        drawLine(Color(0xFFFFCA71).copy(alpha = .72f), start, end,
+                            strokeWidth = 1.65f, cap = StrokeCap.Round)
+                        drawLine(Color.White.copy(alpha = .88f), start, end,
+                            strokeWidth = 0.85f, cap = StrokeCap.Round)
+                    } else {
+                        rimExit = end
+                    }
                 }
+                rimExit?.let { exit -> drawCircle(Color(0xFF3FB9FF), radius = 2.8f, center = exit) }
             }
             for (region in regions) {
                 val position = project(

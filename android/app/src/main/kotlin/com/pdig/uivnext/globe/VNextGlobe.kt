@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -458,18 +459,40 @@ fun VNextGlobe(
                     a.latitude.toFloat(), a.longitude.toFloat(),
                     b.latitude.toFloat(), b.longitude.toFloat(), 48,
                 )
+                // 一端在背面：虚线引到球缘（不穿过球体），并在出口补一个圆点。
+                val head = project(path.first(), cam, radius, center.x, center.y)
+                val tail = project(path.last(), cam, radius, center.x, center.y)
+                val behindOneEnd = (head.zDepth > 0f) != (tail.zDepth > 0f)
+                val dash = if (behindOneEnd) {
+                    PathEffect.dashPathEffect(floatArrayOf(9f, 7f))
+                } else {
+                    null
+                }
                 // Light reference: two-pass glow for genuinely recorded cross-region edges.
                 // The edge list is unchanged; ornamental paths are never misrepresented as facts.
                 drawArcPath(
                     center, radius, cam, path,
                     Color(0xFF329BEE).copy(alpha = if (selectedLink) 0.32f else 0.19f),
                     widthPx = if (selectedLink) 7f else 5f,
+                    dash = dash,
                 )
                 drawArcPath(
                     center, radius, cam, path,
                     if (selectedLink) Color(0xFFFFC65B) else Color(0xFFBDEBFF),
                     widthPx = if (selectedLink) 2.6f else 2.0f,
+                    dash = dash,
                 )
+                if (behindOneEnd) {
+                    val hidden = if (head.zDepth > 0f) tail else head
+                    val hx = hidden.x - center.x
+                    val hy = hidden.y - center.y
+                    val hlen = kotlin.math.hypot(hx, hy).coerceAtLeast(1f)
+                    drawCircle(
+                        Color(0xFF329BEE),
+                        radius = 2.6f,
+                        center = Offset(center.x + hx / hlen * radius, center.y + hy / hlen * radius),
+                    )
+                }
                 if (BuildConfig.FLAVOR == "preview") {
                     // Fixed geography, moving LIGHT: no arbitrary independent screen
                     // coordinates. Trail is drawn only on visible actual relations.
@@ -531,6 +554,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawArcPath(
     path: List<Vec3>,
     color: Color,
     widthPx: Float = 1.2f,
+    dash: PathEffect? = null,
 ) {
     if (path.size < 2) return
     var prev = project(path[0], cam, radius, center.x, center.y)
@@ -544,6 +568,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawArcPath(
                 start = Offset(clipped.first.x, clipped.first.y),
                 end = Offset(clipped.second.x, clipped.second.y),
                 strokeWidth = widthPx,
+                pathEffect = dash,
             )
         }
         prev = cur
