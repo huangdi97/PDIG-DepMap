@@ -287,6 +287,100 @@ export const DEMO_REALITY = {
       criticality: 'unknown',
     })
 
+    // 境外对象：让地球上有真实的跨地区关系可看。
+    // 注意：HK/CN/US/GB 的已确认对象数保持不变（既有断言依赖它们）。
+    const sgPhone = await run(runner, {
+      type: 'create_node',
+      payload: {
+        kind: 'identity_anchor',
+        name: '示例新加坡号码',
+        templateId: 'identity_anchor',
+        fields: {
+          sample: true,
+          identity_anchor_profile: identityProfile('phone_number', '+65 0000 0003'),
+          region_facts: regionFacts([
+            { id: 'rf-sg-numbering', facet: 'numbering_territory', territory: 'SG' },
+          ]),
+        },
+      },
+    })
+    const sgAccount = await run(runner, {
+      type: 'create_node',
+      payload: {
+        kind: 'account',
+        name: '示例新加坡账户',
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-sg-account-market', facet: 'service_market', territory: 'SG' },
+          ]),
+        },
+      },
+    })
+    const sgService = await run(runner, {
+      type: 'create_node',
+      payload: {
+        kind: 'service',
+        name: '示例新加坡云服务',
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-sg-service-market', facet: 'service_market', territory: 'SG' },
+          ]),
+        },
+      },
+    })
+    const moCard = await run(runner, {
+      type: 'create_node',
+      payload: {
+        kind: 'payment_instrument',
+        name: '示例澳门预付卡',
+        issuer: '示例预付卡',
+        last4: '0000',
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-mo-card-issuance', facet: 'issuance_jurisdiction', territory: 'MO' },
+          ]),
+        },
+      },
+    })
+
+    // 跨地区连线：HK→SG、MO→SG、SG→US（同地区关系不产生连线）。
+    await runner({
+      type: 'confirm_dependency',
+      from: card,
+      relation: 'funding_source',
+      to: sgAccount,
+      capability: 'payment',
+      criticality: 'unknown',
+    })
+    await runner({
+      type: 'confirm_dependency',
+      from: moCard,
+      relation: 'funding_source',
+      to: sgAccount,
+      capability: 'payment',
+      criticality: 'required',
+    })
+    await runner({
+      type: 'confirm_dependency',
+      from: sgAccount,
+      relation: 'merchant_agreement',
+      to: service,
+      capability: 'payment',
+      criticality: 'unknown',
+    })
+    await runner({
+      type: 'confirm_dependency',
+      from: sgPhone,
+      relation: 'authenticates',
+      to: sgAccount,
+      capability: 'authentication',
+      criticality: 'required',
+    })
+    void sgService
+
     await runner({
       type: 'create_plan',
       templateId: 'replace_phone_number',

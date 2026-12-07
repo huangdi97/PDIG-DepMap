@@ -181,8 +181,8 @@ test('E2E-31 Me：身份锚点 / 地区事实 / 维护资料入口 + 空态', as
   await expect(materials).toContainText('地区事实')
   await expect(materials).toContainText('维护资料')
   await expect(materials).toContainText('未记录 ≠ 没有')
-  // 演示现实有 3 个身份锚点（手机号 ×2 + 邮箱），都能作为入口。
-  await expect(materials.locator('.material-row')).toHaveCount(3)
+  // 演示现实有 4 个身份锚点（手机号 ×3 + 邮箱），都能作为入口。
+  await expect(materials.locator('.material-row')).toHaveCount(4)
   await expect(materials.locator('.material-row').first()).toContainText('手机号（已确认）')
 
   // 空态：删除示例数据后重新建库，仍然明确写「未记录 ≠ 没有」。

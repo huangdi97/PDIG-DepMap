@@ -244,6 +244,11 @@ export interface NowProjection {
   }>
   nextSteps: Array<{ id: string; label: string; detail: string; route: string }>
   regionLens: RegionLensView
+  /**
+   * 跨越地区的已确认关系（两端都已有已确认地区事实，且地区不同）。
+   * 只用于在地球上画连线：同地区关系不产生连线；没有地区事实的一端不参与。
+   */
+  regionLinks: Array<{ from: string; to: string; count: number; relationKinds: string[] }>
 }
 
 export interface InfrastructureProjection {

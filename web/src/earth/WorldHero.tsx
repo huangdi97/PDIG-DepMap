@@ -68,13 +68,27 @@ function project(lat: number, lon: number): { x: number; y: number; visible: boo
   return { x: 50 + x * 45, y: 50 - y * 45, visible: z > 0.04 }
 }
 
+export interface RegionLink {
+  from: string
+  to: string
+  count: number
+  relationKinds: string[]
+}
+
 export interface WorldHeroProps {
   regions: RegionAggregate[]
+  /** 跨地区已确认关系（两个端点都必须有已确认地区事实）。只用于画连线。 */
+  links?: RegionLink[]
   selectedRegion: string | null
   onSelectRegion: (territory: string | null) => void
 }
 
-export function WorldHero({ regions, selectedRegion, onSelectRegion }: WorldHeroProps): ReactNode {
+export function WorldHero({
+  regions,
+  links = [],
+  selectedRegion,
+  onSelectRegion,
+}: WorldHeroProps): ReactNode {
   const [zoom, setZoom] = useState(1)
 
   const placedRegions = useMemo(
@@ -85,6 +99,62 @@ export function WorldHero({ regions, selectedRegion, onSelectRegion }: WorldHero
     [regions],
   )
 
+  /**
+   * 连线：两端都必须在这张地球的正面（否则线会穿过看不见的半球）。
+   * 曲线向外鼓出（控制点从中点往球心反方向推），避免所有线挤在球心。
+   */
+  const arcs = useMemo(() => {
+    return links
+      .map((link) => {
+        const a = REGION_COORDS[link.from]
+        const b = REGION_COORDS[link.to]
+        if (!a || !b) return null
+        const pa = project(a.lat, a.lon)
+        const pb = project(b.lat, b.lon)
+        if (!pa.visible || !pb.visible) return null
+        const mx = (pa.x + pb.x) / 2
+        const my = (pa.y + pb.y) / 2
+        const dx = mx - 50
+        const dy = my - 50
+        const length = Math.hypot(dx, dy) || 1
+        const bulge = Math.min(16, 2.2 + link.count * 1.6)
+        return {
+          key: `${link.from}-${link.to}`,
+          d: `M ${pa.x} ${pa.y} Q ${mx + (dx / length) * bulge} ${my + (dy / length) * bulge} ${pb.x} ${pb.y}`,
+          count: link.count,
+          label: `${link.from} ↔ ${link.to}：${link.count} 条已确认关系（${link.relationKinds.join('、')}）`,
+        }
+      })
+      .filter((arc): arc is NonNullable<typeof arc> => arc !== null)
+  }, [links])
+
+  /**
+   * 胶囊避让：香港(114.2E/22.3N) 与澳门(113.5E/22.2N) 在球上几乎同一位置，
+   * 不做避让就会互相遮挡（点 HK 实际点到 MO）。这里按"先来先占、冲突就往下挪"排布。
+   */
+  const pillLayout = useMemo(() => {
+    const layout = new Map<string, { x: number; y: number; visible: boolean }>()
+    const taken: Array<{ x: number; y: number }> = []
+    for (const region of placedRegions) {
+      const coords = REGION_COORDS[region.territoryCode]
+      if (!coords) continue
+      const point = project(coords.lat, coords.lon)
+      if (!point.visible) {
+        layout.set(region.territoryCode, point)
+        continue
+      }
+      const x = point.x
+      let y = point.y
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        const clash = taken.some((other) => Math.abs(other.x - x) < 14 && Math.abs(other.y - y) < 7)
+        if (!clash) break
+        y = Math.min(92, y + 7)
+      }
+      taken.push({ x, y })
+      layout.set(region.territoryCode, { x, y, visible: true })
+    }
+    return layout
+  }, [placedRegions])
   // Escape 逐级回退：清除地区视角（抽屉本身也响应 Escape）。
   useEffect(() => {
     if (selectedRegion === null) return
@@ -164,10 +234,28 @@ export function WorldHero({ regions, selectedRegion, onSelectRegion }: WorldHero
             height={1024}
             draggable={false}
           />
+          {arcs.length > 0 ? (
+            <svg
+              className="world-links"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={`${arcs.length} 条跨地区已确认关系`}
+              data-testid="earth-links"
+            >
+              {arcs.map((arc) => (
+                <g key={arc.key} data-testid={`earth-link-${arc.key}`}>
+                  <title>{arc.label}</title>
+                  <path className="world-link" d={arc.d} />
+                  <path className="world-link world-link-core" d={arc.d} />
+                </g>
+              ))}
+            </svg>
+          ) : null}
           {placedRegions.map((region) => {
             const coords = REGION_COORDS[region.territoryCode]
             if (!coords) return null
-            const point = project(coords.lat, coords.lon)
+            const point = pillLayout.get(region.territoryCode) ?? project(coords.lat, coords.lon)
             const selected = selectedRegion === region.territoryCode
             return (
               <button
