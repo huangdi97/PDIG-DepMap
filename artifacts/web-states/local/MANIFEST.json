@@ -1,7 +1,7 @@
 {
   "schema": "pdig.web.state-evidence.v1",
   "scope": "local-only (not a CI pixel baseline)",
-  "capturedAt": "2026-12-06T16:16:26.553Z",
+  "capturedAt": "2026-12-07T05:40:58.081Z",
   "engine": "chromium (PW_CHANNEL system Chrome on this host)",
   "viewport": {
     "width": 1440,
