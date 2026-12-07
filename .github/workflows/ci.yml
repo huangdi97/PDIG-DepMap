@@ -237,6 +237,17 @@ jobs:
           name: android-app-test-results
           path: android/app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
+
+      # 让"想装到手机上看看"不再需要本地 Android SDK：每次 CI 都把 debug APK 作为 artifact 上传。
+      # 诚实边界：这是 debug 签名产物，不是商店包；它只用于本机自测。
+      - name: Upload debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdig-android-debug-apk
+          path: android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: warn
+          retention-days: 14
   # ---------------------------------------------------------------------------
   # Harmony 静态 gate（hosted runner 上真实可执行的部分）
   #
