@@ -422,3 +422,25 @@
     border-radius: 0;
   }
 }
+
+/* ---------------------------------------------------------------- 跨地区连线 */
+.world-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.world-link {
+  fill: none;
+  stroke: rgba(23, 110, 242, 0.26);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.world-link-core {
+  stroke: rgba(23, 110, 242, 0.78);
+  stroke-width: 0.34;
+}

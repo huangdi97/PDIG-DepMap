@@ -1188,6 +1188,34 @@ export class CoreAuthority {
       count: summaries.filter((summary) => summary.kind === entry.kind).length,
     })).filter((entry) => entry.count > 0)
 
+    // 跨地区连线：只来自已确认依赖，且两端都必须有已确认地区事实（没有地区的一端不参与）。
+    const territoryOf = new Map<string, string | null>()
+    for (const node of nodes) territoryOf.set(node.id, this.regionTerritoryOf(node))
+    const linkMap = new Map<
+      string,
+      { from: string; to: string; count: number; kinds: Set<string> }
+    >()
+    for (const edge of activeDeps) {
+      const fromTerritory = territoryOf.get(edge.from) ?? null
+      const toTerritory = territoryOf.get(edge.to) ?? null
+      if (fromTerritory === null || toTerritory === null || fromTerritory === toTerritory) continue
+      const [from, to] =
+        fromTerritory < toTerritory ? [fromTerritory, toTerritory] : [toTerritory, fromTerritory]
+      const key = `${from}|${to}`
+      const entry = linkMap.get(key) ?? { from, to, count: 0, kinds: new Set<string>() }
+      entry.count += 1
+      entry.kinds.add(edge.relation)
+      linkMap.set(key, entry)
+    }
+    const regionLinks: NowProjection['regionLinks'] = [...linkMap.values()]
+      .map((entry) => ({
+        from: entry.from,
+        to: entry.to,
+        count: entry.count,
+        relationKinds: [...entry.kinds].sort(),
+      }))
+      .sort((a, b) => b.count - a.count || `${a.from}|${a.to}`.localeCompare(`${b.from}|${b.to}`))
+
     const nextSteps: NowProjection['nextSteps'] = []
     const stalePlan = openPlans.find((plan) => plan.stale)
     if (stalePlan) {
@@ -1240,6 +1268,7 @@ export class CoreAuthority {
       },
       byKind,
       regionLens: this.regionLensView(nodes),
+      regionLinks,
       keyInfrastructure: [...summaries]
         .sort((a, b) => b.dependencyCount - a.dependencyCount || (a.name < b.name ? -1 : 1))
         .slice(0, 6),

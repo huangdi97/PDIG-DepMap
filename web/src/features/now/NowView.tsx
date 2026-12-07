@@ -147,6 +147,7 @@ export function NowView(): ReactNode {
       <section className="panel panel-earth" aria-label="全球基础设施">
         <WorldHero
           regions={data.regionLens.regions}
+          links={data.regionLinks ?? []}
           selectedRegion={region}
           onSelectRegion={selectRegion}
         />
