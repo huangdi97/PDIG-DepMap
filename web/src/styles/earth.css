@@ -111,6 +111,11 @@
 
 /* ---------------------------------------------------------- 地区胶囊（等价于旧锚点） */
 
+/* 背面地区的胶囊带 hidden 属性；显式 display 会覆盖 UA 的 [hidden] 规则，必须自己声明 */
+.world-pill[hidden] {
+  display: none;
+}
+
 .world-pill {
   position: absolute;
   z-index: 1;
