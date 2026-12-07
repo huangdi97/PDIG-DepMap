@@ -1,7 +1,7 @@
 [
   "./assets/domain.worker-BwzfHZ0K.js",
-  "./assets/index-1iVMJk92.css",
-  "./assets/index-VxNx9xfl.js",
+  "./assets/index-DgJL__tk.css",
+  "./assets/index-oLEykLUf.js",
   "./assets/sqlite3-k2cTanUO.wasm",
   "./assets/sqlite3-opfs-async-proxy-DeAec6oc.js",
   "./assets/sqlite3-worker1-DzAvVUBR.js",
@@ -9,6 +9,7 @@
   "./earth/cloud_2048.png",
   "./earth/earth_albedo_2048.png",
   "./earth/earth_night_lights_2048.png",
+  "./earth/globe-sphere-1024.png",
   "./icon.svg",
   "./index.html",
   "./manifest.webmanifest"

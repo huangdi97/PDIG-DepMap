@@ -30,7 +30,9 @@
 > —— 产品负责人明确：web 参照实现要长得像真机 R17，且**不要 GPU/WebGL 地球、不要 3D 渲染、
 > 不要"加载/不支持"状态文案**。
 > — 已删除 `web/src/earth/{earth-renderer.ts,globe-math.ts,EarthView.tsx}`（WebGL2 球体、投影数学、
-> canvas 组件），改用 `WorldHero.tsx`：静态 2:1 等距圆柱贴图 + 光晕 + 缩放/复位 + 地区胶囊
+> canvas 组件），改用 `WorldHero.tsx`：**预渲染球体图**（`web/scripts/render-globe.py` 逐行移植 Android
+> `R15GpuEarth.kt` 着色器：天空渐变 + 双层大气光晕 + 固定太阳 + 海洋掩膜/镜面高光 + 云 + 夜灯 +
+> 菲涅尔边缘 + gamma，相机 `focusCamera(16°,107°)`）+ 缩放/复位 + 地区胶囊（背面地区不画）
 > （胶囊只来自已确认 `RegionFact`，数量 = 该地区已确认对象数）。
 > — `tokens.css` 改为 Android R9 浅色调色板（Ink #112646 / Muted #617896 / Blue #176EF2 /
 > Line #CFE1F8 / Mist #EAF4FF / Ice #F5FAFF + Amber/Green/Purple），变量名不变；

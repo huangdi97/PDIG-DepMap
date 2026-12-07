@@ -5,10 +5,11 @@
  * 地区胶囊 + 右上角缩放/复位控件）。
  *
  * 纪律：
- * - 这是一张**静态等距圆柱贴图**（web/public/earth/earth_albedo_2048.png），
- *   没有 canvas、没有 WebGL、没有自转，也没有「加载中 / 不支持 / 暂停自转」这类状态文案。
+ * - 这是一张**预渲染的球体图**（web/public/earth/globe-sphere-1024.png，由 scripts/render-globe.py
+ *   离线从等距圆柱贴图烘焙），没有 canvas、没有 WebGL、没有自转，也没有「加载中 / 不支持 / 暂停自转」
+ *   这类状态文案。球是画好的静态贴图，不是运行时渲染。
  * - 胶囊只来自已确认的 RegionFact 聚合：没有地区事实的对象不会出现在图上（禁止伪造节点）。
- * - 经纬度只用于**投影到图片上的归一化坐标**，属于 presentation，不构成新的地区事实。
+ * - 经纬度只用于**球面正交投影到图片上的百分比坐标**，属于 presentation，不构成新的地区事实。
  * - 地区列表与胶囊等价：键盘可达、屏幕阅读器可读，胶囊不是唯一入口。
  */
 import {
@@ -49,9 +50,22 @@ const ZOOM_STEP = 1.2
 const ZOOM_MIN = 1
 const ZOOM_MAX = 2.4
 
-/** 等距圆柱投影：经纬度 → 贴图上的归一化百分比坐标。 */
-function project(lat: number, lon: number): { x: number; y: number } {
-  return { x: ((lon + 180) / 360) * 100, y: ((90 - lat) / 180) * 100 }
+/** 烘焙球体时的视点（与 scripts/render-globe.py 的 CENTER_* 保持一致）。 */
+const GLOBE_CENTER = { lat: 22, lon: 104 }
+
+/**
+ * 球面正交投影：经纬度 → 球体图上的百分比坐标。
+ * `visible=false` 表示该点在地球背面（不画胶囊，避免把标签贴在看不见的球面上）。
+ */
+function project(lat: number, lon: number): { x: number; y: number; visible: boolean } {
+  const lat0 = (GLOBE_CENTER.lat * Math.PI) / 180
+  const phi = (lat * Math.PI) / 180
+  const dLon = ((lon - GLOBE_CENTER.lon) * Math.PI) / 180
+  const x = Math.cos(phi) * Math.sin(dLon)
+  const y = Math.sin(phi) * Math.cos(lat0) - Math.cos(phi) * Math.sin(lat0) * Math.cos(dLon)
+  const z = Math.sin(phi) * Math.sin(lat0) + Math.cos(phi) * Math.cos(lat0) * Math.cos(dLon)
+  // 球体只占画布 90%（着色器 rPx = 0.45 * 边长），标签按同一半径缩放
+  return { x: 50 + x * 45, y: 50 - y * 45, visible: z > 0.04 }
 }
 
 export interface WorldHeroProps {
@@ -142,11 +156,11 @@ export function WorldHero({ regions, selectedRegion, onSelectRegion }: WorldHero
       <div className="world-stage">
         <div className="world-layer" style={layerStyle} aria-hidden={placedRegions.length === 0}>
           <img
-            className="world-map"
+            className="world-globe"
             data-testid="earth-map"
-            src={`${import.meta.env.BASE_URL}earth/earth_albedo_2048.png`}
-            alt="等距圆柱投影的世界地图；地区胶囊标出已确认的地区事实"
-            width={2048}
+            src={`${import.meta.env.BASE_URL}earth/globe-sphere-1024.png`}
+            alt="预渲染的地球球体；地区胶囊标出已确认的地区事实"
+            width={1024}
             height={1024}
             draggable={false}
           />
@@ -159,13 +173,15 @@ export function WorldHero({ regions, selectedRegion, onSelectRegion }: WorldHero
               <button
                 key={region.territoryCode}
                 type="button"
-                className={`world-pill ${selected ? 'active' : ''}`}
+                className={`world-pill ${selected ? 'active' : ''} ${point.visible ? '' : 'behind'}`}
                 data-testid={`earth-anchor-${region.territoryCode}`}
                 data-region={region.territoryCode}
+                data-visible={point.visible ? 'true' : 'false'}
                 style={{
                   left: `clamp(64px, ${point.x}%, calc(100% - 64px))`,
                   top: `clamp(30px, ${point.y}%, calc(100% - 30px))`,
                 }}
+                hidden={!point.visible}
                 aria-current={selected ? 'true' : undefined}
                 aria-label={`${region.label}，${region.objectCount} 个已确认对象${
                   region.attentionCount > 0 ? `，${region.attentionCount} 项需要关注` : ''

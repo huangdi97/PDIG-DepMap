@@ -81,13 +81,12 @@
 .world-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 2 / 1;
-  border-radius: 24px;
-  /* Blue 18% → 透明的径向光晕：是环境光，不是阴影堆叠 */
-  background:
-    radial-gradient(80% 120% at 50% 45%, var(--world-glow) 0%, var(--world-glow-clear) 72%),
-    var(--ice);
-  box-shadow: 0 18px 44px var(--world-glow);
+  /* 烘焙图自带天空渐变与光晕，这里不要再叠一层，否则会脏 */
+  max-width: 620px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 26px;
+  background: var(--ice);
   overflow: hidden;
   isolation: isolate;
 }
@@ -101,13 +100,13 @@
   will-change: transform;
 }
 
-.world-map {
+.world-globe {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 24px;
   object-fit: cover;
   user-select: none;
+  pointer-events: none;
 }
 
 /* ---------------------------------------------------------- 地区胶囊（等价于旧锚点） */
@@ -407,3 +406,4 @@
   color: var(--text-3);
   white-space: nowrap;
 }
+

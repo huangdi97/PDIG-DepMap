@@ -36,13 +36,16 @@ test('E2E-23 静态世界英雄区：贴图 + 地区胶囊 + 缩放/复位 + 抽
     .toBeGreaterThan(0)
   const mapBox = await map.boundingBox()
   expect(mapBox?.width ?? 0).toBeGreaterThan(200)
-  // 宽高比保持等距圆柱 2:1（否则经纬度投影会漂移）。
-  expect(Math.round(((mapBox?.width ?? 0) / (mapBox?.height ?? 1)) * 10) / 10).toBe(2)
+  // 球体图是正方形 1:1（烘焙视口取 90% 直径），不是等距圆柱的 2:1。
+  expect(Math.round(((mapBox?.width ?? 0) / (mapBox?.height ?? 1)) * 10) / 10).toBe(1)
 
   // 3) 胶囊与地区列表同源：每个已确认地区一个胶囊，数字 = 该地区已确认对象数。
   for (const code of ['HK', 'CN', 'US', 'GB']) {
     await expect(page.getByTestId(`earth-anchor-${code}`)).toHaveCount(1)
   }
+  // 胶囊只画在朝向相机的一面：背面地区隐藏，而不是贴在看不见的球上。
+  await expect(page.getByTestId('earth-anchor-HK')).toBeVisible()
+  await expect(page.getByTestId('earth-anchor-US')).toBeHidden()
   const listRows = page.locator('[data-testid="region-list"] [data-region]')
   await expect(page.locator('[data-testid="earth"] .world-pill')).toHaveCount(
     await listRows.count(),
