@@ -17,7 +17,6 @@ import {
   regionLens,
   regionLensConflictTerritories,
   type IdentityAnchorProfile,
-  type MaintenanceProfileDecode,
   type RegionFacet,
   type RegionFact,
 } from '@core/domain/canonical-profiles.ts'

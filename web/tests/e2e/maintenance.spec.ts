@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { PASSWORD, addNode, createVault, openNav, openNode, unlock } from './helpers.ts'
+import { addNode, createVault, openNav, openNode, unlock } from './helpers.ts'
 import type { Page } from '@playwright/test'
 
 /**

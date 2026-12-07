@@ -11,7 +11,6 @@ import type {
   Capability,
   Criticality,
   DepNode,
-  Dependency,
   DependencyGroup,
   DependencyGroupProposal,
   DependencyProposal,
