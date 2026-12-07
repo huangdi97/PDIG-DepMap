@@ -1607,9 +1607,9 @@ a {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .world-stage,
-  .world-map {
-    border-radius: 20px;
+  /* R17 frameless：手机端英雄区铺满整宽，不再是一张圆角卡片 */
+  .world-stage {
+    border-radius: 0;
   }
 
   .save-banner {
