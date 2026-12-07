@@ -19,7 +19,8 @@ const MANIFEST_PATH = join(REPO_ROOT, 'spec', 'ui-vnext', 'assets', 'ASSET_MANIF
 const TARGET_DIR = join(WEB_ROOT, 'public', 'earth')
 
 const manifest = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
-const entries = (manifest.assets ?? []).filter((asset) => asset?.type === 'texture-equirect-rgb')
+const COPIED_TYPES = new Set(['texture-equirect-rgb', 'texture-globe-baked'])
+const entries = (manifest.assets ?? []).filter((asset) => COPIED_TYPES.has(asset?.type))
 
 if (entries.length === 0) {
   console.error('[earth-assets] FAIL: no equirectangular textures found in ASSET_MANIFEST.json')

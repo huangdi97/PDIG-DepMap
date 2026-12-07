@@ -23,6 +23,13 @@
       "sha256": "32d502d7869045d52d9f6a92c1117a8e8117c4acc5f11d333b0261fdb864fe71",
       "resolution": "2048x1024",
       "usage": "TextureEarthRenderer cloud layer (real cloud field, subtle blend)"
+    },
+    {
+      "id": "globe-sphere-1024",
+      "file": "earth/globe-sphere-1024.png",
+      "sha256": "47a303df43b41ad8356fd9c6e19472baa6eac089f4ca515fb11bdb98bb6409e1",
+      "resolution": "1024x1024",
+      "usage": "Web reference client hero: static globe artwork (no GPU/WebGL at runtime); region capsules are projected orthographically over it"
     }
   ]
 }
