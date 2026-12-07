@@ -444,3 +444,15 @@
   stroke: rgba(23, 110, 242, 0.78);
   stroke-width: 0.34;
 }
+
+/* 另一端在背面：虚线引到球缘，不穿过球体（诚实标注，而不是把线画进看不见的半球）。 */
+.world-link-behind {
+  stroke-dasharray: 2.4 2.2;
+  opacity: 0.62;
+}
+
+.world-link-rim {
+  fill: rgba(23, 110, 242, 0.85);
+  stroke: #fff;
+  stroke-width: 0.35;
+}

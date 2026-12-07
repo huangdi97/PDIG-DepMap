@@ -100,10 +100,19 @@ export function WorldHero({
   )
 
   /**
-   * 连线：两端都必须在这张地球的正面（否则线会穿过看不见的半球）。
+   * 连线。三种情况都必须诚实：
+   * - 两端都在正面 → 实线弧；
+   * - 一端在背面 → **虚线**从正面那一端引到球缘（不穿过球体），并用小圆点标出"何处在背面"；
+   * - 两端都在背面 → 这张视角里根本不存在，不画（不能凭空造一条线）。
    * 曲线向外鼓出（控制点从中点往球心反方向推），避免所有线挤在球心。
    */
   const arcs = useMemo(() => {
+    const limb = (point: { x: number; y: number }): { x: number; y: number } => {
+      const dx = point.x - 50
+      const dy = point.y - 50
+      const length = Math.hypot(dx, dy) || 1
+      return { x: 50 + (dx / length) * 45, y: 50 + (dy / length) * 45 }
+    }
     return links
       .map((link) => {
         const a = REGION_COORDS[link.from]
@@ -111,18 +120,26 @@ export function WorldHero({
         if (!a || !b) return null
         const pa = project(a.lat, a.lon)
         const pb = project(b.lat, b.lon)
-        if (!pa.visible || !pb.visible) return null
-        const mx = (pa.x + pb.x) / 2
-        const my = (pa.y + pb.y) / 2
+        if (!pa.visible && !pb.visible) return null
+        const behind = !pa.visible || !pb.visible
+        const start = pa.visible ? pa : limb(pa)
+        const end = pb.visible ? pb : limb(pb)
+        const mx = (start.x + end.x) / 2
+        const my = (start.y + end.y) / 2
         const dx = mx - 50
         const dy = my - 50
         const length = Math.hypot(dx, dy) || 1
-        const bulge = Math.min(16, 2.2 + link.count * 1.6)
+        const bulge = behind ? Math.min(6, 1 + link.count) : Math.min(16, 2.2 + link.count * 1.6)
+        const behindCode = !pa.visible ? link.from : link.to
         return {
           key: `${link.from}-${link.to}`,
-          d: `M ${pa.x} ${pa.y} Q ${mx + (dx / length) * bulge} ${my + (dy / length) * bulge} ${pb.x} ${pb.y}`,
+          d: `M ${start.x} ${start.y} Q ${mx + (dx / length) * bulge} ${my + (dy / length) * bulge} ${end.x} ${end.y}`,
+          behind,
+          marker: behind ? end : null,
           count: link.count,
-          label: `${link.from} ↔ ${link.to}：${link.count} 条已确认关系（${link.relationKinds.join('、')}）`,
+          label: `${link.from} ↔ ${link.to}：${link.count} 条已确认关系（${link.relationKinds.join(
+            '、',
+          )}）${behind ? `；${behindCode} 位于背面，虚线指向球缘` : ''}`,
         }
       })
       .filter((arc): arc is NonNullable<typeof arc> => arc !== null)
@@ -246,8 +263,23 @@ export function WorldHero({
               {arcs.map((arc) => (
                 <g key={arc.key} data-testid={`earth-link-${arc.key}`}>
                   <title>{arc.label}</title>
-                  <path className="world-link" d={arc.d} />
-                  <path className="world-link world-link-core" d={arc.d} />
+                  <path
+                    className={`world-link ${arc.behind ? 'world-link-behind' : ''}`}
+                    d={arc.d}
+                  />
+                  <path
+                    className={`world-link world-link-core ${arc.behind ? 'world-link-behind' : ''}`}
+                    d={arc.d}
+                  />
+                  {arc.marker ? (
+                    <circle
+                      className="world-link-rim"
+                      cx={arc.marker.x}
+                      cy={arc.marker.y}
+                      r={1.2}
+                      data-testid={`earth-link-rim-${arc.key}`}
+                    />
+                  ) : null}
                 </g>
               ))}
             </svg>
