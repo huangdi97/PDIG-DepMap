@@ -411,3 +411,14 @@
   color: var(--text-3);
   white-space: nowrap;
 }
+
+/* R17 是「frameless」英雄区：手机上地球铺满整宽（约 0.96 屏宽），而不是被内容边距挤窄。
+   桌面保持 max-width: 620px 的卡片形态。 */
+@media (max-width: 560px) {
+  .world-stage {
+    max-width: none;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+  }
+}
