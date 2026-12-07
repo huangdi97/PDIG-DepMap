@@ -145,7 +145,7 @@ test('E2E-37 对比度：正文 / 次要文本 / 徽标达到 WCAG AA', async ({
     { selector: '#main h1', min: 4.5 },
     { selector: '#main .fact-label', min: 4.5 },
     { selector: '#main .fact-value', min: 4.5 },
-    { selector: '.rail-item', min: 4.5 },
+    { selector: '.bottom-item.active', min: 4.5 },
   ]
   for (const check of checks) {
     const colors = await computedColors(page, check.selector)
@@ -157,14 +157,26 @@ test('E2E-37 对比度：正文 / 次要文本 / 徽标达到 WCAG AA', async ({
   }
 })
 
-test('E2E-38 prefers-reduced-motion：地球明确不自转', async ({ page }) => {
+test('E2E-38 prefers-reduced-motion：静态英雄区不保留任何自动动画', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await createVault(page)
   await openNav(page, '现在')
   await expect(page.getByTestId('now-view')).toBeVisible({ timeout: 30_000 })
-  await expect(page.getByTestId('earth-reduced-motion')).toBeVisible()
-  await expect(page.getByTestId('earth-reduced-motion')).toContainText('不会自动旋转')
+
+  // 静态贴图 + 缩放：没有 canvas、没有「自动旋转」这类状态文案。
+  await expect(page.getByTestId('earth-map')).toBeVisible()
+  await expect(page.locator('canvas')).toHaveCount(0)
+  await expect(page.getByText('不会自动旋转')).toHaveCount(0)
+
+  // 减少动态效果时，缩放仍然可用，但过渡时长被压到接近 0（不做长动画）。
+  const earth = page.getByTestId('earth')
+  await page.getByTestId('earth-zoom-in').click()
+  await expect(earth).toHaveAttribute('data-zoom', '1.2')
+  const layerDuration = await page
+    .locator('.world-layer')
+    .evaluate((el) => getComputedStyle(el).transitionDuration)
+  expect(parseFloat(layerDuration)).toBeLessThan(0.05)
 
   // 全局：reduced motion 下不得保留无限动画
   const infiniteAnimations = await page.evaluate(() =>

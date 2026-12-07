@@ -3,8 +3,8 @@ import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
 import { useRegionParam } from '../../app/region.ts'
 import { kindLabel } from '../../app/labels.ts'
-import type { NowProjection, PresentationProfile } from '../../runtime/protocol.ts'
-import { EarthView } from '../../earth/EarthView.tsx'
+import type { NowProjection } from '../../runtime/protocol.ts'
+import { WorldHero } from '../../earth/WorldHero.tsx'
 import {
   Badge,
   Button,
@@ -16,13 +16,50 @@ import {
 import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
 import { RegionBanner, RegionDrawer } from '../region/RegionLens.tsx'
 
+/** 问候语跟随本机时钟（Android R9 r9Greeting 的等价实现）。 */
+function greeting(hour: number): string {
+  if (hour >= 5 && hour <= 10) return '早上好'
+  if (hour >= 11 && hour <= 12) return '中午好'
+  if (hour >= 13 && hour <= 18) return '下午好'
+  if (hour >= 19) return '晚上好'
+  return '你好'
+}
+
+/**
+ * 统计卡的数字只来自 Core 的 `byKind` 聚合（不新增分类、不推算）。
+ * 卡片是「已确认对象的种类计数」，不是安全分。
+ */
+const STAT_CARDS: Array<{
+  kind: string
+  label: string
+  tone: string
+  glyph: string
+  hint: string
+}> = [
+  {
+    kind: 'payment_instrument',
+    label: '银行卡',
+    tone: 'amber',
+    glyph: '▣',
+    hint: '支付工具（已确认对象数）',
+  },
+  {
+    kind: 'identity_anchor',
+    label: '手机号',
+    tone: 'green',
+    glyph: '▤',
+    hint: '身份锚点（手机号 / 邮箱已确认对象数）',
+  },
+  { kind: 'account', label: '账户', tone: 'blue', glyph: '◎', hint: '账户（已确认对象数）' },
+  { kind: 'service', label: '服务', tone: 'purple', glyph: '✧', hint: '服务（已确认对象数）' },
+]
+
 export function NowView(): ReactNode {
-  const { runQuery, runCommand, revision } = useRuntime()
+  const { runQuery, revision } = useRuntime()
   const [data, setData] = useState<NowProjection | null>(null)
   const [loading, setLoading] = useState(true)
   const [region, setRegion] = useRegionParam()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const [presentation, setPresentation] = useState<PresentationProfile | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -31,17 +68,6 @@ export function NowView(): ReactNode {
       if (cancelled) return
       setData(result)
       setLoading(false)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [runQuery, revision])
-
-  // 展示偏好来自 vault 内文档（不是 localStorage）：解锁后异步读取。
-  useEffect(() => {
-    let cancelled = false
-    void runQuery({ type: 'get_presentation' }).then((result) => {
-      if (!cancelled) setPresentation(result)
     })
     return () => {
       cancelled = true
@@ -83,6 +109,9 @@ export function NowView(): ReactNode {
           (plan) => plan.targetNodeId !== null && regionNodeIds.has(plan.targetNodeId),
         )
 
+  const kindCount = (kind: string): number =>
+    data.byKind.find((entry) => entry.kind === kind)?.count ?? 0
+
   const selectRegion = (code: string | null): void => {
     setRegion(code)
     setDrawerOpen(code !== null)
@@ -94,14 +123,16 @@ export function NowView(): ReactNode {
 
   return (
     <div className="stack" data-testid="now-view" data-region={region ?? ''}>
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">现在</p>
-          <h1>你的数字基础设施</h1>
-          <p className="page-lede">
-            这里只展示已确认的事实与它们的边界。没有记录的部分保持未知，系统不会替你猜。
-          </p>
+      <header className="now-greeting">
+        <div className="now-greeting-text">
+          <h1 className="now-greeting-title">{greeting(new Date().getHours())}</h1>
+          <p className="page-lede now-greeting-sub">你的数字基础设施 · 连接全球，触手可及</p>
         </div>
+        {scopedFindings.length > 0 ? (
+          <span className="now-task-pill" data-testid="now-task-count">
+            需要处理 {scopedFindings.length}
+          </span>
+        ) : null}
       </header>
 
       {region !== null ? (
@@ -113,33 +144,36 @@ export function NowView(): ReactNode {
         />
       ) : null}
 
-      <section className="facts-row" aria-label="已确认事实计数">
-        <Fact label="已确认对象" value={data.counts.nodes} />
-        <Fact label="已确认关系" value={data.counts.dependencies} />
-        <Fact label="关键性未知的关系" value={data.counts.unknownCriticality} />
-        <Fact label="待验证变更" value={data.counts.pendingVerifications} />
-      </section>
-
       <section className="panel panel-earth" aria-label="全球基础设施">
-        <SectionHeader
-          title="你的全球基础设施"
-          detail="地区只来自已确认的 RegionFact。没有地区事实的对象不会出现在地球上，也不会被猜测归属。"
-        />
-        <EarthView
+        <WorldHero
           regions={data.regionLens.regions}
           selectedRegion={region}
           onSelectRegion={selectRegion}
-          defaultPaused={presentation?.globePaused ?? false}
-          onPauseChange={(next) => {
-            setPresentation({ globePaused: next, updatedAt: null })
-            void runCommand({ type: 'set_presentation', globePaused: next })
-          }}
         />
         {data.regionLens.unassignedCount > 0 ? (
           <p className="region-summary-note">
             另有 {data.regionLens.unassignedCount} 个对象未记录地区事实（未记录不代表不存在）。
           </p>
         ) : null}
+      </section>
+
+      <section className="stat-row" aria-label="已确认对象统计">
+        {STAT_CARDS.map((card) => (
+          <div key={card.kind} className={`stat-card fact tone-${card.tone}`} title={card.hint}>
+            <span className="stat-glyph" aria-hidden="true">
+              {card.glyph}
+            </span>
+            <span className="fact-value">{kindCount(card.kind)}</span>
+            <span className="fact-label">{card.label}</span>
+          </div>
+        ))}
+      </section>
+
+      <section className="facts-row facts-row-compact" aria-label="已确认事实计数">
+        <Fact label="已确认对象" value={data.counts.nodes} />
+        <Fact label="已确认关系" value={data.counts.dependencies} />
+        <Fact label="关键性未知的关系" value={data.counts.unknownCriticality} />
+        <Fact label="待验证变更" value={data.counts.pendingVerifications} />
       </section>
 
       <section
@@ -206,6 +240,42 @@ export function NowView(): ReactNode {
         )}
       </section>
 
+      <section className="panel" data-testid="now-attention" aria-label="需要处理">
+        <SectionHeader
+          title={`需要处理${scopedFindings.length > 0 ? `（${scopedFindings.length}）` : ''}`}
+          detail="来自已确认关系的派生发现；absence ≠ non-existence。"
+          action={<Button onClick={() => navigate('/findings')}>查看全部 →</Button>}
+        />
+        {scopedFindings.length === 0 ? (
+          <p className="attention-empty">暂无已记录事项；未知不等于安全。</p>
+        ) : (
+          <ul className="attention-list">
+            {scopedFindings.map((finding) => (
+              <li key={finding.id}>
+                <button
+                  type="button"
+                  className="attention-row"
+                  onClick={() => navigate('/findings')}
+                >
+                  <span className="attention-mark" aria-hidden="true">
+                    !
+                  </span>
+                  <span className="attention-text">
+                    <SensitiveText value={finding.what} />
+                    <span className="attention-meta">
+                      {finding.type} · {finding.affectedCapability}
+                    </span>
+                  </span>
+                  <span className="attention-chevron" aria-hidden="true">
+                    ›
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="panel">
         <SectionHeader
           title="正在变化"
@@ -246,43 +316,6 @@ export function NowView(): ReactNode {
                     </Badge>
                   </span>
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="panel">
-        <SectionHeader
-          title="需要处理"
-          detail="来自已确认关系的派生发现；absence ≠ non-existence。"
-          action={<Button onClick={() => navigate('/findings')}>全部发现</Button>}
-        />
-        {scopedFindings.length === 0 ? (
-          <EmptyState
-            title="当前没有派生出的发现"
-            detail="这不等于“一切安全”，只表示按现有已确认信息没有触发规则。"
-          />
-        ) : (
-          <ul className="finding-list">
-            {scopedFindings.map((finding) => (
-              <li key={finding.id} className="finding-row">
-                <div className="finding-head">
-                  <Badge tone={finding.type === 'PENDING_VERIFICATION' ? 'warn' : 'neutral'}>
-                    {finding.type}
-                  </Badge>
-                  <span className="finding-capability">{finding.affectedCapability}</span>
-                </div>
-                <p className="finding-what">
-                  <SensitiveText value={finding.what} />
-                </p>
-                <p className="finding-why">
-                  <SensitiveText value={finding.why} />
-                </p>
-                <p className="finding-next">
-                  建议：
-                  <SensitiveText value={finding.recommendedNextAction} />
-                </p>
               </li>
             ))}
           </ul>

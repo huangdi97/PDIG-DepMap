@@ -1,244 +1,282 @@
 /**
- * Living Earth 样式（DESIGN_TOKENS v2.2：深空 canvas、玻璃仅用于浮动控件、数据面保持实心）。
+ * 全球基础设施英雄区 + 地区视角（Android R17 浅色设计）。
+ *
+ * 这里是**静态贴图**：没有 canvas / WebGL / 自转 / 加载状态。缩放只改图片层的
+ * transform，胶囊用 1/zoom 反向缩放，因此地理点位不动、标签字号不变。
  * 所有颜色取自 tokens.css，不在组件里写死新色值。
  */
-.earth {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: var(--sp-lg);
-  align-items: stretch;
-}
-
-@media (max-width: 960px) {
-  .earth {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.earth-stage {
-  position: relative;
-  min-height: 320px;
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--line);
-  background: radial-gradient(circle at 50% 45%, #060d1c 0%, var(--bg-deep) 68%, var(--bg) 100%);
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none;
-  outline: none;
-}
-
-.earth-stage:focus-visible {
-  box-shadow: 0 0 0 2px var(--focus);
-}
-
-.earth-stage.dragging {
-  cursor: grabbing;
-}
-
-.earth-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.earth-status {
-  position: absolute;
-  left: var(--sp-md);
-  top: var(--sp-md);
-  padding: 4px 10px;
-  border-radius: var(--pill);
-  font-size: var(--fs-meta);
-  color: var(--text-2);
-  background: var(--surface-glass);
-  border: 1px solid var(--line);
-}
-
-.earth-status-degraded,
-.earth-status-unsupported,
-.earth-status-context_lost {
-  color: var(--warning);
-  border-color: rgba(244, 182, 75, 0.35);
-}
-
-.earth-anchors {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.earth-anchor {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px 6px 8px;
-  min-height: 32px;
-  border-radius: var(--pill);
-  border: 1px solid var(--line-strong);
-  background: var(--surface-glass);
-  color: var(--text);
-  font-size: var(--fs-secondary);
-  backdrop-filter: blur(6px);
-  transition:
-    opacity var(--motion-fast) linear,
-    transform var(--motion-fast) linear;
-  will-change: transform, opacity;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-.earth-anchor:hover,
-.earth-anchor:focus-visible {
-  border-color: var(--focus);
-  outline: none;
-}
-
-.earth-anchor.active {
-  border-color: var(--focus);
-  background: var(--surface-raised);
-  box-shadow: 0 0 0 1px var(--region-hi) inset;
-}
-
-.earth-anchor-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--region-hi);
-  box-shadow: 0 0 10px var(--night-glow);
-}
-
-.earth-anchor.active .earth-anchor-dot {
-  width: 14px;
-  height: 14px;
-}
-
-.earth-anchor-label {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.earth-anchor-label em {
-  font-style: normal;
-  color: var(--text-2);
-  font-size: var(--fs-meta);
-}
-
-.earth-controls {
-  position: absolute;
-  right: var(--sp-md);
-  bottom: var(--sp-md);
-  display: flex;
-  gap: var(--sp-sm);
-}
-
-.earth-controls button {
-  border: 1px solid var(--line);
-  background: var(--surface-glass);
-  color: var(--text-2);
-  border-radius: var(--pill);
-  padding: 6px 12px;
-  font-size: var(--fs-meta);
-  cursor: pointer;
-}
-
-.earth-controls button:hover,
-.earth-controls button:focus-visible {
-  color: var(--text);
-  border-color: var(--focus);
-  outline: none;
-}
-
-.earth-region-list {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: var(--sp-md);
+.world {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-sm);
-  min-height: 0;
+  gap: var(--sp-md);
 }
 
-.earth-region-list h3 {
-  margin: 0;
-  font-size: var(--fs-label);
-  color: var(--text-2);
-  font-weight: 600;
+/* ------------------------------------------------------------------ 区头 */
+
+.world-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-md);
+  flex-wrap: wrap;
 }
 
-.earth-region-list ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.world-heading {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  overflow: auto;
-  max-height: 340px;
+  min-width: 0;
 }
 
-.earth-region-list li button {
-  width: 100%;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--sp-sm);
-  min-height: 40px;
-  padding: 6px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
+.world-title {
+  margin: 0;
+  font-size: var(--fs-section);
+  font-weight: 700;
   color: var(--text);
-  font-size: var(--fs-secondary);
-  text-align: left;
-  cursor: pointer;
+  letter-spacing: -0.01em;
 }
 
-.earth-region-list li button:hover,
-.earth-region-list li button:focus-visible {
-  background: var(--surface-soft);
-  border-color: var(--line);
+.world-subtitle {
+  margin: 0;
+  font-size: var(--fs-micro);
+  color: var(--text-2);
+}
+
+.world-controls {
+  display: flex;
+  gap: var(--sp-xs);
+  flex: none;
+}
+
+.world-control {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--mist);
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease),
+    transform var(--motion-fast) var(--ease-spring);
+}
+
+.world-control:hover {
+  border-color: var(--accent);
+  background: #dcecff;
+}
+
+.world-control:active {
+  transform: scale(0.94);
+}
+
+/* ------------------------------------------------------------------ 贴图舞台 */
+
+.world-stage {
+  position: relative;
+  width: 100%;
+  /* 烘焙图自带天空渐变与光晕，这里不要再叠一层，否则会脏 */
+  max-width: 620px;
+  margin-inline: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 26px;
+  background: var(--ice);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.world-layer {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--world-zoom, 1));
+  transform-origin: center;
+  transition: transform var(--motion-slow) var(--ease);
+  will-change: transform;
+}
+
+.world-globe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------- 地区胶囊（等价于旧锚点） */
+
+/* 背面地区的胶囊带 hidden 属性；显式 display 会覆盖 UA 的 [hidden] 规则，必须自己声明 */
+.world-pill[hidden] {
+  display: none;
+}
+
+.world-pill {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 9px 4px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: var(--pill);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 16px rgba(17, 38, 70, 0.14);
+  color: var(--text);
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, -50%) scale(var(--world-pill-scale, 1));
+  transform-origin: center;
+  transition:
+    transform var(--motion-slow) var(--ease),
+    box-shadow var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
+}
+
+.world-pill:hover,
+.world-pill:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 10px 22px rgba(23, 110, 242, 0.24);
   outline: none;
 }
 
-.earth-region-list li button.active {
-  background: var(--accent-soft);
-  border-color: var(--line-strong);
+.world-pill:active {
+  box-shadow: 0 4px 10px rgba(17, 38, 70, 0.16);
 }
 
-.earth-region-count {
-  color: var(--text-2);
+.world-pill.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(23, 110, 242, 0.3);
+}
+
+.world-pill-flag {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.world-pill-label {
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.world-pill-count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: var(--pill);
+  background: var(--mist);
+  color: var(--accent);
+  font-size: var(--fs-micro);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.world-pill.active .world-pill-count {
+  background: rgba(255, 255, 255, 0.26);
+  color: #fff;
+}
+
+/* ------------------------------------------------------------------ 地区列表 */
+
+.world-region-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  padding: var(--sp-md);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-soft);
+}
+
+.world-region-list h3 {
+  margin: 0;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.world-region-list ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-xs);
+}
+
+.world-region-list li button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-sm);
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--text);
   font-size: var(--fs-meta);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast) var(--ease),
+    background var(--motion-fast) var(--ease);
+}
+
+.world-region-list li button:hover,
+.world-region-list li button:focus-visible {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.world-region-list li button.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.world-region-count {
+  color: var(--text-2);
+  font-size: var(--fs-micro);
   white-space: nowrap;
 }
 
-.earth-empty,
-.earth-legend {
+.world-region-list li button.active .world-region-count {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.world-empty,
+.world-legend {
   margin: 0;
   color: var(--text-2);
-  font-size: var(--fs-meta);
+  font-size: var(--fs-micro);
   line-height: 1.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .earth-anchor {
-    transition: none;
+  .world-layer,
+  .world-pill {
+    transition-duration: 1ms;
   }
 }
 
+/* ------------------------------------------------------------------ 地区视角 */
+
 .region-summary {
-  margin-top: var(--sp-md);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  padding: var(--sp-md);
   display: flex;
   flex-direction: column;
   gap: var(--sp-sm);
+  padding: var(--sp-md);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-soft);
   font-size: var(--fs-secondary);
   color: var(--text-2);
 }
@@ -254,25 +292,24 @@
 }
 
 .region-summary-attention {
-  color: var(--warning);
+  color: var(--warning-ink);
 }
 
 .region-summary-note {
-  color: var(--text-3);
+  color: var(--text-2);
   font-size: var(--fs-meta);
 }
 
-/* 地区视角条：这是「视角」，不是新的事实来源。 */
 .region-banner {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--sp-md);
-  border: 1px solid var(--line-strong);
+  padding: var(--sp-md) var(--sp-lg);
+  border: 1px solid var(--accent-line);
   border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  padding: var(--sp-md);
+  background: var(--mist);
 }
 
 .region-banner-text {
@@ -284,22 +321,23 @@
 
 .region-banner-kicker {
   margin: 0;
-  font-size: var(--fs-meta);
+  font-size: var(--fs-micro);
   letter-spacing: 0.04em;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 .region-banner-title {
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--sp-sm);
   font-size: var(--fs-section);
+  color: var(--text);
 }
 
 .region-banner-code {
-  font-size: var(--fs-meta);
-  color: var(--text-3);
+  font-size: var(--fs-micro);
+  color: var(--text-2);
 }
 
 .region-banner-detail {
@@ -325,8 +363,8 @@
 .region-group h3 {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin: 0 0 4px;
+  gap: var(--sp-sm);
+  margin: 0 0 var(--sp-xs);
   font-size: var(--fs-label);
   color: var(--text-2);
 }
@@ -337,9 +375,6 @@
 }
 
 .region-group ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -349,22 +384,25 @@
   width: 100%;
   min-height: 40px;
   display: flex;
-  justify-content: space-between;
   align-items: baseline;
+  justify-content: space-between;
   gap: var(--sp-sm);
   padding: 6px 10px;
-  background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--text);
   text-align: left;
   cursor: pointer;
+  transition:
+    background var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
 }
 
 .region-object:hover,
 .region-object:focus-visible {
-  background: var(--surface-soft);
   border-color: var(--line);
+  background: var(--surface);
   outline: none;
 }
 
@@ -372,14 +410,4 @@
   font-size: var(--fs-meta);
   color: var(--text-3);
   white-space: nowrap;
-}
-
-/* 浮动控件永远在锚点之上：锚点可以被拖到画布边缘，但不能挡住控制按钮。 */
-.earth-anchors {
-  z-index: 1;
-}
-
-.earth-status,
-.earth-controls {
-  z-index: 2;
 }

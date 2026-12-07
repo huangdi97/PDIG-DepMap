@@ -3,13 +3,13 @@ import { PASSWORD, addNode, createVault, openNav, openNode, unlock } from './hel
 import type { Page } from '@playwright/test'
 
 /**
- * E2E-32..34 —— 维护编辑器 / occurrence 投影 / 展示偏好持久化。
+ * E2E-32..34 —— 维护编辑器 / occurrence 投影 / vault 持久化边界。
  *
  * 纪律：
  * - 编辑器只走既有 command 通道（fencing/epoch 与其它写命令一致）。
  * - 到期日只来自 Core 记录的 `next_due_at`；没有记录时必须显示「到期日未记录（不推算）」，
  *   绝不根据 cadence + 上次完成时间编造日期。
- * - 展示偏好写在 vault 内文档（meta.presentation_profile_v1），不写 localStorage 明文。
+ * - 偏好类状态只写在 vault 内文档，不得写进 localStorage 明文（GPU 地球的自转偏好已随渲染器一起移除）。
  */
 async function reloadAndUnlock(page: Page): Promise<void> {
   await page.reload()
@@ -63,7 +63,7 @@ test('E2E-32 维护资料：受控字段写入 + 完成记录（demo）', async 
   await expect(keepAlive).toContainText('到期日未记录（不推算）')
 })
 
-test('E2E-33 维护资料与展示偏好在真实 vault 中持久化（reload 后仍在）', async ({ page }) => {
+test('E2E-33 维护资料在真实 vault 中持久化（reload 后仍在）', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await createVault(page)
   await openNav(page, '基础设施')
@@ -88,19 +88,18 @@ test('E2E-33 维护资料与展示偏好在真实 vault 中持久化（reload �
   await page.getByRole('button', { name: '保存事实' }).click()
   await expect(page.getByTestId('maintenance-facts')).toContainText('15')
 
-  // 展示偏好：暂停自转 → 写入 vault 内文档
+  // 世界英雄区现在是静态贴图，没有「自转 / 暂停」这类展示偏好；
+  // 但边界不变：偏好类状态不得写进 localStorage 明文，页面也不得回到 GPU 路径。
   await openNav(page, '现在')
   await expect(page.getByTestId('now-view')).toBeVisible()
-  await page.getByRole('button', { name: '暂停自转' }).click()
-  await expect(page.getByRole('button', { name: '继续自转' })).toBeVisible()
-  // 不写 localStorage 明文
+  await expect(page.locator('canvas')).toHaveCount(0)
   const keys = await page.evaluate(() => Object.keys(window.localStorage))
   expect(keys.filter((key) => key.toLowerCase().includes('presentation'))).toEqual([])
 
   await reloadAndUnlock(page)
   await openNav(page, '现在')
-  // 解锁后偏好从 vault 文档恢复：地球保持暂停
-  await expect(page.getByRole('button', { name: '继续自转' })).toBeVisible({ timeout: 30_000 })
+  // reload 后英雄区仍是同一张静态贴图，维护资料也必须还在。
+  await expect(page.getByTestId('earth-map')).toBeVisible({ timeout: 30_000 })
 
   await openNav(page, '基础设施')
   await openNode(page, '维护测试卡')

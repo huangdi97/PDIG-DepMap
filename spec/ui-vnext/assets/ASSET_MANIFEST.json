@@ -40,6 +40,19 @@
       "retrievedAt": "2026-10-01",
       "usage": "TextureEarthRenderer cloud layer (real cloud field, subtle blend)",
       "fallback": "VectorEarthFallbackRenderer (bundled coastlines procedural)"
+    },
+    {
+      "id": "globe-sphere-1024",
+      "file": "spec/ui-vnext/assets/globe-sphere-1024.png",
+      "type": "texture-globe-baked",
+      "source": "Baked offline by web/scripts/render-globe.py, a line-by-line port of the Android R15GpuEarth fragment shader (sky gradient, layered atmosphere aura, fixed sun, ocean mask + specular, clouds, night lights, Fresnel limb, gamma, silhouette rimBlend), camera focusCamera(16deg,107deg). Derived from the three NASA equirectangular textures above.",
+      "license": "NASA imagery (Public Domain - NASA image use policy; no copyright, no redistribution restriction)",
+      "sourceUrl": "derived offline from earth_albedo_2048.png + cloud_2048.png + earth_night_lights_2048.png",
+      "sha256": "47a303df43b41ad8356fd9c6e19472baa6eac089f4ca515fb11bdb98bb6409e1",
+      "resolution": "1024x1024",
+      "retrievedAt": "2026-12-07",
+      "usage": "Web reference client hero: static globe artwork (no GPU/WebGL at runtime); region capsules are projected orthographically over it",
+      "fallback": "none - the hero shows the baked image only"
     }
   ]
 }

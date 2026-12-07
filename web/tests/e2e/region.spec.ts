@@ -23,19 +23,6 @@ async function regionLabel(page: Page, code: string): Promise<string> {
   return (await row.locator('span').first().innerText()).trim()
 }
 
-async function earthStatusText(page: Page): Promise<string> {
-  const status = page.locator('.earth-status')
-  await expect
-    .poll(
-      async () => ((await status.count()) > 0 ? (await status.first().innerText()).trim() : ''),
-      {
-        timeout: 20_000,
-      },
-    )
-    .not.toContain('加载中')
-  return (await status.count()) > 0 ? (await status.first().innerText()).trim() : ''
-}
-
 test('E2E-25a ?region= 深链：只过滤已确认对象，选中态与地区列表一致', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?demo=1&region=HK')
@@ -72,7 +59,6 @@ test('E2E-25b 地区列表项打开抽屉：对象数等于列表数，按 kind 
   await page.goto('/?demo=1')
   await expect(page.getByTestId('now-view')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByTestId('earth')).toBeVisible()
-  await earthStatusText(page)
 
   const hkLabel = await regionLabel(page, 'HK')
   await regionRow(page, 'HK').click()
@@ -95,21 +81,14 @@ test('E2E-25b 地区列表项打开抽屉：对象数等于列表数，按 kind 
   await expect(page.getByTestId('region-drawer')).toHaveCount(0)
 })
 
-test('E2E-25c 地球锚点同样打开抽屉（无 WebGL2 时锚点不存在，如实跳过）', async ({ page }) => {
+test('E2E-25c 地球胶囊同样打开抽屉（与列表项等价）', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await page.goto('/?demo=1')
   await expect(page.getByTestId('now-view')).toBeVisible({ timeout: 60_000 })
-  const statusText = await earthStatusText(page)
-  test.skip(
-    statusText.includes('不支持'),
-    'This runner has no WebGL2: anchors are honestly absent (region list stays the accessible path)',
-  )
+  await expect(page.getByTestId('earth')).toBeVisible()
 
-  // 先飞到香港，让锚点真正面向相机（背面的锚点按设计隐藏）。
-  await regionRow(page, 'HK').click()
-  await page.keyboard.press('Escape')
-  await expect(page.getByTestId('earth-anchor-HK')).toBeVisible({ timeout: 15_000 })
-
+  // 静态英雄区没有自转/暂停：胶囊是静止元素，直接可点。
+  await expect(page.getByTestId('earth-anchor-HK')).toBeVisible()
   await page.getByTestId('earth-anchor-HK').click()
   await expect(page.getByTestId('region-drawer')).toBeVisible()
   await expect(page.getByTestId('region-drawer-count')).toHaveText('2')
