@@ -390,6 +390,13 @@ export const DEMO_REALITY = {
     // 不是界面里的假数字。没有这一步，计划页只会显示"未分析"。
     await runner({ type: 'analyze_plan', planId: plan })
 
+    // 让「done ≠ verified」在 demo 里看得见：
+    // - 第 1 步是纯准备动作（模板里 verification: null），完成也不需要验证；
+    // - 第 2 步「添加新手机号并迁移关键账户」完成后必须独立验证 —— 只标完成、不做验证，
+    //   于是"待验证变更"从 0 变 1，计划 readiness 变 blocked。
+    await runner({ type: 'complete_action', planId: plan, actionId: 'rpn-prepare-1' })
+    await runner({ type: 'complete_action', planId: plan, actionId: 'rpn-change-1' })
+
     // 第二个计划：银行卡即将到期（带 effectiveDate）。它让「即将到来 / 时间线」也有真实内容，
     // 而不是只有一条空着的模板。effectiveDate 是已确认的到期日，不是机器猜的。
     const expiryPlan = await run(runner, {
