@@ -137,7 +137,7 @@ test('E2E-25e Infrastructure 深链过滤 + 回到全球解除视角', async ({ 
   await expect(page.getByTestId('region-banner')).toHaveCount(0)
   await expect(page).not.toHaveURL(/region=/)
   // 回到全球 = 解除地区过滤：全部已确认对象都回来（数量跟随 src/demo/demo-reality.ts 的规模）。
-  await expect(rows).toHaveCount(13)
+  await expect(rows).toHaveCount(14)
 
   // 同一空态语义也适用于基础设施集合。
   await page.goto('/?demo=1&region=ZZ#/infrastructure')
