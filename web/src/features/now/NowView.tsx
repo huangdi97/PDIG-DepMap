@@ -153,7 +153,7 @@ export function NowView(): ReactNode {
         />
         {data.regionLens.unassignedCount > 0 ? (
           <p className="region-summary-note">
-            另有 {data.regionLens.unassignedCount} 个对象未记录地区事实（未记录不代表不存在）。
+            另有 {data.regionLens.unassignedCount} 个对象未记录地区。
           </p>
         ) : null}
       </section>
@@ -190,7 +190,7 @@ export function NowView(): ReactNode {
               ? region === null
                 ? '还没有任何已记录对象。'
                 : '该地区以外的对象不会在这里出现。'
-              : '按依赖数量排序，仅代表记录强度，不代表安全程度。'
+              : '按依赖数量排序，不代表安全程度。'
           }
           action={<Button onClick={() => navigate('/infrastructure')}>查看全部</Button>}
         />
@@ -244,7 +244,7 @@ export function NowView(): ReactNode {
       <section className="panel" data-testid="now-attention" aria-label="需要处理">
         <SectionHeader
           title={`需要处理${scopedFindings.length > 0 ? `（${scopedFindings.length}）` : ''}`}
-          detail="来自已确认关系的派生发现；absence ≠ non-existence。"
+          detail="来自已确认关系"
           action={<Button onClick={() => navigate('/findings')}>查看全部 →</Button>}
         />
         {scopedFindings.length === 0 ? (
@@ -324,7 +324,7 @@ export function NowView(): ReactNode {
       </section>
 
       <section className="panel panel-next">
-        <SectionHeader title="下一步" detail="只列出当前最重要的 1–3 件事。" />
+        <SectionHeader title="下一步" />
         {data.nextSteps.length === 0 ? (
           <EmptyState
             title="暂时没有必须处理的下一步"

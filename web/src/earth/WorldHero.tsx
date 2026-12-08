@@ -322,9 +322,7 @@ export function WorldHero({
       <div className="world-region-list" data-testid="region-list">
         <h3>地区</h3>
         {regions.length === 0 ? (
-          <p className="world-empty">
-            还没有确认的地区事实。地区只会来自已确认的 RegionFact —— 未记录不代表现实中不存在。
-          </p>
+          <p className="world-empty">还没有确认的地区事实。</p>
         ) : (
           <ul>
             {regions.map((region) => (
@@ -347,9 +345,7 @@ export function WorldHero({
             ))}
           </ul>
         )}
-        <p className="world-legend">
-          胶囊数量等于该地区已确认对象的数量；没有地区事实的对象不会出现在地球上。
-        </p>
+        <p className="world-legend">胶囊数 = 该地区已确认对象数</p>
       </div>
     </div>
   )
