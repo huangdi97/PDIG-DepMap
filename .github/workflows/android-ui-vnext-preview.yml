@@ -3,7 +3,7 @@ name: Android UI vNext Preview APK
 on:
   push:
     branches:
-      - feat/android-ui-vnext-translation
+      - main
     paths:
       - "android/**"
       - ".github/workflows/android-ui-vnext-preview.yml"
