@@ -389,6 +389,15 @@ export const DEMO_REALITY = {
     // 示例现实开箱就带一份**真的算过**的影响分析：走的是 Core 的 analyze_plan，
     // 不是界面里的假数字。没有这一步，计划页只会显示"未分析"。
     await runner({ type: 'analyze_plan', planId: plan })
+
+    // 第二个计划：银行卡即将到期（带 effectiveDate）。它让「即将到来 / 时间线」也有真实内容，
+    // 而不是只有一条空着的模板。effectiveDate 是已确认的到期日，不是机器猜的。
+    const expiryPlan = await run(runner, {
+      type: 'create_plan',
+      templateId: 'expiring_payment_card',
+      inputs: { targetPaymentInstrumentId: card, effectiveDate: '2026-12-20' },
+    })
+    await runner({ type: 'analyze_plan', planId: expiryPlan })
     void backline
   },
 }
