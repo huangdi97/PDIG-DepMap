@@ -405,6 +405,42 @@ export const DEMO_REALITY = {
       inputs: { targetPaymentInstrumentId: card, effectiveDate: '2026-12-20' },
     })
     await runner({ type: 'analyze_plan', planId: expiryPlan })
+
+    // 第三个计划：一张**没有任何已确认依赖**的卡 —— 影响为空，所以可以真的走完并结束。
+    // 「已结束的变更」不是硬塞一个 completed 状态，而是把动作做完、验证通过、再 transition。
+    const idleCard = await run(runner, {
+      type: 'create_node',
+      payload: {
+        kind: 'payment_instrument',
+        name: '示例闲置卡（无绑定）',
+        issuer: '示例银行',
+        last4: '0000',
+        fields: {
+          sample: true,
+          region_facts: regionFacts([
+            { id: 'rf-idle-card-issuance', facet: 'issuance_jurisdiction', territory: 'MO' },
+          ]),
+        },
+      },
+    })
+    const closePlan = await run(runner, {
+      type: 'create_plan',
+      templateId: 'close_payment_instrument',
+      inputs: { targetPaymentInstrumentId: idleCard },
+    })
+    await runner({ type: 'analyze_plan', planId: closePlan })
+    // 合法迁移链：draft → in_progress → verifying → completed（终态不可迁出）。
+    await runner({ type: 'transition_plan', planId: closePlan, state: 'in_progress' })
+    for (const step of ['prepare-1', 'change-1', 'verify-1']) {
+      const actionId = `close_payment_instrument-${step}`
+      await runner({ type: 'complete_action', planId: closePlan, actionId })
+      // 第 1 步在模板里 verification: null（纯准备动作），不需要验证。
+      if (step !== 'prepare-1') {
+        await runner({ type: 'verify_action', planId: closePlan, actionId })
+      }
+    }
+    await runner({ type: 'transition_plan', planId: closePlan, state: 'verifying' })
+    await runner({ type: 'transition_plan', planId: closePlan, state: 'completed' })
     void backline
   },
 }
