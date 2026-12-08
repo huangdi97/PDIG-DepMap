@@ -57,9 +57,7 @@ export function ChangeView(): ReactNode {
         <div>
           <p className="page-kicker">变更</p>
           <h1>变更中心</h1>
-          <p className="page-lede">
-            变更计划基于已确认现实分析影响。After 只是计划投影，不是已经发生的事实。
-          </p>
+          <p className="page-lede">变更计划基于已确认现实分析影响。</p>
         </div>
       </header>
 
