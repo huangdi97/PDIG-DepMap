@@ -381,11 +381,14 @@ export const DEMO_REALITY = {
     })
     void sgService
 
-    await runner({
+    const plan = await run(runner, {
       type: 'create_plan',
       templateId: 'replace_phone_number',
       inputs: { targetPhoneAnchorId: phone },
     })
+    // 示例现实开箱就带一份**真的算过**的影响分析：走的是 Core 的 analyze_plan，
+    // 不是界面里的假数字。没有这一步，计划页只会显示"未分析"。
+    await runner({ type: 'analyze_plan', planId: plan })
     void backline
   },
 }
