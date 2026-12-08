@@ -196,3 +196,17 @@ test('E2E-31 Me：身份锚点 / 地区事实 / 维护资料入口 + 空态', as
   await expect(page.getByTestId('me-materials')).toBeVisible()
   await expect(page.getByTestId('me-materials-empty')).toContainText('没有记录不代表')
 })
+
+test('E2E-32 Demo 导入：会话摘要与待处理提案可见，原始交易行不进 DOM', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/?demo=1#import')
+  await expect(page.getByTestId('import-view')).toBeVisible({ timeout: 60_000 })
+  // 摘要全部来自 Core 的 lastSession，不是界面编的数字。
+  await expect(
+    page.getByText(/最近一次导入会话：generic_csv · 原始 7 条 · 新增 7 · 重复 0 · 提案 2 · 错误 0/),
+  ).toBeVisible()
+  // 提案在这里等待接受/拒绝：Proposal ≠ Reality。
+  await expect(page.getByRole('button', { name: '接受' }).first()).toBeVisible()
+  // 原始交易行（金额、摘要）绝不出现在 DOM。
+  await expect(page.getByText('订阅扣款')).toHaveCount(0)
+})
