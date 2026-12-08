@@ -78,13 +78,20 @@ test('visual matrix: onboarding / locked / demo screens / responsive', async ({ 
   await shot(page, 'change-plan')
 
   // pending verification 状态（demo 预置的是 replace_phone_number 计划）
+  // demo 现在自带「第 1、2 步已完成」的预置状态：已完成的动作按钮是 disabled，
+  // 所以只在按钮存在且仍可点时点击，保证截图在任何种子下都落在同一个 pending-verification 画面。
+  const clickIfEnabled = async (row: import('@playwright/test').Locator): Promise<void> => {
+    const button = row.getByRole('button', { name: '记录完成' })
+    if ((await button.count()) > 0 && (await button.first().isEnabled())) {
+      await button.first().click()
+    }
+  }
   const prepareAction = page.locator('.action-row', { hasText: '检查旧手机号承担的恢复与认证能力' })
-  await prepareAction.getByRole('button', { name: '记录完成' }).click()
+  await clickIfEnabled(prepareAction)
   const changeAction = page.locator('.action-row', { hasText: '添加新手机号并迁移关键账户' })
-  await changeAction.getByRole('button', { name: '记录完成' }).click()
+  await clickIfEnabled(changeAction)
   await expect(changeAction.getByText('已记录完成')).toBeVisible()
   await shot(page, 'change-pending-verification')
-
   // stale 状态：Reality 变化
   await openNav(page, '基础设施')
   await addNode(page, { kind: 'service', name: '示例新增服务' })
