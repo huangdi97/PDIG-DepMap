@@ -82,7 +82,7 @@
   position: relative;
   width: 100%;
   /* 烘焙图自带天空渐变与光晕，这里不要再叠一层，否则会脏 */
-  max-width: 620px;
+  max-width: 420px;
   margin-inline: auto;
   aspect-ratio: 1 / 1;
   border-radius: 26px;
@@ -412,14 +412,13 @@
   white-space: nowrap;
 }
 
-/* R17 是「frameless」英雄区：手机上地球铺满整宽（约 0.96 屏宽），而不是被内容边距挤窄。
-   桌面保持 max-width: 620px 的卡片形态。 */
+/* 地球不占满整屏：手机上留出内容空间（约 72vw，最多 320px），桌面上限 420px。 */
 @media (max-width: 560px) {
   .world-stage {
-    max-width: none;
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
-    border-radius: 0;
+    max-width: min(72vw, 320px);
+    width: 100%;
+    margin-inline: auto;
+    border-radius: 22px;
   }
 }
 
