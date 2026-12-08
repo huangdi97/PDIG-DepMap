@@ -441,6 +441,51 @@ export const DEMO_REALITY = {
     }
     await runner({ type: 'transition_plan', planId: closePlan, state: 'verifying' })
     await runner({ type: 'transition_plan', planId: closePlan, state: 'completed' })
+
+    // 一次真实的示例导入：合成 CSV（synthetic，不是真实账单），走 Core 的 import_file。
+    // 商户必须由用户显式解析（Parser 不猜商户对应哪个节点），最后收口；
+    // 观测只在内存里，落盘的只有提案与指纹 —— Evidence ≠ Transaction History。
+    const csv = [
+      'date,amount,description,counterparty,method',
+      '2026-08-02,-42.00,订阅扣款,示例视频服务,示例银行卡',
+      '2026-09-02,-42.00,订阅扣款,示例视频服务,示例银行卡',
+      '2026-10-02,-42.00,订阅扣款,示例视频服务,示例银行卡',
+      '2026-11-02,-42.00,订阅扣款,示例视频服务,示例银行卡',
+      '2026-09-04,-18.50,自动续费,示例会员,示例银行卡',
+      '2026-10-04,-18.50,自动续费,示例会员,示例银行卡',
+      '2026-11-04,-18.50,自动续费,示例会员,示例银行卡',
+    ].join('\n')
+    const encoded = new TextEncoder().encode(csv)
+    let binary = ''
+    for (const byte of encoded) binary += String.fromCharCode(byte)
+    await runner({
+      type: 'import_file',
+      fileName: 'sample-statement-2026-11.csv',
+      dataBase64: btoa(binary),
+      adapterId: 'generic_csv',
+      accountNodeId: account,
+      mapping: {
+        columns: {
+          dateTime: 'date',
+          amount: 'amount',
+          description: 'description',
+          counterparty: 'counterparty',
+          paymentMethod: 'method',
+        },
+        options: {
+          delimiter: ',',
+          encoding: 'utf-8',
+          dateFormats: ['YYYY-MM-DD'],
+          decimalSeparator: '.',
+          amountSignMode: 'signed',
+          hasHeaderRow: true,
+          positiveDirection: 'in',
+        },
+      },
+    })
+    await runner({ type: 'resolve_merchant', merchantRaw: '示例视频服务', nodeId: service })
+    await runner({ type: 'resolve_merchant', merchantRaw: '示例会员', nodeId: membership })
+    await runner({ type: 'finalize_import' })
     void backline
   },
 }
