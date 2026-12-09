@@ -16,7 +16,16 @@ on:
       - '.github/workflows/web-vnext.yml'
   push:
     branches:
-      - 'feat/web-vnext'
+      - main
+    paths:
+      - 'web/**'
+      - 'website/**'
+      - 'core/**'
+      - 'spec/**'
+      - 'fixtures/**'
+      - 'conformance/**'
+      - 'tools/**'
+      - '.github/workflows/web-vnext.yml'
   workflow_dispatch:
 
 concurrency:

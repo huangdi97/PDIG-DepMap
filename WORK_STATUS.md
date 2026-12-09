@@ -1,3 +1,15 @@
+> **（最新）README 重写 + 最后一个沉睡工作流（2026-12-09 · PR #46）**
+> —— README 从"目录说明"改成"读完就知道这是什么、怎么装、能干什么、现在到什么程度"：一句话定位 + 两条边界、
+> 五步真实链路（导入 → 提案 → 确认 → 变更计划 → 验证）、四条不变量、可执行命令（web / android / conformance）、
+> **照 CI 写的平台状态矩阵**、仓库结构表、强制变更顺序、隐私条款、文档地图。
+> —— 状态矩阵口径按实际证据写：Android / iOS 有 CI 构建与测试（含模拟器像素与 XCUITest）但**无真机验收**；
+> HarmonyOS 的 CI 只做静态校验（无 SDK），**未构建、未运行**；Web 有 vitest + Playwright（chromium）；
+> `core/` 是 LEGACY oracle。没有任何一端 `STORE_RELEASE`。
+> —— 同批修掉最后一处"沉睡工作流"：`web-vnext.yml` 的 push 触发写着 `feat/web-vnext`（该分支不存在），
+> 意味着 **main 上 web 门禁从未因 push 运行过** → 改为 `main` + 与 PR 相同的 paths。
+> —— 验证：README 内相对链接逐个核过都存在；`prettier --check` 全绿；workflow YAML 解析通过，
+> diff 只动 `on.push`（原 `pull_request` 分支未变）。
+
 > **（最新）文档准入第二批：根目录再删 5 份（2026-12-09 · PR #45）**
 > —— 上一轮标为"未决"的四份 + `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`，按同一判据全部删除：
 > Conformance 矩阵 → `conformance/reports/`（CI 生成）+ `NATIVE_PARITY_MATRIX.md`；Android 视觉契约 →
