@@ -39,7 +39,7 @@
 
 - typed error + 稳定 code（`DepmapError`，code ∈ invalid_json/invalid_structure/bounds/kdf/auth_failed）。
 - 禁止大范围字符串匹配判错；错误 message 不含敏感载荷（LOGGING_POLICY §硬规则 2）。
-- fail-closed 矩阵：`docs/FAIL_CLOSED_MATRIX.md`（新失败路径先补证据测试）。
+- fail-closed 矩阵：矩阵文档已移除（见 `docs/HISTORY.md`）；新失败路径先补证据测试。
 
 ## 6. 测试（详见 docs/TEST_STRATEGY.md）
 
@@ -48,7 +48,7 @@
 - 契约注册表强制挂接（新 Adapter / 持久实现 / crypto 实现）。
 - 稳定性：`npm run test:stability`（×3）零失败。
 
-## 7. 安全 / 隐私（详见 docs/SECURITY_PRIVACY_REGRESSION_MATRIX.md）
+## 7. 安全 / 隐私（详见 `spec/security/` 与 `docs/LOGGING_POLICY.md`）
 
 - 业务网络 = 0（`check:network`）；src 零 console；secrets/真实数据永不入库。
 - Observation/raw bill 只活会话内存（`docs/MEMORY_DATA_LIFETIME.md`）。
@@ -63,7 +63,7 @@
 
 ## 10. 性能 / 覆盖率
 
-`docs/PERFORMANCE_BASELINE.md`（回归判定流程）、`docs/COVERAGE_POLICY.md`（双层 Gate）。
+`core/tests/perf/performance-smoke.test.ts`（回归判定流程）、`docs/COVERAGE_POLICY.md`（双层 Gate）。
 
 ## 11. 统一命令（唯一入口）
 

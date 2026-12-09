@@ -78,6 +78,6 @@
   而误判截图保护未生效）
 
 参考：`docs/SECURITY_MODEL.md` · `spec/security/security-policy.md` ·
-`docs/CRYPTO_PROTOCOL.md` · `docs/FAIL_CLOSED_MATRIX.md` ·
-`docs/PRIVACY_DATAFLOW_AUDIT.md` · `docs/NETWORK_AUDIT.md` · `docs/LOGGING_AUDIT.md` ·
+`docs/CRYPTO_PROTOCOL.md` · `docs/LOGGING_AUDIT.md` ·
+（失败封闭 / 隐私数据流 / 网络三次审计已移除，需要时查 `docs/HISTORY.md`）·
 `ANDROID_RUNTIME_SECURITY_EVIDENCE.md`。

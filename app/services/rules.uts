@@ -9,7 +9,7 @@
  *   这些规则是 `core/src/services/{plan-readiness,timeline,plan-analysis}.ts` 的**语义镜像**。
  *   真正的真相源仍是 Core（有 453 个测试与 property/mutation 冻结）。
  *   本文件属于 App 侧运行时镜像，**必须与 Core 保持同步**；
- *   长期方案是代码生成（core → UTS），见 docs/FRONTEND_ARCHITECTURE_AUDIT.md §已知限制。
+ *   长期方案是代码生成，见 docs/HISTORY.md §已知限制（原审计已移除）。
  */
 
 /** 计划可执行性状态（与 Core PlanReadiness 同口径；禁止 safe / 100%） */

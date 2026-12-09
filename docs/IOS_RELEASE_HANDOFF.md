@@ -51,7 +51,7 @@ cd core && npm run check:uts      # 15/15 compiled, PASS（含 app-ios 5/5 → S
 
 这**只**证明 UTS 侧的语法与降级正确（`removeImports: true`），**不**证明
 `KeychainSecureKeyAdapter` / `SQLCipherSecureDatabaseAdapter` 的 Swift 签名与 UTS 调用点匹配 ——
-后者仍需在 Mac 上 `swift test` 才能确认。详见 `docs/UTS_COMPILE_VERIFICATION.md`。
+后者仍需在 Mac 上 `swift test` 才能确认。原 UTS 编译验证已随 `AGENTS.md` §24.5 废弃（见 `docs/HISTORY.md`）。
 
 ---
 
@@ -107,7 +107,7 @@ swift build
 
 **可直接对照的已通过验证的参考实现**：
 `platforms/android/kotlin/com/depmap/core/crypto/DepmapContainerV1.kt`
-（其黄金向量测试在 Android 侧真实执行并通过，见 `docs/ANDROID_BUILD_REPORT.md` §6.3）。
+（其黄金向量测试在 Android 侧真实执行并通过；原报告已移除，见 `docs/HISTORY.md`。）
 
 ### 3.1 算法契约
 
@@ -248,7 +248,7 @@ xcodebuild -exportArchive \
 - [ ] `Info.plist` 隐私用途说明与实现一致（§6.1）
 - [ ] Entitlements 最小化
 - [ ] Bundle ID 为最终值（B11）
-- [ ] 版本号与 Build number 与 `docs/RELEASE_VERSION_MATRIX.md` 一致
+- [ ] 版本号与 Build number 与 `docs/ANDROID_VERSIONING_POLICY.md` 一致
 - [ ] 无 `print` / debug 菜单 / 测试数据
 - [ ] 隐私政策 URL 与支持 URL 可访问（B12）
 

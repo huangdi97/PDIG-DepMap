@@ -50,4 +50,4 @@
 - **手动声明 access / recovery / identity capability 的关系**：
   现状：MVP 影响分析只支持 `payment`（AGENTS §13），手动声明固定 capability = payment。
 
-- **Core → UTS 代码生成**：见 `docs/FRONTEND_ARCHITECTURE_AUDIT.md` 与 BLOCKERS B22。
+- **Core → 平台代码生成**：未评估；原 UTS 方案已随 `AGENTS.md` §24.5 废弃。

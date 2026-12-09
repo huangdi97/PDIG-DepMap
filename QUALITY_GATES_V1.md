@@ -19,7 +19,7 @@
 
 ## Q3 Type Safety
 
-- [x] PASS — tsc strict 全开 + noUncheckedIndexedAccess；src 零 any/ts-ignore/非空断言（docs/TYPE_SAFETY_BASELINE.md）
+- [x] PASS — tsc strict 全开 + noUncheckedIndexedAccess；src 零 any/ts-ignore/非空断言（由 `tsc --strict` 与 eslint 规则强制）
 
 ## Q4 Architecture
 
@@ -68,7 +68,7 @@
 
 ## Q14 Performance
 
-- [x] PASS — test:perf 11 用例在预算内；基线固化于 docs/PERFORMANCE_BASELINE.md
+- [x] PASS — test:perf 11 用例在预算内；基线固化于 `core/tests/perf/performance-smoke.test.ts`
 
 ## Q15 Clean Install
 

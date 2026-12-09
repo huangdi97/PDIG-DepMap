@@ -467,3 +467,21 @@ MVP 默认：
 `npm run check` / `check:full` / `check:invariants` / `check:contract` /
 `check:property` / `check:db-integrity` / `check:architecture` / `check:network` /
 `check:secrets` / `check:deps` / `test:perf` / `test:stability`。
+
+---
+
+## 26. 文档准入（2026-12-09 起长期生效）
+
+仓库只放**长期有效**的东西：治理规则、产品语义（`CANONICAL_DESIGN.md` / `spec/`）、当前目标
+（`GOAL_*`）、当前状态与阻塞（`WORK_STATUS.md` / `BLOCKERS.md`）、仍然生效的契约 / 策略 / 运行手册。
+
+**不得入库**（写完就地汇报，不提交）：
+
+- 轮次报告、收口报告、取证截图清单、临时审计、分支合并记录、会话交接文档
+- 任何"某个时间点看到过什么"的产物 —— 它们的价值随时间归零，留在工作树里会被误读成现状
+- 已被 `spec/`、代码或测试覆盖的旧描述
+
+判断标准：**如果这份文件在三个月后仍然是行动依据，才留下；否则不进仓库。**
+
+需要追溯时用 git 历史（`git log --diff-filter=D`、`git show <commit>:<path>`），而不是把历史堆在工作树里。
+已移除文档的统一索引在 `docs/HISTORY.md`。

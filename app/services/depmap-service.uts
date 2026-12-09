@@ -8,7 +8,7 @@
  * 本文件是 App 侧运行时实现。凡涉及 Reality mutation 的写入，
  * **必须**与 graphRevision 提升处于同一次 `transaction()`（Core GR-001..012 口径）。
  *
- * 已知限制（见 docs/FRONTEND_ARCHITECTURE_AUDIT.md）：
+ * 已知限制（原审计见 docs/HISTORY.md，已移除）：
  *   本文件仍以 SQL 直接实现部分 Core 语义（drift 解决、timeline 投影）。
  *   正确终局是 Core→UTS 代码生成；当前以"单一边界 + 语义镜像"降低风险，
  *   并在审计文档中登记为高优先级技术债，不声称已消除。

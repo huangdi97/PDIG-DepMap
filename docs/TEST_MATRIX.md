@@ -2,7 +2,7 @@
 
 > 运行：`cd core && npm test`（vitest）+ `npm run typecheck`
 > 当前：**273 tests / 273 PASS**，typecheck 0 error（2026-09-13 MVP02 收口轮更新；
-> 历史 RC 轮为 166，MVP02 增量见 `docs/TEST_MATRIX_MVP02.md`）
+> 历史 RC 轮为 166；MVP02 增量表已移除，见 `docs/HISTORY.md`）
 
 ## Core（全部 PASS）
 
