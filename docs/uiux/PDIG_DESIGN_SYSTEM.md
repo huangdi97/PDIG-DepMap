@@ -179,5 +179,5 @@ step1 ●──step2 ●──step3 ●── step4(verification) ◎── step
 
 ## 19. 硬编码禁令
 
-- UI 文案一律走 `spec/ui/copy-zh.json`（新增 key 需同步四端资源；本轮新增 key 记录于 UIUX_IMPLEMENTATION_REPORT.md）。
+- UI 文案一律走 `spec/ui/copy-zh.json`（新增 key 需同步四端资源；对应实现报告已移除，见 `docs/HISTORY.md`）。
 - 禁止 UI 泄露：graphRevision、FD-003、plan-…、RECOVERY_CYCLE、SHARED_FAILURE_DOMAIN、merchant_agreement、内部 id、debug 类名、源文件路径、depmap 文件名。

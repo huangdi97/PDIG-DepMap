@@ -47,7 +47,7 @@
 
 - 覆盖率 Gate：见 `docs/COVERAGE_POLICY.md`。
 - 稳定性（flaky）：`npm run test:stability`（全量 ×3）必须零失败零重试；报告 `docs/FLAKY_TEST_REPORT.md`。
-- 性能回归：`npm run test:perf` + `docs/PERFORMANCE_BASELINE.md`。
+- 性能回归：`npm run test:perf` + `core/tests/perf/performance-smoke.test.ts`。
 
 ## Migration Gate 长期规则
 

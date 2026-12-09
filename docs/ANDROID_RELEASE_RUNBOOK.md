@@ -55,7 +55,7 @@ sha256sum artifacts/*.aar
 
 > **非 ASCII 路径说明**：本工程位于 `<repo>\...`。`build.gradle.kts` 会自动把
 > `layout.buildDirectory` 重定向到 ASCII 路径（默认 `C:\Users\<user>\depmap-android-build`，
-> 可用 `DEPMAP_ANDROID_BUILD_ROOT` 覆盖），原因见 `docs/ANDROID_BUILD_REPORT.md` §5。
+> 可用 `DEPMAP_ANDROID_BUILD_ROOT` 覆盖），原因见 `docs/HISTORY.md`（原报告 §5）。
 > `collectArtifacts` 负责把 AAR 收回仓库内。
 
 ---
@@ -108,7 +108,7 @@ gradle --no-daemon testDebugUnitTest testReleaseUnitTest --rerun-tasks --no-buil
 - `app/manifest.json` 的 `appid` 当前为 `__UNI__DEPMAP01`（**占位值**），正式打包前须替换为 DCloud 平台申请的真实 appid；
 - `app/static/icons/*` 与 `app/static/splash/*` 已补齐（9 个 PNG，见 `app/static/`）；
 - `minSdkVersion=26` / `targetSdkVersion=34` / `abiFilters=["arm64-v8a"]` 与商店要求一致；
-- 权限声明为空（`permissions: []`），仅原生核心库声明 `USE_BIOMETRIC`，见 `docs/ANDROID_PERMISSION_AUDIT.md`。
+- 权限声明为空（`permissions: []`），仅原生核心库声明 `USE_BIOMETRIC`，见 `app/src/main/AndroidManifest.xml`。
 
 ---
 

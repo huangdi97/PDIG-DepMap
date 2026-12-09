@@ -1,3 +1,23 @@
+> **（最新）文档准入：清掉 56 份历史产物，并把它变成规则（2026-12-09 · PR #44）**
+> —— 触发：产品负责人指出"很多三个月前的文档根本不该在 GitHub 上"。复查成立 —— 160 份 md 里绝大多数是
+> 某一轮的报告 / 审计 / 交接 / 分支合并记录，内容随轮次过期，却被新读者当成现状。
+> —— 判据不再用"有没有人引用"，而是"三个月后还是行动依据吗"：轮次报告、审计快照、构建日志、交接文档、
+> 证据清单、验收矩阵、分支合并记录一律不入库；只留治理规则、产品语义、当前目标/状态/阻塞、仍在生效的契约与运行手册。
+> —— 删除 56 份（-4200 行左右）：`docs/` 下 53 份历史文档（RC 各 PHASE 审计、三端构建报告、版本/测试矩阵、
+> UIUX 轮次报告、`docs/user/*`、`docs/web-vnext/*` 全部），外加 `docs/uiux/gallery/index.html`
+> （引用早已删除的 `artifacts/runtime-evidence/…`，整页断图）与两份 web-vnext JSON 清单。
+> —— **不机械替换**：27 处"保留文档 → 已删文档"的引用逐处改写成语义正确的指向（例如性能基线 →
+> `core/tests/perf/performance-smoke.test.ts`、权限 → `AndroidManifest.xml`、fail-closed → `docs/HISTORY.md`），
+> 不写"基线固化于 HISTORY.md"这种假指针。
+> —— 保留 7 份被代码/CI/spec 直接引用的"旧"文档（`PERMISSION_AUDIT`、`FAIL_CLOSED_AUDIT`、`LOGGING_AUDIT`、
+> `FLAKY_TEST_REPORT`、`MUTATION_TEST_REPORT`、`PERFORMANCE_SMOKE`、`EVIDENCE_CAPABILITY_MATRIX`、
+> `IOS_RELEASE_HANDOFF`），删除会把 `core/` 注释与 `ci.yml` 变成死链。
+> —— 新增治理规则 `AGENTS.md` §26「文档准入」；新增 `docs/HISTORY.md` 作为已移除文档的索引 + 取回命令
+> （`git log --diff-filter=D` / `git show <commit>:<path>`）；README 文档段落同步。
+> —— 验证：`prettier --check "../*.md" "../docs/**/*.md" "../store/**/*.md"` 全绿；`git grep` 复查无残留
+> 死引用（仅 WORK_STATUS 历史条目保留"（已移除，见 docs/HISTORY.md）"标注）；目录 `docs/web-vnext`、
+> `docs/uiux/gallery`、`docs/user`、`docs/runtime` 已空。
+
 > **（最新）根文档审计：删 8 份已失效文档 + 修复 README 安装指引（2026-12-09 · PR #43）**
 > —— 方法：根目录 45 个 `.md` 逐个统计"被多少其它文件引用"（`git grep`）并读内容。**引用数不是唯一依据**，
 > `CONTRIBUTING.md` 零引用仍保留（GitHub 惯例），`LEGACY_REFERENCE_MANIFEST.md` 138 处引用当然保留。
@@ -73,12 +93,12 @@
 > `publish-web` 在同一 SHA 重新发布 gh-pages。
 > —— PR #11 已合并进 `main`（merge commit **`96b8152b`**，tree 与已验证 head `fe343b30` **完全一致**）；
 > `publish-web` run `47595052533` 在 `96b8152b` **success**，main 上的 `CI` run 亦 success。
-> —— 合并前修掉两个真实阻塞：`docs/web-vnext/NEXT_SESSION_PROMPT.md` 让 core docs prettier gate 变红；
+> —— 合并前修掉两个真实阻塞：`docs/web-vnext/NEXT_SESSION_PROMPT.md`（已移除，见 `docs/HISTORY.md`）让 core docs prettier gate 变红；
 > `website/app/BUILD_SHA256SUMS.txt` + `sw-manifest.json` 在 `8c790269` 被删除（会让 publish 的
 > `sha256sum -c` 失败，且离线 SW 永不激活 —— 本地 chromium E2E-15 就是因此失败）。
 > —— 分支审计：29 个远端分支逐一 `rev-list --left-right --count` 实测，除本分支外全部为
 > 「已并入」或「已被后续取代」，无一需要合并；`gh-pages` 按约定永不合并。详见
-> `docs/web-vnext/BRANCH_MERGE_LOG.md`。
+> `docs/web-vnext/BRANCH_MERGE_LOG.md`（已移除，见 `docs/HISTORY.md`）。
 > —— PR #11（后续分支工作）逐项收口 web backlog ①–⑤：`?region=` 深链 + 地区抽屉 / privacy 收口 /
 > 四屏重构（Records·Import·Search·Me）/ 维护编辑器 + occurrence 投影 + PresentationProfile 持久化 /
 > 无障碍与逐状态视觉证据 + CI 矩阵。
@@ -1030,7 +1050,7 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
    `npm run check:uts`。
 5. **修掉上一轮登记的欠账 T-1**：不变量测试的临时目录泄漏（`rmSync`），实测 delta = 0。
 6. **修掉本轮开始时发现的真实回归**：7 份平台文档未过 `format:docs:check`（`npm run check` 原本失败）。
-7. **修正过期数据**：`docs/ANDROID_BUILD_REPORT.md` 的 AAR 字节数/class 数（44,147→72,376、23→37）。
+7. **修正过期数据**：`docs/ANDROID_BUILD_REPORT.md`（已移除）的 AAR 字节数/class 数（44,147→72,376、23→37）。
 
 ### 本轮 quality state（实跑）
 
@@ -1049,13 +1069,13 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
 
 ### 本轮 Platform 复现（实测口径）
 
-| 平台     | 命令（可直接复制）                                                                                                                                                                                                        | 结果                                             |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Core     | `cd core && npm run check`                                                                                                                                                                                                | EXIT=0（453/453）                                |
-| UTS 三端 | `cd core && npm run check:uts`                                                                                                                                                                                            | 15/15 PASS                                       |
-| Android  | `cd platforms/android && JAVA_HOME="<ANDROID_STUDIO_HOME>/jbr" ANDROID_HOME="<ANDROID_SDK_ROOT>" "<GRADLE_HOME>/bin/gradle.bat" --no-daemon assembleDebug assembleRelease collectArtifacts --rerun-tasks --console=plain` | BUILD SUCCESSFUL in 7m 50s；AAR 逐字节复现       |
-| Harmony  | 见 `docs/HARMONY_RELEASE_RUNBOOK.md`；本环境需用 Python 复刻 ASCII 镜像（`build.sh` 依赖 bash 工具）                                                                                                                      | 见 `docs/HARMONY_BUILD_REPORT.md` + 本轮复现记录 |
-| iOS      | 不可执行（非 macOS）                                                                                                                                                                                                      | `IOS_TOOLCHAIN_READY = BLOCKED (B3)`             |
+| 平台     | 命令（可直接复制）                                                                                                                                                                                                        | 结果                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Core     | `cd core && npm run check`                                                                                                                                                                                                | EXIT=0（453/453）                                         |
+| UTS 三端 | `cd core && npm run check:uts`                                                                                                                                                                                            | 15/15 PASS                                                |
+| Android  | `cd platforms/android && JAVA_HOME="<ANDROID_STUDIO_HOME>/jbr" ANDROID_HOME="<ANDROID_SDK_ROOT>" "<GRADLE_HOME>/bin/gradle.bat" --no-daemon assembleDebug assembleRelease collectArtifacts --rerun-tasks --console=plain` | BUILD SUCCESSFUL in 7m 50s；AAR 逐字节复现                |
+| Harmony  | 见 `docs/HARMONY_RELEASE_RUNBOOK.md`；本环境需用 Python 复刻 ASCII 镜像（`build.sh` 依赖 bash 工具）                                                                                                                      | 见 `docs/HISTORY.md`（原 Harmony 构建报告）+ 本轮复现记录 |
+| iOS      | 不可执行（非 macOS）                                                                                                                                                                                                      | `IOS_TOOLCHAIN_READY = BLOCKED (B3)`                      |
 
 ### Git 故障与规避（本工作区特有，务必先读）
 

@@ -1607,4 +1607,4 @@ README 维护解析器覆盖矩阵与已知限制，既展示能力，也作为�
 - **DEPMAP_CONTAINER_V1 不变**；应用 Schema v3（change_plans / reality_drifts /
   discovery_candidates 三张新表）；payload v3（graph_revision 随 meta 行，v1/v2 in-memory migrate 保留）。
 
-实现与证据：docs/LIVING_GRAPH.md、docs/MVP03_TEST_MATRIX.md、MVP03_FINAL_REPORT.md。
+实现与证据：`docs/LIVING_GRAPH.md` 与 `conformance/expected/`（原 MVP03 测试矩阵与轮次报告已移除，见 `docs/HISTORY.md`）。

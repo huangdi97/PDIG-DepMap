@@ -2,7 +2,7 @@
 
 > 适用版本：DevEco Studio **5.0.5.310** + HarmonyOS SDK **5.0.1.115（API 13）** + hvigor **5.13.2**
 > 工程：`platforms/harmonyos/`（DevEco Stage 模型）
-> 上一轮报告：`docs/HARMONY_BUILD_REPORT.md`（已真实产出 HAP）、`docs/HARMONY_TOOLCHAIN_AUDIT.md`
+> 上一轮产物报告已移除（见 `docs/HISTORY.md`）；当前构建结论以 CI 为准。
 
 ---
 

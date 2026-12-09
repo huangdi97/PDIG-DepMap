@@ -16,13 +16,13 @@
 3. **错误对象**：使用 typed error（`DepmapError` 带 `code`；错误 message 不含敏感载荷）。
    保留 `cause` 时必须确保不会把密钥/明文带进上层展示。
 4. **ImportSession / Evidence 持久化字段**只允许计数、时间边界、哈希指纹 ——
-   持久化审计由 `docs/SECURITY_PRIVACY_REGRESSION_MATRIX.md` 与 db-integrity 测试兜底。
+   持久化审计由 `core/tests/unit/db-integrity.test.ts` 兜底。
 
 ## release 行为
 
 - 业务核心为纯库：无 logger、无 debug 开关。release 构建天然无敏感 debug 输出面。
 - 平台壳（Android/iOS/HarmonyOS 安全插件）如需日志，仅允许「操作结果码」级别信息，
-  具体约束见 `docs/CROSS_PLATFORM_CONTRACT_AUDIT.md`。
+  具体约束见 `docs/ENGINEERING_STANDARDS.md` 与 `spec/`。
 
 ## 审计命令
 

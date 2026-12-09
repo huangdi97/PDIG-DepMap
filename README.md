@@ -101,7 +101,7 @@ cd core && npm run check             # 旧参照实现的完整门禁
 
 ## 文档
 
-仓库根目录只保留长期有效的治理 / 契约文档；更细的分主题材料在 `docs/`，历史轮次报告一律只存在于 git 历史里。
+仓库只保留长期有效的东西：治理规则、产品语义、当前目标与状态、仍然生效的契约与运行手册。轮次报告、审计快照、交接文档不进仓库（AGENTS §26）—— 想追溯用 git 历史，或看 [docs/HISTORY.md](docs/HISTORY.md) 里已移除文档的索引。
 
 - [AGENTS.md](AGENTS.md) — 给 AI/贡献者的长期工程约束（先读它）
 - [CANONICAL_DESIGN.md](CANONICAL_DESIGN.md) — 产品与语义的权威定义（技术栈部分已被 AGENTS §24.5 覆盖）
