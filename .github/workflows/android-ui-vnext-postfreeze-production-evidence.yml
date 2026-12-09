@@ -11,7 +11,7 @@ on:
       - main
   push:
     branches:
-      - feat/android-ui-vnext-translation
+      - main
     paths:
       - '.github/workflows/android-ui-vnext-postfreeze-production-evidence.yml'
       - 'android/scripts/postfreeze_closure_capture.py'

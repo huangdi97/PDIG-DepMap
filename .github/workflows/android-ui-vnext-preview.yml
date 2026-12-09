@@ -136,10 +136,12 @@ jobs:
           PREVIEW_FILENAME="PDIG-Android-vNext-Preview-${GITHUB_SHA:0:7}.apk"
           PREVIEW_BYTES="$(stat -c %s "dist/$PREVIEW_FILENAME")"
           PREVIEW_SHA256="$(sha256sum "dist/$PREVIEW_FILENAME" | cut -d ' ' -f 1)"
+          PRODUCTION_BYTES="$(stat -c %s "dist/$PRODUCTION_FILENAME")"
+          PRODUCTION_SHA256="$(sha256sum "dist/$PRODUCTION_FILENAME" | cut -d ' ' -f 1)"
           cat > dist/BUILD_PROVENANCE.json <<EOF
           {
             "repository": "$GITHUB_REPOSITORY",
-            "branch": "feat/android-ui-vnext-translation",
+            "branch": "$GITHUB_REF_NAME",
             "sourceHead": "$GITHUB_SHA",
             "sourceTree": "$SOURCE_TREE",
             "buildVariant": "previewDebug",
@@ -156,7 +158,15 @@ jobs:
             "sha256": "$PREVIEW_SHA256",
             "buildTimestampUtc": "$BUILD_TIMESTAMP",
             "signing": "debug",
-            "launchMode": "vnext-synthetic-reference"
+            "launchMode": "vnext-synthetic-reference",
+            "productionApk": {
+              "applicationId": "com.pdig.app",
+              "launcherActivity": "com.pdig.app.MainActivity",
+              "buildVariant": "productionDebug",
+              "apkFile": "$PRODUCTION_FILENAME",
+              "apkBytes": $PRODUCTION_BYTES,
+              "sha256": "$PRODUCTION_SHA256"
+            }
           }
           EOF
 

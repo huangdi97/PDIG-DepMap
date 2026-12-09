@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feat/android-ui-vnext-translation
+      - main
     paths:
       - 'android/scripts/ci_emulator_tablet_proof.sh'
       - '.github/workflows/android-ui-vnext-tablet-pixels.yml'
