@@ -1,7 +1,7 @@
 # QUALITY_GATES_V1.md — 工程 Gate 清单（Engineering Baseline V1，2026-09-13）
 
 > 状态口径：PASS / FAIL / BLOCKED（外部原因 + blocker 编号）/ NOT_RUN / PARTIAL_WITH_REPORT。
-> 本表取代根目录 `QUALITY_GATES.md`（RC 轮版本保留作历史证据）。
+> 本表取代根目录的 `QUALITY_GATES.md`（RC 轮版本，已从工作树移除，需要时查 git 历史）。
 
 ## Q0 Git Hygiene
 

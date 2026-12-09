@@ -5,6 +5,11 @@
 > 前身：《个人账户关系图》v0.1–v0.3、《个人数字依赖图》v0.4、IMPLEMENTATION_NOTES v0.4.1 / R1 / R2  
 > 本文件已把后续评审、实现红线、Schema 澄清和安全/互操作修正全部吸收进正文。**工程实现只以本文件为准；旧版全部视为 SUPERSEDED。**  
 > 三端工程修订：为满足 Android / iOS / HarmonyOS 原生上架要求，统一应用层改为 **uni-app x Vapor + Vue 3 + TypeScript/UTS**；平台原生适配分别使用 Kotlin / Swift / ArkTS。该修订只替换端工程技术路线，不改变产品、Schema、Impact、安全与隐私语义。
+>
+> **后续状态（2026-09-15 起，见 `AGENTS.md` §24.5）**：最高真相源已变为 `spec/`；上一行的应用层技术栈
+> （uni-app x / UTS）**已被覆盖**，Production 冻结为 Android(Kotlin/Compose) / iOS(Swift/SwiftUI) /
+> HarmonyOS(ArkTS/ArkUI) 三端原生，禁止把 uni-app / UTS / HBuilderX 作为生产依赖。
+> 产品定义、Schema、Impact、安全与隐私语义不受该覆盖影响，仍以本文件与 `spec/` 为准。
 
 ---
 
