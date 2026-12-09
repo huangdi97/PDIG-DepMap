@@ -173,5 +173,4 @@ force push、history rewrite。
 | `LEGACY_BEHAVIOR_CORRECTIONS.md`         | 旧实现真实缺陷                           |
 | `NATIVE_MIGRATION_STATUS.md`             | 当前进度（每次运行后更新）               |
 | `NATIVE_PARITY_MATRIX.md`                | 功能 parity 矩阵                         |
-| `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`   | 跨端 Conformance 矩阵                    |
-| `NATIVE_EXTERNAL_BLOCKERS.md`            | 真正的外部 blocker                       |
+| `conformance/reports/`                   | 跨端 Conformance 逐用例结果（CI 生成）   |

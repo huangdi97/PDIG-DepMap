@@ -76,6 +76,21 @@ git show <commit>^:docs/NETWORK_AUDIT.md                     # 取回内容
 | `docs/web-vnext/WEB_CANONICAL_PARITY.md`                   | Web — Canonical Parity                                                    | 2026-12-05 | 102  |
 | `docs/web-vnext/WEB_EARTH_RENDERING.md`                    | Web — GPU Earth Rendering                                                 | 2026-12-06 | 102  |
 
+## 同轮第二批（根目录剩余项）
+
+按同一判据又删 5 份，都是"当时是合同 / 登记表，现在已经有更权威或更新的载体"：
+
+| 文件                                             | 原标题                          | 最后修改   | 行数 | 替代它的东西                                                                         |
+| ------------------------------------------------ | ------------------------------- | ---------- | ---- | ------------------------------------------------------------------------------------ |
+| `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`           | 跨端 Conformance 矩阵           | 2026-09-24 | 319  | `conformance/reports/`（CI 生成）+ `NATIVE_PARITY_MATRIX.md`                         |
+| `ANDROID_VISUAL_CONTRACT.md`                     | Android Human Main Set 视觉契约 | 2026-10-13 | 243  | `spec/ui-vnext/`、`docs/DESIGN_SYSTEM.md`、`docs/uiux/PDIG_UIUX_DIRECTION_FREEZE.md` |
+| `NATIVE_EXTERNAL_BLOCKERS.md`                    | 外部 blocker 登记表             | 2026-09-24 | 54   | `BLOCKERS.md`（同一批条目早已并入）                                                  |
+| `PLATFORM_TRANSLATION_CONTRACT.md`               | 跨端翻译合同                    | 2026-10-02 | 57   | `spec/ui-vnext/` 与三端实现                                                          |
+| `个人数字基础设施图谱_…_v2.0-R1_…_2026-09-15.md` | 完整设计与工程母版 v2.0-R1      | 2026-09-15 | 2192 | `CANONICAL_DESIGN.md`（产品语义）+ `spec/`（契约）+ `GOAL_PDIG_NATIVE_MIGRATION.md`  |
+
+`ANDROID_NATIVE_CORE_FREEZE.md` 保留：`harmony/` 的 `Entities.ets` / `Relations.ets` 与
+`tools/codegen/generate.mjs` 直接引用它作为生成代码的依据。
+
 同轮还移除了三个已失去依赖的产物：`docs/uiux/gallery/index.html`（引用的 `artifacts/runtime-evidence/...`
 目录早已删除，整页都是断图）、`docs/web-vnext/WEB_LIVING_INFRASTRUCTURE_ACCEPTANCE_MATRIX.json`、
 `docs/web-vnext/WEB_LIVING_INFRASTRUCTURE_VISUAL_MANIFEST.json`。

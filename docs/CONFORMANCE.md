@@ -127,5 +127,5 @@ conformance/reports/<platform>.json
 - `spec/README.md` — Canonical Spec 约定
 - `conformance/CONFORMANCE_MANIFEST.json` — 用例清单与 sha256
 - `tools/conformance/run.mjs` — 判据链实现
-- `CROSS_PLATFORM_CONFORMANCE_MATRIX.md` — 三端逐用例矩阵
+- `conformance/reports/` — 三端逐用例结果（CI 生成，仓库不再保存矩阵文档）
 - `docs/FIXTURE_POLICY.md` — fixture 准入与性质要求

@@ -94,7 +94,7 @@ node tools/harmony/build-ascii-mirror.mjs
 
 - `WORK_STATUS.md`（当前状态）
 - 受影响平台的状态矩阵（`NATIVE_MIGRATION_STATUS.md` / `NATIVE_PARITY_MATRIX.md` /
-  `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`）
+  conformance 结果：`conformance/reports/`）
 - `README.md`（若命令或结构变化）
 - `BLOCKERS.md`（若新增/解除外部 blocker）
 
