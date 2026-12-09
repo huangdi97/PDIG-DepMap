@@ -1,4 +1,4 @@
-name: Android UI vNext Preview APK
+name: Android UI vNext APK (production + preview)
 
 on:
   push:
@@ -87,9 +87,10 @@ jobs:
           (cd dist && sha256sum "$PREVIEW_FILENAME" "$PRODUCTION_FILENAME" > SHA256SUMS.txt)
 
           cat > dist/RELEASE_NOTES.md <<EOF
-          # PDIG Android UI vNext Preview
+          # PDIG Android · 双包发布
 
-          This is an installable review candidate of the Android Light-first UI vNext (visual parity NOT YET ACCEPTED).
+          这个 Release 同时提供两个可安装 APK：一个是真实产品面（production flavor），
+          一个是视觉评审用的合成数据候选（preview flavor）。真机视觉对齐状态仍是 PENDING。
 
           - branch: $GITHUB_REF_NAME
           - build source: $GITHUB_SHA
@@ -226,7 +227,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --prerelease \
-            --title "PDIG Android UI vNext Preview · $SHORT_SHA" \
+            --title "PDIG Android 双包（production + preview）· $SHORT_SHA" \
             --notes-file dist/RELEASE_NOTES.md
 
           echo "releaseTag=$TAG"
