@@ -79,43 +79,45 @@ jobs:
           APPLICATION_ID="com.pdig.app.preview.p$SHORT_SHA"
           APP_LABEL="PDIG Preview $SHORT_SHA"
           PREVIEW_FILENAME="PDIG-Android-vNext-Preview-${SHORT_SHA}.apk"
+          PRODUCTION_FILENAME="PDIG-Android-vNext-Production-Debug-${SHORT_SHA}.apk"
           cp "$PREVIEW_APK" "dist/$PREVIEW_FILENAME"
-          # The legacy ProductionDebug APK is built for regression checking only.
-          # Do NOT distribute it beside the only consumer-installable UI vNext APK.
-          (cd dist && sha256sum "$PREVIEW_FILENAME" > SHA256SUMS.txt)
+          # 2026-12-09：productionDebug 也发布。它才是真实产品面（本地 vault、真实导入与提案）；
+          # preview 只是合成数据的视觉候选。两者 applicationId 不同，可以并存安装。
+          cp "$PROD_APK" "dist/$PRODUCTION_FILENAME"
+          (cd dist && sha256sum "$PREVIEW_FILENAME" "$PRODUCTION_FILENAME" > SHA256SUMS.txt)
 
           cat > dist/RELEASE_NOTES.md <<EOF
           # PDIG Android UI vNext Preview
 
           This is an installable review candidate of the Android Light-first UI vNext (visual parity NOT YET ACCEPTED).
 
-          - branch: feat/android-ui-vnext-translation
+          - branch: $GITHUB_REF_NAME
           - build source: $GITHUB_SHA
           - visual design/source HEAD for this build: $GITHUB_SHA
           - Android visual target selected; real-device visual parity: PENDING
           - minSdk: 26
           - targetSdk: 36
 
-          The ONLY supported phone-install APK in this Release:
-          $PREVIEW_FILENAME
+          Two installable APKs in this Release — pick by what you want to do:
 
-          Application id: $APPLICATION_ID (unique per exact source HEAD to avoid ephemeral debug signing conflicts).
-          Installed app label: $APP_LABEL (check this exact version on your phone).
-          Previous preview versions can remain installed: choose the exact SHA-labelled icon. Preview is isolated synthetic-only.
-          Dedicated Android launcher: com.pdig.app.PreviewLauncherActivity.
-          Normal launcher open starts the R19 UI vNext review candidate with SYNTHETIC REFERENCE DATA.
-          The old PdigApp screen is not a preview launcher.
-          This preview is for visual/touch evaluation and is NOT connected to personal production data.
-          Older releases included an ambiguous second ProductionDebug installer; this release does not.
+          1) $PRODUCTION_FILENAME   ← 真实产品面（推荐）
+             applicationId: com.pdig.app
+             local vault (SQLCipher) · 真实导入 → 提案 → 确认 · 真实变更计划与验证
+             这是唯一会写入你自己数据的构建。
 
-          This is a debug-signed evaluation build, not a Play Store production-signed release.
+          2) $PREVIEW_FILENAME   ← 视觉/触感评审
+             applicationId: $APPLICATION_ID (每个 source HEAD 唯一，可与上一版并存)
+             app label: $APP_LABEL
+             Dedicated launcher: com.pdig.app.PreviewLauncherActivity
+             SYNTHETIC REFERENCE DATA —— 不连接个人数据。
 
-          SHA-256 hashes are included in SHA256SUMS.txt.
+          Both are debug-signed evaluation builds, not Play Store production-signed releases.
+          SHA-256 hashes for both are in SHA256SUMS.txt.
           EOF
 
           cat > dist/BUILD_PROVENANCE.txt <<EOF
           repository=$GITHUB_REPOSITORY
-          branch=feat/android-ui-vnext-translation
+          branch=$GITHUB_REF_NAME
           sourceHead=$GITHUB_SHA
           shortHead=$SHORT_SHA
           workflowRun=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
@@ -179,13 +181,22 @@ jobs:
           fi
           echo "PREVIEW_APK_LAUNCHER_IDENTITY=PASS"
 
+          # production debug APK：包名必须是 com.pdig.app、启动器必须是 MainActivity（真产品面）
+          PROD_APK_FILE="dist/PDIG-Android-vNext-Production-Debug-${GITHUB_SHA:0:7}.apk"
+          "$AAPT" dump badging "$PROD_APK_FILE" | tee dist/APK_BADGING_PRODUCTION.txt
+          grep -q "^package: name='com.pdig.app' " dist/APK_BADGING_PRODUCTION.txt
+          grep -q "^launchable-activity: name='com.pdig.app.MainActivity' " dist/APK_BADGING_PRODUCTION.txt
+          echo "PRODUCTION_APK_IDENTITY=PASS"
+
       - name: Upload Actions artifact
         uses: actions/upload-artifact@v4
         with:
           name: PDIG-Android-UI-vNext-Preview-${{ github.sha }}
           path: |
             dist/PDIG-Android-vNext-Preview-*.apk
+            dist/PDIG-Android-vNext-Production-Debug-*.apk
             dist/APK_BADGING.txt
+            dist/APK_BADGING_PRODUCTION.txt
             dist/SHA256SUMS.txt
             dist/BUILD_PROVENANCE.txt
             dist/BUILD_PROVENANCE.json
@@ -204,8 +215,10 @@ jobs:
           TAG="android-ui-vnext-preview-$SHORT_SHA"
 
           PREVIEW_FILENAME="PDIG-Android-vNext-Preview-${SHORT_SHA}.apk"
+          PRODUCTION_FILENAME="PDIG-Android-vNext-Production-Debug-${SHORT_SHA}.apk"
           gh release create "$TAG" \
-            "dist/$PREVIEW_FILENAME#PDIG Android UI vNext Preview APK" \
+            "dist/$PRODUCTION_FILENAME#PDIG Production Debug APK — 真实产品面" \
+            "dist/$PREVIEW_FILENAME#PDIG Android UI vNext Preview APK — 视觉评审" \
             "dist/APK_BADGING.txt#Actual APK launcher manifest check" \
             "dist/SHA256SUMS.txt#SHA-256 checksums" \
             "dist/BUILD_PROVENANCE.txt#Build provenance" \
