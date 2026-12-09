@@ -8,13 +8,15 @@
 
 ## 现在能看什么
 
-| 入口                                                                                                   | 是什么                                                             | 状态                                                   |
-| ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------ |
-| **[Releases](https://github.com/huangdi97/PDIG-DepMap/releases)** → `PDIG-Android-vNext-Preview-*.apk` | 可装到手机上的 Android 预览包（浅色 R17 设计、真实地球、地区连线） | **debug 签名，仅供自测**；每次 `android/` 变动自动发布 |
-| `web/`                                                                                                 | 浏览器参照实现（React + TS，零 GPU、零后端）                       | `npm run dev` / `npm run build:web`                    |
-| `spec/`                                                                                                | **Canonical 真相源**（Domain / Schema / UI 契约 / Fixtures）       | 三端实现不得自行改变语义                               |
+| 入口                                                                                      | 是什么                                                                 | 状态                               |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------- |
+| **<https://huangdi97.github.io/PDIG-DepMap/>**                                            | 浏览器参照实现：示例现实、零 GPU、零后端                               | 由 `main` 自动发布                 |
+| [Releases](https://github.com/huangdi97/PDIG-DepMap/releases) → `…Production-Debug-*.apk` | **真实产品面**：本地加密库、真实导入 → 提案 → 确认、真实变更计划与验证 | debug 签名，仅供自装               |
+| 同一个 Releases 页 → `…Preview-*.apk`                                                     | 视觉/触感评审包：合成参考数据，不连接也不写入你的数据                  | 每个 HEAD 唯一包名，可与上一版并存 |
+| `spec/`                                                                                   | **Canonical 真相源**（Domain / Schema / UI 契约 / Fixtures）           | 三端实现不得自行改变语义           |
 
-APK 是 debug 签名产物，不是 Play Store 发布包；它不联网、不需要账号，示例数据不会写入任何服务器。
+两个 APK 的 applicationId 不同（`com.pdig.app` / `com.pdig.app.preview.p<sha>`），可以同时装在手机上：
+想走真实流程装第一个，只想看界面第二个就够。两者都是 debug 签名产物，**不是商店发布包**，也不联网、不需要账号。
 
 ---
 
@@ -56,7 +58,7 @@ cd android
 ./gradlew :core:test :app:testDebugUnitTest
 ```
 
-或者在 Actions 里下载，或直接用 [Releases](https://github.com/huangdi97/PDIG-DepMap/releases) 里的预览包。
+或者在 Actions 里下载，或直接用 [Releases](https://github.com/huangdi97/PDIG-DepMap/releases) 里的 Android 包。
 
 ### Web 参照实现
 
@@ -99,15 +101,16 @@ cd core && npm run check             # 旧参照实现的完整门禁
 
 ## 文档
 
-仓库根目录只保留长期有效的治理 / 契约文档：
+仓库根目录只保留长期有效的治理 / 契约文档；更细的分主题材料在 `docs/`，历史轮次报告一律只存在于 git 历史里。
 
 - [AGENTS.md](AGENTS.md) — 给 AI/贡献者的长期工程约束（先读它）
-- [CANONICAL_DESIGN.md](CANONICAL_DESIGN.md) — 产品与语义的权威定义
+- [CANONICAL_DESIGN.md](CANONICAL_DESIGN.md) — 产品与语义的权威定义（技术栈部分已被 AGENTS §24.5 覆盖）
 - [GOAL_MVP01.md](GOAL_MVP01.md) · [GOAL_PDIG_NATIVE_MIGRATION.md](GOAL_PDIG_NATIVE_MIGRATION.md) — 交付目标与原生迁移计划
 - [WORK_STATUS.md](WORK_STATUS.md) — 当前进展与证据（每轮更新）
 - [BLOCKERS.md](BLOCKERS.md) — 真正的外部阻塞项
+- [NATIVE_MIGRATION_STATUS.md](NATIVE_MIGRATION_STATUS.md) · [NATIVE_PARITY_MATRIX.md](NATIVE_PARITY_MATRIX.md) — 三端迁移与一致性现状
 - [QUALITY_GATES_V1.md](QUALITY_GATES_V1.md) — Q0–Q19 门禁清单
-- [SECURITY.md](SECURITY.md) · [PRIVACY_POLICY_DRAFT.md](PRIVACY_POLICY_DRAFT.md)
+- [SECURITY.md](SECURITY.md) · [PRIVACY_POLICY_DRAFT.md](PRIVACY_POLICY_DRAFT.md) · [CONTRIBUTING.md](CONTRIBUTING.md)
 - [FUTURE.md](FUTURE.md) — 想做但**现在不做**的事（先写这里，不要写代码）
 
 ---

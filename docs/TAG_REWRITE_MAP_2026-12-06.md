@@ -1,6 +1,6 @@
 # History slim 2026-12-06 — ref & tag rewrite map
 
-Companion to `TAG_REWRITE_MAP.md`. This rewrite removed blobs, not semantics: both branch trees are byte-identical before and after.
+Companion note to the previous, smaller rewrite (that earlier map was itself superseded and is gone; see git history). This rewrite removed blobs, not semantics: both branch trees are byte-identical before and after.
 
 ## What was stripped from all history
 

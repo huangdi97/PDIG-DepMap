@@ -53,4 +53,4 @@
 
 PayPal/Plaid/Open Banking/Browser History/Takeout/OAuth Discovery/App Inventory/
 IncidentPlan 完整系统/Recovery Drill/Digital Legacy/家庭成员/云同步 —— 全部在
-NEXT_BACKLOG.md，按 MVP 轮次单独评估。
+`FUTURE.md`，按 MVP 轮次单独评估。
