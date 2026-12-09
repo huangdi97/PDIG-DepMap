@@ -1,3 +1,24 @@
+> **（最新）ANDROID 安装路径：Releases 同时发布 production debug APK（2026-12-09 · PR #37 已合并 `main` = `a7a31e4b`）**
+> —— 起因：此前 Releases 只有一个 APK，且是 preview flavor（`com.pdig.app.preview.p<sha>`，纯合成数据），
+> 其「建立基础设施」路由到参考屏 `R23ImportReferenceScreen`，所以现象是"Android 上导入不可用"。
+> 真实导入链路本来就在 production flavor 里：`ProductionVNextImport` / `ProductionImportWorkflowScreen` /
+> `AppContainer.parseFile|previewImport|commitImport` / `PendingReviewScreen`，只是没有任何安装路径能到达它。
+> —— `.github/workflows/android-ui-vnext-preview.yml` 现在同时打包并发布两个 APK：
+> `PDIG-Android-vNext-Production-Debug-<sha>.apk`（`com.pdig.app`，**真实产品面**：本地 SQLCipher vault、
+> 真实导入 → 提案 → 确认、真实变更计划与验证）与 `PDIG-Android-vNext-Preview-<sha>.apk`
+> （唯一 preview 包名，合成数据，视觉/触感评审）。两者 applicationId 不同，可并存安装。
+> —— 新增 release blocker 断言 `PRODUCTION_APK_IDENTITY=PASS`：production APK 必须是
+> `package: name='com.pdig.app'` + `launchable-activity: name='com.pdig.app.MainActivity'`；
+> preview 既有断言（唯一包名 / `PreviewLauncherActivity` / legacy `MainActivity` 不得逃逸）保持不变。
+> —— `BUILD_PROVENANCE.txt` 与 release notes 的 `branch` 字段不再写已删除的 `feat/android-ui-vnext-translation`，
+> 改用 `$GITHUB_REF_NAME`；release notes 改为"两个 APK，按你要做什么选"，并写明只有 production 会写入你自己的数据。
+> —— 证据（以 CI 为准）：PR #37 的 9 项检查全绿（CI run `48225193999`、iOS run `48225193985`、
+> `phone-production-evidence` run `48225193948` 四个 job 全 pass，13–17 分钟）；合并后 main push 触发
+> run `48227702367` **success**，release `android-ui-vnext-preview-a7a31e4` 资产含两个 APK
+> （preview 45,323,013 B；production 45,289,753 B）+ `SHA256SUMS.txt`（两条哈希，production 为
+> `ce1d7104…`）+ badging/provenance；同一时间 main 上 iOS run `48227702039` success。
+> —— **未声明**：`ANDROID_DEVICE_VERIFIED`（无真机，仅 CI + badging 断言）、`STORE_RELEASE`
+> （两个包都是 debug 签名；生产 keystore 与商店上架仍是外部 gate）。
 > **（最新）WEB vNEXT 收口（2026-12-06 · PR #10 + PR #11 均已合并 `main`）**
 > —— PR #10 已合并进 `main`（merge commit `0ffd7c1c`，tree 与已验证 head `c4f7c0c3` **完全一致**），
 > `publish-web` 在同一 SHA 重新发布 gh-pages。
