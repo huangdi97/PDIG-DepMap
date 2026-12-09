@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feat/android-ui-vnext-translation
+      - main
     paths:
       - '.github/workflows/android-ui-vnext-phone-pixels.yml'
       - 'android/scripts/ui_vnext_pixel_capture.py'
