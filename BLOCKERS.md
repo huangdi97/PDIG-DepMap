@@ -607,3 +607,12 @@ HARMONY_UI_PARITY         = NOT_INFERRED_FROM_STATIC_CI
   已验证回滚；BuildConfig 与 APK 哈希均已审计。
 - 唯一剩余发布门禁：生产签名与商店上架，`STORE_RELEASE = HOLD`。
 - 参考板原图 / 最高母版文档仍缺，但已不阻塞 UI/Reference Freeze 决策。
+
+## 2026-12-09 更新（Android 安装路径）
+
+- 无新增外部 blocker。「Android 上无法导入」不是环境 blocker，而是发布载体问题：
+  Releases 只发了 preview flavor，而真实导入链路只存在于 production flavor。
+  已由 PR #37 修正（同时发布 production debug APK，见 `WORK_STATUS.md` 顶部条目）。
+- 不变项：`ANDROID_SIGNING_READY`（E-2）、`ANDROID_RELEASE_IDENTITY_READY`（E-3）、
+  `STORE_RELEASE` 仍为 HOLD —— debug 签名 APK 只用于自装评估，不构成商店发布。
+- 不变项：无真机可做 `DEVICE_VERIFIED`，Android 运行时结论继续只由 CI 与 badging 断言背书。
