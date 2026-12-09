@@ -1,3 +1,27 @@
+> **（最新）根文档审计：删 8 份已失效文档 + 修复 README 安装指引（2026-12-09 · PR #43）**
+> —— 方法：根目录 45 个 `.md` 逐个统计"被多少其它文件引用"（`git grep`）并读内容。**引用数不是唯一依据**，
+> `CONTRIBUTING.md` 零引用仍保留（GitHub 惯例），`LEGACY_REFERENCE_MANIFEST.md` 138 处引用当然保留。
+> —— 删除 8 份（-2110 行，均可从 git 历史取回）：`QUALITY_GATES.md`（自述被 V1 取代）、
+> `TAG_REWRITE_MAP.md`（被 `docs/TAG_REWRITE_MAP_2026-12-06.md` 取代，且它映射的 ref 之后又被重写两次）、
+> `SCHEMA_V2_MIGRATION_SPEC.md`（零引用，内容被 `docs/SCHEMA_V2.md` + `docs/MIGRATION_V1_V2.md` 覆盖）、
+> `NEXT_BACKLOG.md`（被 `FUTURE.md` 取代）、`MVP_ACCEPTANCE.md`（MVP01 期清单，零引用）、
+> `CODEBASE_ARCHITECTURE_MAP.md`（09-23 快照，缺 `ios/` `harmony/` `web/`，引用已删除的 `GLOBAL_ARCHITECTURE_AUDIT.md`）、
+> `个人数字依赖图_完整设计母版_v0.4_截至2026-09-06.md`（与 `CANONICAL_DESIGN.md` 只差 89 增 / 21 删）、
+> `个人数字基础设施图谱_母版差异说明_v2.0-R1_to_v2.1-R1_2026-09-22.md`（对应的 v2.1-R1 母版在仓库里不存在）。
+> —— 引用同步：`feature_request.yml`、`docs/SCENARIO_CATALOG_FUTURE.md` 改指 `FUTURE.md`；
+> `QUALITY_GATES_V1.md` 与 `docs/TAG_REWRITE_MAP_2026-12-06.md` 的措辞改为指向 git 历史。
+> —— 假陈述修正：`CANONICAL_DESIGN.md` 头部仍写"应用层改为 uni-app x Vapor + UTS"作为工程路线，
+> 与 AGENTS §24.5（三端原生冻结）冲突 → 加注说明技术栈部分被 §24.5 覆盖、最高真相源是 `spec/`；
+> 产品 / Schema / Impact / 安全语义**一字未改**。
+> —— README：安装表原先只列 preview APK，读者找不到真实产品面 → 现在两个 APK 都列、写清哪个会写入自己的数据、
+> 加线上 Web 地址（`https://huangdi97.github.io/PDIG-DepMap/` 实测 HTTP 200）、文档索引补原生迁移两份。
+> —— 验证：PR #43 九项检查全绿；`prettier --check "../*.md" "../docs/**/*.md"` 全绿（与 core 的
+> `format:docs:check` 同款）；删除后无脚本/CI 枚举根文档清单。
+> —— **未决（需产品负责人拍板，本轮不动）**：`个人数字基础设施图谱_…_v2.0-R1_…_2026-09-15.md`（2192 行，
+> 与 `CANONICAL_DESIGN` 零共享标题、覆盖更全，但无人引用且不在必读清单，构成第二个"真相源"）、
+> `ANDROID_VISUAL_CONTRACT.md`（引用已删除的 `artifacts/runtime-evidence/…`）、
+> `NATIVE_EXTERNAL_BLOCKERS.md`（与 `BLOCKERS.md` 重复，被 3 份文档引用）、`PLATFORM_TRANSLATION_CONTRACT.md`。
+
 > **（最新）CI 真相修复：重新点亮四个指向已删分支的工作流（2026-12-09 · PR #41 已合并 `main` = `e782044a`）**
 > —— 发现：`phone-pixels` / `tablet-pixels` / `production-rehearsal` / `postfreeze-production-evidence`
 > 四个工作流的 `push.branches` 仍写 `feat/android-ui-vnext-translation`。该分支并入 main 后被删除，
