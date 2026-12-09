@@ -17,6 +17,13 @@
 > run `48227702367` **success**，release `android-ui-vnext-preview-a7a31e4` 资产含两个 APK
 > （preview 45,323,013 B；production 45,289,753 B）+ `SHA256SUMS.txt`（两条哈希，production 为
 > `ce1d7104…`）+ badging/provenance；同一时间 main 上 iOS run `48227702039` success。
+> —— 后续（PR #39，merge `45096274`）：旧文案里"整包叫 Preview"的说法一并纠正 —— workflow `name` 改为
+> `Android UI vNext APK (production + preview)`，`RELEASE_NOTES.md` 标题改为「PDIG Android · 双包发布」，
+> `gh release create --title` 不再写 Preview；tag 名保留 `android-ui-vnext-preview-<sha>` 以免旧链接失效。
+> 已存在的 release `android-ui-vnext-preview-a7a31e4` 的标题/正文也同步纠正（**资产未动**，哈希不变）。
+> 新 release `android-ui-vnext-preview-4509627`（run `48249498482` success）已核验：标题为双包、两个 APK
+> （preview 45,323,017 B / production 45,289,753 B）、`SHA256SUMS.txt` 两条（production 为 `6329a930…`）、
+> 日志打印 `PREVIEW_APK_LAUNCHER_IDENTITY=PASS` 与 `PRODUCTION_APK_IDENTITY=PASS`。
 > —— **未声明**：`ANDROID_DEVICE_VERIFIED`（无真机，仅 CI + badging 断言）、`STORE_RELEASE`
 > （两个包都是 debug 签名；生产 keystore 与商店上架仍是外部 gate）。
 > **（最新）WEB vNEXT 收口（2026-12-06 · PR #10 + PR #11 均已合并 `main`）**
