@@ -202,7 +202,7 @@
 >   不向 GDI 暴露实时帧 / 前台遮挡时 harness 如实 capture=false）、
 >   `REAL_WINDOW_KEYBOARD_HUMAN_GATE = OPEN`、`IME_RUNTIME_HUMAN_GATE = OPEN`。
 > - 本轮为纯 Freeze/Spec：`DESKTOP_REFERENCE_FREEZE_MANIFEST.json`（FROZEN，12 截图 SHA256）、
->   `spec/ui-vnext/DESKTOP_REFERENCE_FREEZE.md`、`PLATFORM_TRANSLATION_CONTRACT.md`、
+>   `spec/ui-vnext/DESKTOP_REFERENCE_FREEZE.md`、
 >   Desktop 视觉黄金基线（`DESKTOP_VISUAL_GOLDEN_BASELINE` 说明已于 2026-12-06 移出工作树，原文见 git 历史）；不实现移动端 UI。
 > - 下一阶段（本轮不启动）：Android → iOS → Harmony Platform Translation；
 >   `ANDROID_UI_VNEXT = READY_FOR_TRANSLATION`，iOS/Harmony HOLD 至 Android reference

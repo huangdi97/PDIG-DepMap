@@ -1,3 +1,16 @@
+> **（最新）文档准入第二批：根目录再删 5 份（2026-12-09 · PR #45）**
+> —— 上一轮标为"未决"的四份 + `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`，按同一判据全部删除：
+> Conformance 矩阵 → `conformance/reports/`（CI 生成）+ `NATIVE_PARITY_MATRIX.md`；Android 视觉契约 →
+> `spec/ui-vnext/` + `docs/DESIGN_SYSTEM.md` + `docs/uiux/PDIG_UIUX_DIRECTION_FREEZE.md`；
+> 外部 blocker 登记表 → `BLOCKERS.md`；跨端翻译合同 → `spec/ui-vnext/` 与三端实现；
+> 中文母版 v2.0-R1（2192 行）→ `CANONICAL_DESIGN.md` + `spec/` + `GOAL_PDIG_NATIVE_MIGRATION.md`。
+> —— **保留** `ANDROID_NATIVE_CORE_FREEZE.md`：`harmony/` 的 `Entities.ets` / `Relations.ets` 与
+> `tools/codegen/generate.mjs` 直接引用它作为生成代码依据，删除会让生成器失去出处。
+> —— 引用同步（语义改写，不是机械替换）：`CONTRIBUTING` / `GOAL_PDIG_NATIVE_MIGRATION` / `NATIVE_MIGRATION_STATUS` /
+> `docs/CONFORMANCE` / `docs/NATIVE_MIGRATION` 指向 `conformance/reports/`；`NATIVE_MIGRATION_STATUS` 的
+> 外部 blocker 指向 `BLOCKERS.md`；`BLOCKERS.md` 里的翻译合同指向 `spec/ui-vnext/`；`WORK_STATUS` 的历史条目加"已移除"标注。
+> —— 结果：根目录 md **37 → 32**，`docs/` **123 → 71**（含新增的 `docs/HISTORY.md` 索引）。
+
 > **（最新）文档准入：清掉 56 份历史产物，并把它变成规则（2026-12-09 · PR #44）**
 > —— 触发：产品负责人指出"很多三个月前的文档根本不该在 GitHub 上"。复查成立 —— 160 份 md 里绝大多数是
 > 某一轮的报告 / 审计 / 交接 / 分支合并记录，内容随轮次过期，却被新读者当成现状。
@@ -37,10 +50,10 @@
 > 加线上 Web 地址（`https://huangdi97.github.io/PDIG-DepMap/` 实测 HTTP 200）、文档索引补原生迁移两份。
 > —— 验证：PR #43 九项检查全绿；`prettier --check "../*.md" "../docs/**/*.md"` 全绿（与 core 的
 > `format:docs:check` 同款）；删除后无脚本/CI 枚举根文档清单。
-> —— **未决（需产品负责人拍板，本轮不动）**：`个人数字基础设施图谱_…_v2.0-R1_…_2026-09-15.md`（2192 行，
+> —— 当时标为"未决"的四份，已在随后一轮按同一判据删除（见本文件顶部条目）：`个人数字基础设施图谱_…_v2.0-R1_…`（2192 行，
 > 与 `CANONICAL_DESIGN` 零共享标题、覆盖更全，但无人引用且不在必读清单，构成第二个"真相源"）、
 > `ANDROID_VISUAL_CONTRACT.md`（引用已删除的 `artifacts/runtime-evidence/…`）、
-> `NATIVE_EXTERNAL_BLOCKERS.md`（与 `BLOCKERS.md` 重复，被 3 份文档引用）、`PLATFORM_TRANSLATION_CONTRACT.md`。
+> `NATIVE_EXTERNAL_BLOCKERS.md`（与 `BLOCKERS.md` 重复）、`PLATFORM_TRANSLATION_CONTRACT.md`。
 
 > **（最新）CI 真相修复：重新点亮四个指向已删分支的工作流（2026-12-09 · PR #41 已合并 `main` = `e782044a`）**
 > —— 发现：`phone-pixels` / `tablet-pixels` / `production-rehearsal` / `postfreeze-production-evidence`
@@ -494,7 +507,7 @@
 > Empty State / Command Palette；Presentation Boundary：
 > PresentationProfile ≠ PersonalReality ≠ Canonical，平台可 translate presentation、
 > 不可 fork domain truth / Canonical / change semantics / recovery semantics）；
-> ③ `PLATFORM_TRANSLATION_CONTRACT.md`（Desktop Reference → Platform Translation，
+> ③ 原 `PLATFORM_TRANSLATION_CONTRACT.md`（Desktop Reference → Platform Translation，已移除，见 `docs/HISTORY.md`，
 > 非 Pixel Copy；保留 information hierarchy / object identity / semantic prominence /
 > color-material family / state semantics / continuity semantics / navigation intent；
 > 允许平台原生 navigation / sheet / bottom bar / gesture / safe area / typography metric /
@@ -984,7 +997,7 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
 
 ### 当前真实外部 blocker（只有这些）
 
-见 `BLOCKERS.md` / `NATIVE_EXTERNAL_BLOCKERS.md`：
+见 `BLOCKERS.md`：
 
 - **B3** 无 macOS / Xcode → iOS 无法编译验证（N4）
 - **B4** 无生产 release keystore → `ANDROID_PRODUCTION_RELEASE_READY = BLOCKED_BY_PRODUCTION_SIGNING`
@@ -1297,8 +1310,8 @@ Android(Kotlin/Compose) / iOS(Swift/SwiftUI) / HarmonyOS(ArkTS/ArkUI) 三端原�
 - tag `v0.3.0-uniapp-reference` → `7bc0ed3`
 - `GOAL_PDIG_NATIVE_MIGRATION.md`、`NATIVE_MIGRATION_STATUS.md`、
   `NATIVE_MIGRATION_ACCEPTANCE.md`、`NATIVE_PARITY_MATRIX.md`、
-  `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`、`NATIVE_RELEASE_MATRIX.md`、
-  `NATIVE_EXTERNAL_BLOCKERS.md`、`docs/ADR_NATIVE_MIGRATION.md`
+  `docs/HISTORY.md`（原 Conformance 矩阵与 Release 矩阵，已移除）、`docs/ADR_NATIVE_MIGRATION.md`、
+  `docs/HISTORY.md`（原外部 blocker 登记表，已移除）、`docs/ADR_NATIVE_MIGRATION.md`
 
 ### 本轮发现并**修复**的真实缺陷
 
@@ -1398,7 +1411,7 @@ Android(Kotlin/Compose) / iOS(Swift/SwiftUI) / HarmonyOS(ArkTS/ArkUI) 三端原�
 
 - `NATIVE_MIGRATION_STATUS.md`：55/62 → **58/62**；N1 由 PASS **降级**为 PARTIAL_WITH_REPORT；可复现命令改用 `./gradlew`
 - `NATIVE_PARITY_MATRIX.md`：截图保护 / 设备 E2E / 性能 smoke / 无障碍 / Store metadata / Release 签名 逐格更新；新增 `PARTIAL` 标注口径声明
-- `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`：用例总数 **64 → 91**（早期版本漏统计 Parser 22 / Timeline 3 / Migration-Backup 2），Android 91 PASS
+- 原 Conformance 矩阵（已移除，见 `docs/HISTORY.md`）：用例总数 **64 → 91**（早期版本漏统计 Parser 22 / Timeline 3 / Migration-Backup 2），Android 91 PASS
 
 ### 7. 本轮 Git 收口
 
