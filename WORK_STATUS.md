@@ -1,3 +1,21 @@
+> **（最新）CI 真相修复：重新点亮四个指向已删分支的工作流（2026-12-09 · PR #41 已合并 `main` = `e782044a`）**
+> —— 发现：`phone-pixels` / `tablet-pixels` / `production-rehearsal` / `postfreeze-production-evidence`
+> 四个工作流的 `push.branches` 仍写 `feat/android-ui-vnext-translation`。该分支并入 main 后被删除，
+> 因此它们**从那时起在 push 上永不触发**，只有手动 dispatch 才会跑 —— 过去那些"证据"能出现，靠的是人工 dispatch。
+> —— 同轮修掉的假 provenance：`android-ui-vnext-preview.yml` 生成的 `BUILD_PROVENANCE.json` 里
+> `"branch"` 是写死的已删分支名（假事实），且清单只描述 preview，不描述同在 release 里的 production APK。
+> —— 改法：四个工作流 `push.branches` → `main`（`workflow_dispatch` 保留，postfreeze 的 `pull_request: main` 不动）；
+> `branch` 改用 `$GITHUB_REF_NAME`；新增 `productionApk` 块（applicationId / launcherActivity / buildVariant /
+> apkFile / apkBytes / sha256）。
+> —— 证据：PR #41 九项检查全绿；合并后 main `e782044a` 上四个工作流**首次因 push 真正运行并 success**
+> （run `48286177483` / `48286177551` / `48286177548` / `48286177684`），CI `48286177581` success，
+> APK 发布 `48286177533` success，iOS `48286177464` success，iOS Runtime Visual `48286177438` success。
+> 新 release `android-ui-vnext-preview-e782044` 的 `BUILD_PROVENANCE.json` 实测 `branch=main`、
+> `productionApk.sha256=b6b1b508…`。
+> —— 顺带记录一次**未复现的 flake**：main `03144321` 的 iOS Runtime Visual（run `48257861346`）在 **iPad 腿**
+> 挂在 `testVNextGlobalPrivacyMasksCardAndNumberSurfaces`，而改动只是文档；重跑被并发组取消，
+> 于是在 `e782044a` 上重跑，同一用例通过。结论记为 iPad 腿 flake，**不当产品缺陷**，也**不据此修改断言**。
+
 > **（最新）ANDROID 安装路径：Releases 同时发布 production debug APK（2026-12-09 · PR #37 已合并 `main` = `a7a31e4b`）**
 > —— 起因：此前 Releases 只有一个 APK，且是 preview flavor（`com.pdig.app.preview.p<sha>`，纯合成数据），
 > 其「建立基础设施」路由到参考屏 `R23ImportReferenceScreen`，所以现象是"Android 上导入不可用"。
