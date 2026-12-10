@@ -13,7 +13,7 @@
 - membership 深化
 - 时间轴
 - Web 无状态工作台
-- WebDAV / BYOC 加密同步
+- BYOC 自动同步 / 后台推送 / 多端并发合并（V1 只做用户显式手动搬运，见 `spec/sync/webdav-v1.md`）
 - 家庭成员 / 多主体空间
 - 桌面小组件
 - 小程序只读端

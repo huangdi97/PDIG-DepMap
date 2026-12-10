@@ -282,7 +282,23 @@ MVP 默认：
 - NO ANALYTICS
 - NO TELEMETRY
 - NO ADS
-- NO CLOUD SYNC
+- NO CLOUD SYNC（默认；唯一例外见下）
+
+**唯一例外 —— 用户自备 WebDAV 端点（2026-12-10 起）**：
+
+允许把**已加密**的 `.depmap` 容器上传到用户自己填写的 WebDAV 地址，并由用户显式触发取回。
+契约：`spec/sync/webdav-v1.md`；决策：`docs/ADR_WEBDAV_SYNC.md`。
+
+该例外必须同时满足（违反任一条即视为违规实现）：
+
+- 出站**只有密文**，与手工导出的 `.depmap` 逐字节相同；不含明文、指纹、设备标识
+- **只在用户点击时**发生：无后台任务、无自动重试、无开机自启
+- 端点**只由用户填写**：不预置网盘、不内置域名、不做"推荐服务商"
+- 冲突**不自动解决**：本地与云端都变时只能由人二选一，不允许"合并"
+- 凭据进平台密钥库（Keystore / Keychain / HUKS），日志与配置文件里不出现
+- `core/` 保持零网络（`check:network` 继续作为门禁）
+
+**仍然绝对禁止**：我方运营的服务器 / 账号体系、后台自动同步、多端并发合并、任何形式的遥测。
 
 真实账单、密钥、开发者证书、用户数据不得提交 Git。
 
@@ -375,9 +391,9 @@ MVP 默认：
 - dominator / SPOF 高级分析
 - N-of-M
 - cross-capability inference
+- 云端聚合 / 多端并发合并 / 后台自动同步 / 我方托管服务（**用户自备 WebDAV 的单次密文搬运除外**，见 §16）
 - event sourcing
 - CRDT
-- WebDAV / cloud sync
 - 小程序
 - NFC
 - payment SDK
