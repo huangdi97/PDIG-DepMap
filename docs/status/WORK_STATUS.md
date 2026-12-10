@@ -1,3 +1,13 @@
+> **（最新）WebDAV 第 5 步：编排层 + 凭据加密（2026-12-12 · PR #54）**
+> —— `WebDavSyncCoordinator`（不含 Android API）：`push` = 导出密文 → 探测 → 决策 → 上传 → 记录 ETag/摘要；
+> `pull` = 取回 → 决策 → 恢复 → 记录。冲突与疑似回滚都在**调用上传/恢复之前**被挡住。
+> —— 9 个契约测试（假 transport + 假 vault）：冲突零上传、回滚默认拒绝且**不碰数据库**、接受回滚才恢复、
+> 云端就是自己那份时提示"无新内容"（可显式 force）、新设备首次恢复、恢复失败不得记为已同步。
+> —— `PasswordEnvelope`（纯 JVM，AES-256-GCM + 随机 IV）：4 个测试覆盖往返、IV 不重复、换密钥失败、篡改拒绝。
+> —— `WebDavCredentialStore`（Android）：端点/文件名/用户名进 SharedPreferences，**口令用 Keystore 密钥封装后才落盘**；
+> Keystore 密钥显式 `setRandomizedEncryptionRequired(false)` 以配合自带 IV（原因写在注释里）。**未做设备验证**。
+> —— 仍然没做：Compose 界面 —— UI 只能靠模拟器/真机验收，不交"能编译就算完成"的界面。
+
 > **（最新）WebDAV 第 4 步：传输层 + 契约验收测试（2026-12-10 · PR #53）**
 > —— `android/app` 新增 `com.pdig.app.data.WebDavBackupClient`（平台层 Adapter）：`HEAD` 探测、按决策 `PUT`、
 > `GET` 取回并算密文摘要；没有后台任务、没有重试队列、没有遥测，**只有被调用时那一次请求**。
