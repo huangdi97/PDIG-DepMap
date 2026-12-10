@@ -1,3 +1,14 @@
+> **（最新）WebDAV 第 4 步：传输层 + 契约验收测试（2026-12-10 · PR #53）**
+> —— `android/app` 新增 `com.pdig.app.data.WebDavBackupClient`（平台层 Adapter）：`HEAD` 探测、按决策 `PUT`、
+> `GET` 取回并算密文摘要；没有后台任务、没有重试队列、没有遥测，**只有被调用时那一次请求**。
+> —— 传输可注入（`WebDavTransport`），生产实现用 JDK `HttpURLConnection`（**不引入 OkHttp 等框架**）。
+> 端点强制 HTTPS（`WebDavEndpoint` 与 transport 双重校验），凭据只以 `Basic` 头出现，不进异常消息与 `toString`。
+> —— 契约 §14 前置项验收（10 个 JUnit4 用例，全部离线）：上传字节与导出密文逐字节相同、`If-None-Match: *` / `If-Match` 各自正确、
+> **冲突决策下零请求**、`412` 映射为明确失败、`HEAD` 解析 ETag/Last-Modified/Length、404 → 空探测、
+> `GET` 摘要正确、`http://` 端点被拒、`Basic` 头正确、失败信息不含用户名/口令。
+> —— **未做**：凭据的密钥库读写、设置页 UI、把上传/恢复接到真实 vault（下一步）；§14 的后三项（恢复原子性、
+> 回滚默认拒绝的端到端、日志扫描）要等接上 vault 后才能验。
+
 > **（最新）WebDAV 第 3 步：决策逻辑 + 契约测试（2026-12-10 · PR #52）**
 > —— 落在 `android/core`（纯 Kotlin JVM 模块，禁 Compose/Context/SQLite/Keystore），
 > 新增 `com.pdig.core.sync.WebDavSyncDecisions`：**只做判断，不做网络与 IO**。
