@@ -117,6 +117,7 @@ jobs:
              SYNTHETIC REFERENCE DATA —— 不连接个人数据。
 
           Both are debug-signed evaluation builds, not Play Store production-signed releases.
+          未做真机验收（DEVICE_VERIFIED 不成立），也不是 STORE_READY 版本；这是自装评估包。
           SHA-256 hashes for both are in SHA256SUMS.txt.
 
           稳定直链（永远指向最新一版，不需要知道 tag 名）：
@@ -224,7 +225,7 @@ jobs:
           retention-days: 30
           compression-level: 0
 
-      - name: Publish GitHub prerelease
+      - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -246,7 +247,7 @@ jobs:
             "dist/BUILD_PROVENANCE.json#Machine-readable build provenance" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --prerelease \
+            --latest \
             --title "PDIG Android 双包（production + preview）· $SHORT_SHA" \
             --notes-file dist/RELEASE_NOTES.md
 
