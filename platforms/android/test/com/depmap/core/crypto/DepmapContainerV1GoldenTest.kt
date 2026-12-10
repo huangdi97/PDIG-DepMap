@@ -12,7 +12,7 @@ import org.junit.Test
  * 通过标准：Node encrypt → Android decrypt PASS；Android encrypt → Node decrypt PASS。
  * （Node 侧断言见 core/tests/crypto/depmap.test.ts；两侧冻结同一向量即互操作。）
  *
- * 状态：TEST READY（代码完成）。RUN = NO（本机无 JDK17/Gradle，见 BLOCKERS.md）。
+ * 状态：TEST READY（代码完成）。RUN = NO（本机无 JDK17/Gradle，见 docs/status/BLOCKERS.md）。
  */
 class DepmapContainerV1GoldenTest {
 

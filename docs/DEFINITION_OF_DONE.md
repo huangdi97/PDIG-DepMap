@@ -15,7 +15,7 @@
 | REGRESSION PASS     | `npm run check` 全绿                                                                    |
 | ARCHITECTURE PASS   | `check:architecture`（含 circular = 0）                                                 |
 | SECURITY CHECK PASS | `check:secrets` + `check:network`；涉密改动另跑 SECURITY_PRIVACY_REGRESSION_MATRIX 对照 |
-| DOCS UPDATED        | WORK_STATUS.md + 受影响 docs                                                            |
+| DOCS UPDATED        | docs/status/WORK_STATUS.md + 受影响 docs                                                |
 
 ## 按变更类型的附加门
 

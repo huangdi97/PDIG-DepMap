@@ -1,7 +1,7 @@
 import type { VerificationBasis } from './source.ts'
 
 /**
- * DepMap domain types — Schema v1 (CANONICAL_DESIGN.md §5)
+ * DepMap domain types — Schema v1 (docs/design/CANONICAL_DESIGN.md §5)
  *
  * 语义铁律 (AGENTS.md §3 / CANONICAL_DESIGN §0.4):
  * - Observation ≠ Dependency

@@ -5,7 +5,7 @@
 >
 > **2026-09-23 API36 工程全速收口轮复验注记**：本矩阵保持 **69/73**。
 > 剩余 4 格（无障碍 TalkBack 实机 / Release 签名 / Store 素材 / R8·minify）本轮再次逐格确认
-> 为真实外部 blocker / 政策项（分类见 `ANDROID_FINAL_73_AUDIT.md`、`BLOCKERS.md`）：
+> 为真实外部 blocker / 政策项（分类见 `ANDROID_FINAL_73_AUDIT.md`、`docs/status/BLOCKERS.md`）：
 >
 > - 无障碍：Compose 语义树在 API36 AVD 复验 PASS；**TalkBack 实机读屏仍需真机（E-1）**，不冒充。
 > - Release 签名：NON-PRODUCTION 签名链路在 API36 release 产物复验 PASS（apksigner v2 verify），
@@ -42,7 +42,7 @@
 > **parity 保持 29/73**（本轮为工程深度集成轮：解析器 × 解析器 × 仓库的端到端 host 验证，无新矩阵格移动）。
 > 证据（本轮新鲜实跑）：
 >
-> 1. clean `assembleHap` → `BUILD SUCCESSFUL`，HAP 3,569,752 B（sha256 `9987c443…`，见 NATIVE_MIGRATION_STATUS.md）；
+> 1. clean `assembleHap` → `BUILD SUCCESSFUL`，HAP 3,569,752 B（sha256 `9987c443…`，见 docs/goals/NATIVE_MIGRATION_STATUS.md）；
 > 2. `check-compiled-reachability.mjs --build` → **38/38 required 模块 PASS**（3 个新模块全可达 + 入 abc）；
 > 3. `run-conformance-host.mjs` → **134/134 host checks**（87 canonical + 3 元测试 + 1 domain 自检 +
 >    14 persistence + 17 repository + **12 import-pipeline**：真实微信 CSV → WechatParser →
@@ -59,7 +59,7 @@
 > 全部真实编译进 HAP；**§2 再归位 2 格（Migration v1→v2→v3、迁移失败回滚 → TESTED(host)），
 > Harmony 合计 27 → 29 / 73**。证据（本轮新鲜实跑）：
 >
-> 1. clean `assembleHap` → `BUILD SUCCESSFUL`，HAP 3,511,091 B（sha256 `1213f05a…`，见 NATIVE_MIGRATION_STATUS.md）；
+> 1. clean `assembleHap` → `BUILD SUCCESSFUL`，HAP 3,511,091 B（sha256 `1213f05a…`，见 docs/goals/NATIVE_MIGRATION_STATUS.md）；
 > 2. `check-compiled-reachability.mjs --build` → **35/35 required 模块 PASS**（4 个新模块全可达 + 入 abc）；
 > 3. `run-conformance-host.mjs` → **122/122 host checks**（87 canonical + 3 元测试 + 1 domain 自检 +
 >    14 persistence + **17 repository**：logical-key 唯一 / verify 不重复建边不 bump / retire-reactivate 同 id /
@@ -76,7 +76,7 @@
 > PersistenceSelfCheck），全部真实编译进 HAP；**§2 归位 7 格（5 TESTED + 2 IMPLEMENTED_COMPILED_NOT_RUN），
 > Harmony 合计 22 → 27 / 73**。证据（本轮新鲜实跑）：
 >
-> 1. clean `assembleHap` → `BUILD SUCCESSFUL`，HAP 3,438,086 B（sha256 `96c974fb…`，见 NATIVE_MIGRATION_STATUS.md）；
+> 1. clean `assembleHap` → `BUILD SUCCESSFUL`，HAP 3,438,086 B（sha256 `96c974fb…`，见 docs/goals/NATIVE_MIGRATION_STATUS.md）；
 > 2. `check-compiled-reachability.mjs --build` → **31/31 required 模块 PASS**（新增 5 模块全可达 + 入 abc，孤儿 0）；
 > 3. `run-conformance-host.mjs` → **105/105 host checks**（87 canonical + 3 元测试 + 1 domain 自检 +
 >    14 条新持久化测试：schema 契约 / v1→v2→v3 迁移 / evidence provenance / build-validate roundtrip /
@@ -88,7 +88,7 @@
 > **2026-09-25 Harmony N3 恢复轮（代码侧推进，用户批准重启 E-9）**：
 > 本轮把 Harmony 列从「工程已开工但表格未同步」归位为**与真实源码 + 真实执行一致**。全部证据**本轮新鲜实跑**：
 >
-> 1. `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon`（ASCII 镜像 + clean）→ `BUILD SUCCESSFUL in 1 min 3 s`；HAP 3,380,659 B（sha256 `610701e0…a9057c21`，见 NATIVE_MIGRATION_STATUS.md）。
+> 1. `hvigorw assembleHap --mode module -p product=default -p buildMode=debug --no-daemon`（ASCII 镜像 + clean）→ `BUILD SUCCESSFUL in 1 min 3 s`；HAP 3,380,659 B（sha256 `610701e0…a9057c21`，见 docs/goals/NATIVE_MIGRATION_STATUS.md）。
 > 2. `check-compiled-reachability.mjs --build` → **26/26 required 模块 reachable + 全部入 `modules.abc`（432,560 B）**；代表模块负向 probe（注入类型错误 → clean 构建必须失败）PASS；孤儿模块 = **0**（30 found / 30 reachable）。
 > 3. `run-conformance-host.mjs` → **91/91 host checks**（87 canonical + 3 conformance 元测试 + 1 domain 自检），**87 条 canonical 在真实 ArkTS 运行时逐字节复现冻结 expected，0 fail**；`HARMONY_HOST_PASS = 87/91`。
 > 4. `codegen --check` PASS（spec → generated 无漂移，禁止手改产物）。
@@ -397,7 +397,7 @@
 | 3. 安全 / 密钥 / 认证 | 10     | **2**  | JCS（jcs-rfc8785-restricted-domain）、恶意容器 bounds（depmap-bounds-and-structure-rejection）→ `CONFORMANCE_PASS`（host）。`.depmap` 容器 / Argon2id+AES-256-GCM / UTF-8 口令不做归一化 保持 `IMPLEMENTED_COMPILED_NOT_RUN`（golden/utf8 两条 canonical 均 DEVICE-BLOCKED；Argon2 NAPI 已真实绑定，执行面需设备）。密钥库 / 库加密 / 生物认证 / 截图保护 / 日志脱敏 = NOT_STARTED（无 ArkTS security 层）。                                                                                                                                  |
 | 4. 导入 / 解析        | 7      | **7**  | parser 22/22 host PASS：WeChat 7 / CSV 8 / OFX 6 / QFX 2 / GB18030 2 / 编码规范（BOM·CRLF·CR-only）全部覆盖，含 malformed-ofx、bad-line 等坏行保守拒绝用例。                                                                                                                                                                                                                                                                                                                                                                                  |
 | 5. UI                 | 22     | 0      | 仅 `pages/Index.ets` 单页；产品级页面未实现（NOT_STARTED，无虚假进度）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| 6. 工程 / 发布        | 8      | **1**  | 「单测 / 集成测试」→ `TESTED`（hvigor test：**91 checks** = 87 canonical + 3 conformance 元测试 + 1 domain 自检，0 fail）。真实 Build 保持 `IMPLEMENTED`（本轮 fresh：67s BUILD SUCCESSFUL，HAP 3,380,659 B，sha256 见 NATIVE_MIGRATION_STATUS.md）。设备 E2E / 性能 smoke = NOT_RUN；无障碍 NOT_STARTED；Release 签名 BLOCKED（AGC）；Store metadata NOT_STARTED。                                                                                                                                                                           |
+| 6. 工程 / 发布        | 8      | **1**  | 「单测 / 集成测试」→ `TESTED`（hvigor test：**91 checks** = 87 canonical + 3 conformance 元测试 + 1 domain 自检，0 fail）。真实 Build 保持 `IMPLEMENTED`（本轮 fresh：67s BUILD SUCCESSFUL，HAP 3,380,659 B，sha256 见 docs/goals/NATIVE_MIGRATION_STATUS.md）。设备 E2E / 性能 smoke = NOT_RUN；无障碍 NOT_STARTED；Release 签名 BLOCKED（AGC）；Store metadata NOT_STARTED。                                                                                                                                                                |
 | **合计**              | **73** | **22** | 计数口径不变：`TESTED` 及以上（CONFORMANCE_PASS / RUNTIME_VERIFIED / TESTED）才计「已完成」；`IMPLEMENTED_COMPILED_NOT_RUN` 不计。`RUNTIME_VERIFIED` 本轮 **0** 格（设备面未动）。                                                                                                                                                                                                                                                                                                                                                            |
 
 ### 69 的来源（逐节重算，不做 `62 + 完成项` 这类推算）

@@ -415,7 +415,7 @@ function emitArkTS() {
  *   属第二真相源，故改为生成。
  *
  * 字段集合的选择（重要）：spec 里每个 relation 还带 `verificationPolicy` /
- * `impactSemantics`，而 **Android 冻结基准（ANDROID_NATIVE_CORE_FREEZE.md）没有这两个字段**。
+ * `impactSemantics`，而 **Android 冻结基准（docs/platform/ANDROID_NATIVE_CORE_FREEZE.md）没有这两个字段**。
  * 此处只发射 Android 冻结版那 7 个字段 —— 目的是 parity，不是超前。
  * 两个字段的差异仍记录在审计报告中。
  */

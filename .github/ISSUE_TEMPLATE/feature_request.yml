@@ -7,7 +7,7 @@ body:
     value: |
       ## 先看范围
 
-      以下内容**明确不在当前范围**，提议会被关闭并指向 `FUTURE.md`：
+      以下内容**明确不在当前范围**，提议会被关闭并指向 `docs/ops/FUTURE.md`：
       Open Banking · 云同步 · AI/LLM 自动决策 · 手机号/邮箱 capability ·
       GitHub/Domain/Cloud 图谱 · 支付宝专属解析器 · iOS N4（BLOCKED_BY_MACOS）。
 

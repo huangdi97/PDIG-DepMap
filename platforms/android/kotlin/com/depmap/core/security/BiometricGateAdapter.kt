@@ -14,7 +14,7 @@ import kotlin.coroutines.resume
  * 安全语义：取消 / 失败 / 未注册时返回 ok=false，调用层不得进入数据层。
  *
  * 状态：IMPLEMENTED（代码完成）。COMPILED / TESTED / DEVICE_VERIFIED = NO
- * （当前 Windows 环境无 Android SDK / JDK17，见 BLOCKERS.md）。
+ * （当前 Windows 环境无 Android SDK / JDK17，见 docs/status/BLOCKERS.md）。
  */
 class BiometricGateAdapter(private val activity: FragmentActivity) : BiometricGate {
 

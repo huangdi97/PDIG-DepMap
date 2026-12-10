@@ -171,6 +171,6 @@ force push、history rewrite。
 | `tools/conformance/run.mjs`              | 统一 Conformance Gate                    |
 | `LEGACY_REFERENCE_MANIFEST.md`           | Legacy 冻结身份卡                        |
 | `LEGACY_BEHAVIOR_CORRECTIONS.md`         | 旧实现真实缺陷                           |
-| `NATIVE_MIGRATION_STATUS.md`             | 当前进度（每次运行后更新）               |
-| `NATIVE_PARITY_MATRIX.md`                | 功能 parity 矩阵                         |
+| `docs/goals/NATIVE_MIGRATION_STATUS.md`  | 当前进度（每次运行后更新）               |
+| `docs/goals/NATIVE_PARITY_MATRIX.md`     | 功能 parity 矩阵                         |
 | `conformance/reports/`                   | 跨端 Conformance 逐用例结果（CI 生成）   |

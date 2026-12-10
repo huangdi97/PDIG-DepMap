@@ -4,7 +4,7 @@ import XCTest
  * DEPMAP_CONTAINER_V1 Golden Vector — iOS/Swift 测试（需 macOS 执行）。
  * 冻结值与 Node reference / Android Kotlin 完全一致 → 三端互操作。
  *
- * 状态：TEST READY（代码完成）。RUN = NO（无 macOS/Xcode，见 BLOCKERS.md）。
+ * 状态：TEST READY（代码完成）。RUN = NO（无 macOS/Xcode，见 docs/status/BLOCKERS.md）。
  */
 
 enum Golden {
@@ -24,16 +24,16 @@ final class DepmapContainerV1Tests: XCTestCase {
         // iOS 实现接入 Argon2id（C 参考实现）后启用：
         // let pt = try DepmapContainerV1.decrypt(containerJson, password: Golden.password)
         // XCTAssertEqual(String(data: Data(pt), encoding: .utf8), Golden.plaintext)
-        throw XCTSkip("iOS argon2id bridge pending — requires macOS/Xcode (BLOCKERS.md)")
+        throw XCTSkip("iOS argon2id bridge pending — requires macOS/Xcode (docs/status/BLOCKERS.md)")
     }
 
     func testWrongPasswordFails() throws {
-        throw XCTSkip("iOS argon2id bridge pending — requires macOS/Xcode (BLOCKERS.md)")
+        throw XCTSkip("iOS argon2id bridge pending — requires macOS/Xcode (docs/status/BLOCKERS.md)")
     }
 
     func testMaliciousBoundsRejectedBeforeKdf() throws {
         // bounds 校验是纯 Swift 逻辑，接入容器模块后即可测：
         // XCTAssertThrowsError(try DepmapContainerV1.validateBounds(maliciousHeader))
-        throw XCTSkip("pending Xcode environment (BLOCKERS.md)")
+        throw XCTSkip("pending Xcode environment (docs/status/BLOCKERS.md)")
     }
 }

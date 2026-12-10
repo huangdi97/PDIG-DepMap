@@ -35,7 +35,7 @@ Apache-2.0 —— 那是一次显式的许可变更（需要更新 `LICENSE`、�
 
 ## 3. 第三方与 Legacy 部分
 
-- 仓库根目录的 `THIRD_PARTY_NOTICES.md` 记录第三方组件；内嵌地球纹理来自 NASA 公有领域影像，
+- 仓库根目录的 `docs/legal/THIRD_PARTY_NOTICES.md` 记录第三方组件；内嵌地球纹理来自 NASA 公有领域影像，
   清单与 sha256 见 `spec/ui-vnext/assets/ASSET_MANIFEST.json`。
 - `app/`（LEGACY_REFERENCE，旧 uni-app x 版本）与 `platforms/` 下的 UTS 产物依赖 DCloud 的运行时与
   工具链。**MIT 只覆盖本项目自己的代码**，不改变 DCloud 组件的授权条款；若要分发这些产物，需另行

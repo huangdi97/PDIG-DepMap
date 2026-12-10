@@ -5,7 +5,7 @@
  * 2. lockfile 与 package.json 同步（npm ci --dry-run 的 lockfile 一致性检查）
  * 3. npm audit（网络可用时）：生产依赖 0 high/critical；dev-only moderate 允许（须登记于
  *    docs/DEPENDENCY_POLICY.md）；audit 不可用则如实报告 NOT_RUN，不失败
- * 4. 直接依赖许可证快照与 THIRD_PARTY_NOTICES.md 对照：GPL/AGPL/SSPL/BUSL/未知 → REVIEW_REQUIRED
+ * 4. 直接依赖许可证快照与 docs/legal/THIRD_PARTY_NOTICES.md 对照：GPL/AGPL/SSPL/BUSL/未知 → REVIEW_REQUIRED
  * exit 0 = PASS。
  */
 import { execSync } from 'node:child_process'

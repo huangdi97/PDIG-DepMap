@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PDIG runtime-sweep tooling: extract the 73 feature rows from NATIVE_PARITY_MATRIX.md
+// PDIG runtime-sweep tooling: extract the 73 feature rows from docs/goals/NATIVE_PARITY_MATRIX.md
 // into a machine-readable JSON seed (single source of truth for RUNTIME_ACCEPTANCE_MATRIX).
 //
 // Usage: node tools/runtime/extract-parity.mjs  ->  runtime/seed-features.json
@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const matrixPath = join(root, "NATIVE_PARITY_MATRIX.md");
+const matrixPath = join(root, "docs/goals/NATIVE_PARITY_MATRIX.md");
 const outPath = join(root, "runtime", "seed-features.json");
 
 const text = readFileSync(matrixPath, "utf8");

@@ -15,7 +15,7 @@ import com.depmap.core.schema.DepmapSchemaV1
  * - 数据库文件离线打开不可读（SQLCipher 全库加密）。
  *
  * 状态：IMPLEMENTED（代码完成）。COMPILED / TESTED / DEVICE_VERIFIED = NO
- * （当前 Windows 环境无 Android SDK / JDK17，见 BLOCKERS.md）。
+ * （当前 Windows 环境无 Android SDK / JDK17，见 docs/status/BLOCKERS.md）。
  */
 class SqlCipherSecureDatabaseAdapter(
     private val context: Context,

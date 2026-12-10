@@ -5,7 +5,7 @@ package com.depmap.core.schema
  * 三端逻辑 Schema 必须一致（CANONICAL_DESIGN §8.2）。
  * 变更只允许 correctness/security/interoperability 修订，且三端同步。
  *
- * 状态：IMPLEMENTED（与 Core DDL 同步维护）。COMPILED = NO（见 BLOCKERS.md）。
+ * 状态：IMPLEMENTED（与 Core DDL 同步维护）。COMPILED = NO（见 docs/status/BLOCKERS.md）。
  */
 object DepmapSchemaV1 {
     const val VERSION = 1

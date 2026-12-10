@@ -1,13 +1,13 @@
 # HISTORY — 已从工作树移除的历史文档
 
 > 这个文件只做一件事：说明**哪些文档曾经存在、为什么被移除、怎么找回来**。
-> 它不是真相源，也不记录当前状态；当前状态见 `WORK_STATUS.md`，契约见 `spec/` 与 `CANONICAL_DESIGN.md`。
+> 它不是真相源，也不记录当前状态；当前状态见 `docs/status/WORK_STATUS.md`，契约见 `spec/` 与 `docs/design/CANONICAL_DESIGN.md`。
 
 ## 规则
 
 一次性产物不进仓库：轮次报告、审计快照、构建日志、交接文档、证据清单、验收矩阵、分支合并记录 —— 这些内容的价值随时间归零，留在工作树里只会让人误读成现状。
 
-**需要保留的是**：治理规则（`AGENTS.md`）、产品语义（`CANONICAL_DESIGN.md` / `spec/`）、当前目标（`GOAL_*`）、当前状态与阻塞（`WORK_STATUS.md` / `BLOCKERS.md`）、仍然有效的契约与运行手册（`docs/*_POLICY.md`、`docs/*_RUNBOOK.md`、`docs/*_CONTRACT.md`、`SECURITY.md`、`PRIVACY_POLICY_DRAFT.md`）。
+**需要保留的是**：治理规则（`AGENTS.md`）、产品语义（`docs/design/CANONICAL_DESIGN.md` / `spec/`）、当前目标（`GOAL_*`）、当前状态与阻塞（`docs/status/WORK_STATUS.md` / `docs/status/BLOCKERS.md`）、仍然有效的契约与运行手册（`docs/*_POLICY.md`、`docs/*_RUNBOOK.md`、`docs/*_CONTRACT.md`、`SECURITY.md`、`docs/legal/PRIVACY_POLICY_DRAFT.md`）。
 
 ## 怎么找回
 
@@ -80,15 +80,15 @@ git show <commit>^:docs/NETWORK_AUDIT.md                     # 取回内容
 
 按同一判据又删 5 份，都是"当时是合同 / 登记表，现在已经有更权威或更新的载体"：
 
-| 文件                                             | 原标题                          | 最后修改   | 行数 | 替代它的东西                                                                         |
-| ------------------------------------------------ | ------------------------------- | ---------- | ---- | ------------------------------------------------------------------------------------ |
-| `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`           | 跨端 Conformance 矩阵           | 2026-09-24 | 319  | `conformance/reports/`（CI 生成）+ `NATIVE_PARITY_MATRIX.md`                         |
-| `ANDROID_VISUAL_CONTRACT.md`                     | Android Human Main Set 视觉契约 | 2026-10-13 | 243  | `spec/ui-vnext/`、`docs/DESIGN_SYSTEM.md`、`docs/uiux/PDIG_UIUX_DIRECTION_FREEZE.md` |
-| `NATIVE_EXTERNAL_BLOCKERS.md`                    | 外部 blocker 登记表             | 2026-09-24 | 54   | `BLOCKERS.md`（同一批条目早已并入）                                                  |
-| `PLATFORM_TRANSLATION_CONTRACT.md`               | 跨端翻译合同                    | 2026-10-02 | 57   | `spec/ui-vnext/` 与三端实现                                                          |
-| `个人数字基础设施图谱_…_v2.0-R1_…_2026-09-15.md` | 完整设计与工程母版 v2.0-R1      | 2026-09-15 | 2192 | `CANONICAL_DESIGN.md`（产品语义）+ `spec/`（契约）+ `GOAL_PDIG_NATIVE_MIGRATION.md`  |
+| 文件                                             | 原标题                          | 最后修改   | 行数 | 替代它的东西                                                                                               |
+| ------------------------------------------------ | ------------------------------- | ---------- | ---- | ---------------------------------------------------------------------------------------------------------- |
+| `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`           | 跨端 Conformance 矩阵           | 2026-09-24 | 319  | `conformance/reports/`（CI 生成）+ `docs/goals/NATIVE_PARITY_MATRIX.md`                                    |
+| `ANDROID_VISUAL_CONTRACT.md`                     | Android Human Main Set 视觉契约 | 2026-10-13 | 243  | `spec/ui-vnext/`、`docs/DESIGN_SYSTEM.md`、`docs/uiux/PDIG_UIUX_DIRECTION_FREEZE.md`                       |
+| `NATIVE_EXTERNAL_BLOCKERS.md`                    | 外部 blocker 登记表             | 2026-09-24 | 54   | `docs/status/BLOCKERS.md`（同一批条目早已并入）                                                            |
+| `PLATFORM_TRANSLATION_CONTRACT.md`               | 跨端翻译合同                    | 2026-10-02 | 57   | `spec/ui-vnext/` 与三端实现                                                                                |
+| `个人数字基础设施图谱_…_v2.0-R1_…_2026-09-15.md` | 完整设计与工程母版 v2.0-R1      | 2026-09-15 | 2192 | `docs/design/CANONICAL_DESIGN.md`（产品语义）+ `spec/`（契约）+ `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md` |
 
-`ANDROID_NATIVE_CORE_FREEZE.md` 保留：`harmony/` 的 `Entities.ets` / `Relations.ets` 与
+`docs/platform/ANDROID_NATIVE_CORE_FREEZE.md` 保留：`harmony/` 的 `Entities.ets` / `Relations.ets` 与
 `tools/codegen/generate.mjs` 直接引用它作为生成代码的依据。
 
 同轮还移除了三个已失去依赖的产物：`docs/uiux/gallery/index.html`（引用的 `artifacts/runtime-evidence/...`

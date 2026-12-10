@@ -4,7 +4,7 @@
 
 Status: ACCEPTED
 
-`CANONICAL_DESIGN.md` is the only product/domain/schema/impact baseline.
+`docs/design/CANONICAL_DESIGN.md` is the only product/domain/schema/impact baseline.
 Older v0.4.1/R1/R2 patch files are superseded.
 
 ## D-002 — Three-platform application stack

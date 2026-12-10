@@ -1,5 +1,23 @@
+> **（最新）根目录瘦身：26 份文档按主题进 `docs/`（2026-12-10 · PR #49）**
+> —— 根目录从 32 份 md 降到 **6 份**：`README.md`、`AGENTS.md`、`CONTRIBUTING.md`、`SECURITY.md`、
+> 以及 `LEGACY_REFERENCE_MANIFEST.md` / `LEGACY_BEHAVIOR_CORRECTIONS.md`。
+> —— 迁入 `docs/design/`（CANONICAL_DESIGN、DESIGN、PRODUCT、PRODUCT_ERROR_CATALOG）、
+> `docs/goals/`（GOAL_* ×2、NATIVE_MIGRATION_STATUS、NATIVE_PARITY_MATRIX）、
+> `docs/status/`（WORK_STATUS、BLOCKERS）、`docs/quality/`（QUALITY_GATES_V1）、
+> `docs/platform/`（Android 6 份）、`docs/legal/`（LICENSE_DECISION、THIRD_PARTY_NOTICES、隐私 2 份）、
+> `docs/ops/`（FUTURE、DECISION_LOG、GIT_OPS、WEB_ARCHITECTURE、SOURCE_ADAPTER_CONTRACT）。
+> —— **为什么 LEGACY 两份留在根目录**：`fixtures/` 里 131 个 JSON 用 `LEGACY_REFERENCE_MANIFEST.md`
+> 作为来源标注、3 个用 `LEGACY_BEHAVIOR_CORRECTIONS.md`；改文件名等于改 fixtures 字节，
+> 必须连同 conformance expected 一起重生成 —— 不值得为一个路径做这件事。
+> —— 引用同步：71 个文件里的路径已改写（含 `core/src/**`、`platforms/**`、`tools/**` 的注释与
+> `tools/runtime/extract-parity.mjs` 的真实路径常量）；README 索引改指新路径；
+> 顺手修掉 3 处指向已不存在 `STORE_EXTERNAL_BLOCKERS.md` 的死引用（改指 `docs/status/BLOCKERS.md`）。
+> —— 新增 `AGENTS.md` §26.1 目录约定：根目录不是分类树，新文档先归主题。
+> —— 验证：全仓 md 相对链接扫描仅剩 1 处历史遗留（`third_party/argon2/README.md` → `argon2-specs.pdf`，
+> 与本次改动无关）；`prettier --check` 文档门禁全绿。
+
 > **（最新）License 定为 MIT + 稳定直链 + README 配图（2026-12-09 · PR #47）**
-> —— License：新增 MIT `LICENSE`；`LICENSE_DECISION.md` 从 TBD 改为 **DECIDED — MIT**（保留"为什么曾经 TBD"的
+> —— License：新增 MIT `LICENSE`；`docs/legal/LICENSE_DECISION.md` 从 TBD 改为 **DECIDED — MIT**（保留"为什么曾经 TBD"的
 > 历史，并写明 MIT 无明示专利条款这一取舍）；`core/`、`web/` 的 `package.json` 加 `"license": "MIT"`；
 > README 许可段改为指向 `LICENSE`。
 > —— 下载：release 除带 sha 的文件名外，额外上传固定名 `PDIG-Android-Production-debug.apk`，
@@ -24,15 +42,15 @@
 
 > **（最新）文档准入第二批：根目录再删 5 份（2026-12-09 · PR #45）**
 > —— 上一轮标为"未决"的四份 + `CROSS_PLATFORM_CONFORMANCE_MATRIX.md`，按同一判据全部删除：
-> Conformance 矩阵 → `conformance/reports/`（CI 生成）+ `NATIVE_PARITY_MATRIX.md`；Android 视觉契约 →
+> Conformance 矩阵 → `conformance/reports/`（CI 生成）+ `docs/goals/NATIVE_PARITY_MATRIX.md`；Android 视觉契约 →
 > `spec/ui-vnext/` + `docs/DESIGN_SYSTEM.md` + `docs/uiux/PDIG_UIUX_DIRECTION_FREEZE.md`；
-> 外部 blocker 登记表 → `BLOCKERS.md`；跨端翻译合同 → `spec/ui-vnext/` 与三端实现；
-> 中文母版 v2.0-R1（2192 行）→ `CANONICAL_DESIGN.md` + `spec/` + `GOAL_PDIG_NATIVE_MIGRATION.md`。
-> —— **保留** `ANDROID_NATIVE_CORE_FREEZE.md`：`harmony/` 的 `Entities.ets` / `Relations.ets` 与
+> 外部 blocker 登记表 → `docs/status/BLOCKERS.md`；跨端翻译合同 → `spec/ui-vnext/` 与三端实现；
+> 中文母版 v2.0-R1（2192 行）→ `docs/design/CANONICAL_DESIGN.md` + `spec/` + `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md`。
+> —— **保留** `docs/platform/ANDROID_NATIVE_CORE_FREEZE.md`：`harmony/` 的 `Entities.ets` / `Relations.ets` 与
 > `tools/codegen/generate.mjs` 直接引用它作为生成代码依据，删除会让生成器失去出处。
 > —— 引用同步（语义改写，不是机械替换）：`CONTRIBUTING` / `GOAL_PDIG_NATIVE_MIGRATION` / `NATIVE_MIGRATION_STATUS` /
 > `docs/CONFORMANCE` / `docs/NATIVE_MIGRATION` 指向 `conformance/reports/`；`NATIVE_MIGRATION_STATUS` 的
-> 外部 blocker 指向 `BLOCKERS.md`；`BLOCKERS.md` 里的翻译合同指向 `spec/ui-vnext/`；`WORK_STATUS` 的历史条目加"已移除"标注。
+> 外部 blocker 指向 `docs/status/BLOCKERS.md`；`docs/status/BLOCKERS.md` 里的翻译合同指向 `spec/ui-vnext/`；`WORK_STATUS` 的历史条目加"已移除"标注。
 > —— 结果：根目录 md **37 → 32**，`docs/` **123 → 71**（含新增的 `docs/HISTORY.md` 索引）。
 
 > **（最新）文档准入：清掉 56 份历史产物，并把它变成规则（2026-12-09 · PR #44）**
@@ -61,13 +79,13 @@
 > —— 删除 8 份（-2110 行，均可从 git 历史取回）：`QUALITY_GATES.md`（自述被 V1 取代）、
 > `TAG_REWRITE_MAP.md`（被 `docs/TAG_REWRITE_MAP_2026-12-06.md` 取代，且它映射的 ref 之后又被重写两次）、
 > `SCHEMA_V2_MIGRATION_SPEC.md`（零引用，内容被 `docs/SCHEMA_V2.md` + `docs/MIGRATION_V1_V2.md` 覆盖）、
-> `NEXT_BACKLOG.md`（被 `FUTURE.md` 取代）、`MVP_ACCEPTANCE.md`（MVP01 期清单，零引用）、
+> `NEXT_BACKLOG.md`（被 `docs/ops/FUTURE.md` 取代）、`MVP_ACCEPTANCE.md`（MVP01 期清单，零引用）、
 > `CODEBASE_ARCHITECTURE_MAP.md`（09-23 快照，缺 `ios/` `harmony/` `web/`，引用已删除的 `GLOBAL_ARCHITECTURE_AUDIT.md`）、
-> `个人数字依赖图_完整设计母版_v0.4_截至2026-09-06.md`（与 `CANONICAL_DESIGN.md` 只差 89 增 / 21 删）、
+> `个人数字依赖图_完整设计母版_v0.4_截至2026-09-06.md`（与 `docs/design/CANONICAL_DESIGN.md` 只差 89 增 / 21 删）、
 > `个人数字基础设施图谱_母版差异说明_v2.0-R1_to_v2.1-R1_2026-09-22.md`（对应的 v2.1-R1 母版在仓库里不存在）。
-> —— 引用同步：`feature_request.yml`、`docs/SCENARIO_CATALOG_FUTURE.md` 改指 `FUTURE.md`；
-> `QUALITY_GATES_V1.md` 与 `docs/TAG_REWRITE_MAP_2026-12-06.md` 的措辞改为指向 git 历史。
-> —— 假陈述修正：`CANONICAL_DESIGN.md` 头部仍写"应用层改为 uni-app x Vapor + UTS"作为工程路线，
+> —— 引用同步：`feature_request.yml`、`docs/SCENARIO_CATALOG_FUTURE.md` 改指 `docs/ops/FUTURE.md`；
+> `docs/quality/QUALITY_GATES_V1.md` 与 `docs/TAG_REWRITE_MAP_2026-12-06.md` 的措辞改为指向 git 历史。
+> —— 假陈述修正：`docs/design/CANONICAL_DESIGN.md` 头部仍写"应用层改为 uni-app x Vapor + UTS"作为工程路线，
 > 与 AGENTS §24.5（三端原生冻结）冲突 → 加注说明技术栈部分被 §24.5 覆盖、最高真相源是 `spec/`；
 > 产品 / Schema / Impact / 安全语义**一字未改**。
 > —— README：安装表原先只列 preview APK，读者找不到真实产品面 → 现在两个 APK 都列、写清哪个会写入自己的数据、
@@ -77,7 +95,7 @@
 > —— 当时标为"未决"的四份，已在随后一轮按同一判据删除（见本文件顶部条目）：`个人数字基础设施图谱_…_v2.0-R1_…`（2192 行，
 > 与 `CANONICAL_DESIGN` 零共享标题、覆盖更全，但无人引用且不在必读清单，构成第二个"真相源"）、
 > `ANDROID_VISUAL_CONTRACT.md`（引用已删除的 `artifacts/runtime-evidence/…`）、
-> `NATIVE_EXTERNAL_BLOCKERS.md`（与 `BLOCKERS.md` 重复）、`PLATFORM_TRANSLATION_CONTRACT.md`。
+> `NATIVE_EXTERNAL_BLOCKERS.md`（与 `docs/status/BLOCKERS.md` 重复）、`PLATFORM_TRANSLATION_CONTRACT.md`。
 
 > **（最新）CI 真相修复：重新点亮四个指向已删分支的工作流（2026-12-09 · PR #41 已合并 `main` = `e782044a`）**
 > —— 发现：`phone-pixels` / `tablet-pixels` / `production-rehearsal` / `postfreeze-production-evidence`
@@ -212,7 +230,7 @@
 > `PIXEL_REFERENCE_LIMITATION`（仓库参考图仍 ≈320×213）、`PRODUCTION_CUTOVER`（取证用的两把 key 构建
 > 不等于批准 cutover 上线，仍 HOLD）、`STORE_RELEASE = NOT_READY`。
 > —— **并入 main（2026-11-12）**：`fix/tablet-capture-swipe` 已 merge 进 main（merge commit `3c60fc6c`；唯一冲突
-> `WORK_STATUS.md` 的 2026-10-30 Web 段已按 main 的 11-10 重跑口径解决并留注），随后 `c07e5a85`（文档 prettier 门修复）、
+> `docs/status/WORK_STATUS.md` 的 2026-10-30 Web 段已按 main 的 11-10 重跑口径解决并留注），随后 `c07e5a85`（文档 prettier 门修复）、
 > `33a53359`（证据语义子集入库）。合并后 main 的验证：
 > CI（push `33a53359`）**4/4 success**（Android core JVM+conformance / Android app JVM tests + assembleDebug / Canonical / Harmony static）；
 > web-vnext（`c07e5a85`）**success**（Web source gates / Core·Canonical / Playwright chromium·firefox·webkit / 视觉矩阵）；
@@ -473,7 +491,7 @@
 > - 同轮修复并验证：① `safe_bottom` 由 `height-80` 改为内容容器真实底部（实测 1523 ≤ 1536，"3px 越界"确认为误判）；② 采集脚本 3 处设备几何（`am start -W`、`device_metrics`、`device_size_wh` 的 Physical→Override）；③ 取证确定性（`pm clear` + 重新 seed）；④ 计划 stale（版本 6 vs 8）时先点「重新分析当前影响」，已验证版本对齐。
 > - 由此 `ANDROID_REFERENCE_FREEZE` **保持 HOLD**，唯一未关闭项为 tablet 1.5 的阻断态渲染问题；`HUMAN_VISUAL_ACCEPTANCE` 仍 `NOT_RUN`。
 >   **（2026-11-12 更新）**：该等待项已关闭，`ANDROID_REFERENCE_FREEZE = PASS`（owner 批准，范围=Production post-freeze evidence 面）；`HUMAN_VISUAL_ACCEPTANCE` 仍 `NOT_RUN`。
-> - 验收矩阵：`WEB_VNEXT_ACCEPTANCE_MATRIX.json`；报告：`WEB_VNEXT_FINAL_REPORT.md`；架构/安全/运行时/产品/视觉：`WEB_ARCHITECTURE.md`、`WEB_SECURITY_MODEL.md`、`WEB_RUNTIME_ACCEPTANCE.md`、`WEB_PRODUCT_ACCEPTANCE.md`、`WEB_VISUAL_ACCEPTANCE.md`。
+> - 验收矩阵：`WEB_VNEXT_ACCEPTANCE_MATRIX.json`；报告：`WEB_VNEXT_FINAL_REPORT.md`；架构/安全/运行时/产品/视觉：`docs/ops/WEB_ARCHITECTURE.md`、`WEB_SECURITY_MODEL.md`、`WEB_RUNTIME_ACCEPTANCE.md`、`WEB_PRODUCT_ACCEPTANCE.md`、`WEB_VISUAL_ACCEPTANCE.md`。
 > - 自动发布：`.github/workflows/publish-web.yml` 已在 main 上；`website/app/**` 变更即发布到 `gh-pages/app`，其它页面不动，无变化时自动跳过。
 
 > **（当前）ANDROID UI vNext · Human Fix（2026-10-03，Human Review 定向修复轮）**
@@ -682,8 +700,8 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
 > **⚠ 2026-09-15 技术栈已变更**：Production 切换为三端原生（Kotlin/Swift/ArkTS），
 > 彻底退出 uni-app x / UTS / DCloud。本文件 2026-09-15 之前的内容属于
 > **Legacy 阶段**，其结论对旧实现仍然有效，但**不再是产品未来**。
-> 当前进度见 `NATIVE_MIGRATION_STATUS.md`。
-> 详见 `GOAL_PDIG_NATIVE_MIGRATION.md`、`docs/ADR_NATIVE_MIGRATION.md`。
+> 当前进度见 `docs/goals/NATIVE_MIGRATION_STATUS.md`。
+> 详见 `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md`、`docs/ADR_NATIVE_MIGRATION.md`。
 > 分支历史：`feat/mvp02-global-source`（MVP02，tag v0.2.0-mvp02）→ `engineering/baseline-v1`
 > （Engineering Baseline V1 PASS，2026-09-13）→ `feat/mvp03-living-graph`（MVP03，tag v0.3.0-mvp03）
 > → `feat/mvp03-living-graph`（Production RC V1，2026-09-13）
@@ -702,7 +720,7 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
 > `ANDROID_PRODUCTION_RELEASE_READY = BLOCKED_BY_PRODUCTION_SIGNING`、D-16 CLOSED。
 > 本轮**不再把 Android 62/73 往 73/73 堆**。
 > ① 新增 `ANDROID_NATIVE_CORE_HANDOFF = PASS`（**不替代** N2 / release readiness）
-> → `ANDROID_NATIVE_CORE_FREEZE.md`；Android 转入 `CORE_FROZEN / MAINTENANCE_ONLY`；
+> → `docs/platform/ANDROID_NATIVE_CORE_FREEZE.md`；Android 转入 `CORE_FROZEN / MAINTENANCE_ONLY`；
 > 剩余 11 格按 ENGINEERING_NOT_YET_VERIFIED(7) / RUNTIME_ENVIRONMENT_BLOCKED(2) /
 > RELEASE_EXTERNAL_BLOCKED(1) / STORE_PREPARATION(1) 分类保留在 N2 Backlog。
 > ② **Git 尾项收口**：实查 HEAD `bc2eeb8` → 提交 `6053f3c`（三端 codegen 产物 + `legacy/README.md` 入库，
@@ -834,7 +852,7 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
     `IMPLEMENTED_COMPILED_NOT_RUN` = 只有源码 + 编译证据；**RUNTIME_VERIFIED 一格未增**（设备面不可用，
     `HARMONY_RUNTIME_E2E = RUNTIME_NOT_RUN`，华为账号 + 模拟器镜像为唯一外部依赖 E-9）。
     明细：§1 12 CP + 3 ICNR · §2 0（无 ArkTS repository 层）· §3 2 CP + 3 ICNR · §4 7 CP（parser 22/22）·
-    §5 0（UI 仅 Index.ets）· §6 1 TESTED（host 单测 91 checks）。逐格见 `NATIVE_PARITY_MATRIX.md`。
+    §5 0（UI 仅 Index.ets）· §6 1 TESTED（host 单测 91 checks）。逐格见 `docs/goals/NATIVE_PARITY_MATRIX.md`。
   - 回归：core `npm run check` 全绿（453/453，architecture circular=0，network/secrets/ui 全 PASS）；
     修复 1 个 v0.2.0 既有文档格式回归（desktop-download-smoke.md prettier 空行，仅格式零内容）；
     `spec/`、`fixtures/`、`conformance/expected/` 零改动；未进入 iOS N4（E-8 需 macOS）。
@@ -861,7 +879,7 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
     phase/verification 全人话，ImpactScreen/PlanScreen/VerificationScreen 的 wire 上屏点清掉、actionId/nodeId
     泄漏清除、graphRevision 三行移除）；版本 0.2.0 全端统一；内容区 focusable（键盘可达）。
   - 双端一致性文档：PRODUCT_TERMINOLOGY_V0_2.md（术语词典）、PRODUCT_EXPERIENCE_MAP_V0_2.md（14 用户任务×八问）、
-    DUAL_CLIENT_EXPERIENCE_MATRIX_V0_2.md、PRODUCT_ERROR_CATALOG.md（10 类错误×四问）、docs/user/ 五份用户指南、
+    DUAL_CLIENT_EXPERIENCE_MATRIX_V0_2.md、docs/design/PRODUCT_ERROR_CATALOG.md（10 类错误×四问）、docs/user/ 五份用户指南、
     README v0.2.0 安装/场景章节。
   - 门禁与测试（全部真实执行）：core `npm run check` PASS（453/453 + architecture 0 + network 0 + secrets 0）；
     quality `check-quality.mjs` VERDICT **PASS**（10 项计数 0）；Android `:core:test` 71/71、`:app:testDebugUnitTest`
@@ -948,12 +966,12 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
     （`scripts/release/`），可复现。
 - Phase: **ANDROID API36 工程全速收口（ANDROID_2026_PRODUCTION_REALITY_CLOSURE）** —— Harmony/iOS **PAUSED**（契约 Boundary）
 - 本轮 Gate：**`ANDROID_CANONICAL_FREEZE = PASS`**（基线 tag `v0.3.0-android-canonical-freeze`）+ **`ANDROID_API36_READY = PASS`（工程可验证范围）**
-- 本轮新增/更新的文档：`ANDROID_PLATFORM_BASELINE.md`（新建）· `ANDROID_VERSIONING_POLICY.md`（新建）·
+- 本轮新增/更新的文档：`docs/platform/ANDROID_PLATFORM_BASELINE.md`（新建）· `docs/platform/ANDROID_VERSIONING_POLICY.md`（新建）·
   `ANDROID_16_API36_CLOSURE_REPORT.md`（新建）· `ANDROID_PLAY_CONSOLE_READINESS.md`（新建）·
   `ANDROID_STORE_COMPLIANCE_REPORT.md`（新建）· `ANDROID_CLOSED_TEST_PLAN.md`（新建）·
   `ANDROID_REAL_DEVICE_FINAL_REPORT.md`（新建，如实 BLOCKED）· `REAL_DATA_PILOT_0_REPORT.md`（新建，如实未执行）·
-  `ANDROID_PRODUCTION_RC_MANIFEST.md`（新建，NON-PROD 签名产物）· `ANDROID_RELEASE_IDENTITY_DECISION.md`（TARGET_SDK→36）·
-  `NATIVE_PARITY_MATRIX.md` / `NATIVE_RELEASE_MATRIX.md` / `NATIVE_MIGRATION_STATUS.md`（API36 轮注记）
+  `ANDROID_PRODUCTION_RC_MANIFEST.md`（新建，NON-PROD 签名产物）· `docs/platform/ANDROID_RELEASE_IDENTITY_DECISION.md`（TARGET_SDK→36）·
+  `docs/goals/NATIVE_PARITY_MATRIX.md` / `NATIVE_RELEASE_MATRIX.md` / `docs/goals/NATIVE_MIGRATION_STATUS.md`（API36 轮注记）
 - Current gate focus: **`ANDROID_PRODUCT_COMPLETE = PASS`** / **`N2_ANDROID_FULL_PARITY = PARTIAL_WITH_REPORT（69/73）`** /
   **`ANDROID_SIGNING_READY = BLOCKED_BY_MISSING_PRODUCTION_KEYSTORE`**（NON-PROD 签名链路已验证，不以 non-prod 冒充）/
   **`ANDROID_REAL_DEVICE_VERIFIED = BLOCKED_BY_MISSING_REAL_DEVICE`**
@@ -964,11 +982,11 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
 - **API36 行为 Gate（见 `ANDROID_16_API36_CLOSURE_REPORT.md`）**：`EDGE_TO_EDGE_API36 = PASS` /
   `PREDICTIVE_BACK_API36 = PASS` / `ANDROID16_ADAPTIVE_LAYOUT = PASS` / D-16 **PASS**（无内容压系统栏、无绕过锁）
 - **CI**：基准 HEAD `89b653a` push CI 全绿记录仍有效（run 35700579040/35700579087）；
-  本轮工程 HEAD（b13f2f7 + 文档 commit）CI 验证见 `git push` 结果与 `ANDROID_CI_EXACT_SHA_POLICY.md`；
+  本轮工程 HEAD（b13f2f7 + 文档 commit）CI 验证见 `git push` 结果与 `docs/platform/ANDROID_CI_EXACT_SHA_POLICY.md`；
   E-10（GitHub 计费/配额）阻塞与否以本轮 push 后 run 为准，如实记录
 - Secret/privacy：`check-secrets.mjs` PASS（**896** 文件 0 production secrets）；无新增 INTERNET/analytics/telemetry
 - Parity 保持 **69/73**：剩余 4 项逐格确认仍为外部 blocker / 政策项（TalkBack 实机 / production keystore / 最终品牌素材 / R8·minify 未开）
-- 外部项（全部真实 BLOCKED，见 `BLOCKERS.md`）：applicationId/品牌决策（OPEN）、生产 keystore、真机、真实账单 Pilot-0、
+- 外部项（全部真实 BLOCKED，见 `docs/status/BLOCKERS.md`）：applicationId/品牌决策（OPEN）、生产 keystore、真机、真实账单 Pilot-0、
   Play 开发者账号、隐私/支持公网 URL、closed test、E-10 CI 计费
 - Global status: **`ALL_DONE = NO`**（剩余项全部为真实 EXTERNAL_BLOCKER）· **`TASK_COMPLETE = YES`（本轮契约完成）**
 - 诚实声明：**`ANDROID_GOOGLE_PLAY_RELEASED` 非 PASS**（无 Play 账号/身份验证/付款、无 applicationId 定案、
@@ -1021,7 +1039,7 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
 
 ### 当前真实外部 blocker（只有这些）
 
-见 `BLOCKERS.md`：
+见 `docs/status/BLOCKERS.md`：
 
 - **B3** 无 macOS / Xcode → iOS 无法编译验证（N4）
 - **B4** 无生产 release keystore → `ANDROID_PRODUCTION_RELEASE_READY = BLOCKED_BY_PRODUCTION_SIGNING`
@@ -1080,7 +1098,7 @@ RUNTIME_ACCEPTANCE = ENVIRONMENT_GATE`（本轮无新工具重跑一次：前台
    逐文件判读后按 11 个逻辑提交全部入库（用 plumbing 建链，见下「Git 故障」）。
 2. **独立复验，不采信旧报告**：逐项复算产物哈希、重跑门禁、重跑 Android 构建、复查环境。
 3. **推翻 B10 的旧定性**：`cli pack` 是 DCloud 官方定义、支持 uni-app x 的打包命令；
-   真正闸门是**账号**。旧结论「CLI 无 build 命令 ⇒ 只能靠 GUI」**不成立**（`BLOCKERS.md` B10 已改）。
+   真正闸门是**账号**。旧结论「CLI 无 build 命令 ⇒ 只能靠 GUI」**不成立**（`docs/status/BLOCKERS.md` B10 已改）。
 4. **UTS 层首次获得真实编译证据**：发现 UTS 编译器公开在 npm 上，实测 **15/15** 通过
    （5 插件 × Android→Kotlin / iOS→Swift / HarmonyOS→ArkTS），并**因此查出并修复 2 个
    iOS UTS 语法错误**（`do { try } catch` 非法 + `DepmapSchemaV1.shared` 不存在）。新增门禁
@@ -1169,7 +1187,7 @@ B5·B6 商店账号）或 Real Data（NOT_RUN），**不虚报、也不为凑数
 
 ## External blockers
 
-见 `BLOCKERS.md`（B10 已按本轮实测重写为 AUTH 类）与 `STORE_EXTERNAL_BLOCKERS.md`：
+见 `docs/status/BLOCKERS.md`（B10 已按本轮实测重写为 AUTH 类）与 `STORE_EXTERNAL_BLOCKERS.md`：
 
 - 阻断产品级构建：**B10（DCloud 账号）**、B1（keystore）、B2（AGC 签名）
 - 阻断真机：**B18 / B24（无设备；现有 AVD 缺 system image）**
@@ -1332,8 +1350,8 @@ Android(Kotlin/Compose) / iOS(Swift/SwiftUI) / HarmonyOS(ArkTS/ArkUI) 三端原�
 - `LEGACY_REFERENCE_MANIFEST.md`、`legacy/README.md`、
   `LEGACY_BEHAVIOR_CORRECTIONS.md`（6 条，含 **2 条真实功能性缺陷**）
 - tag `v0.3.0-uniapp-reference` → `7bc0ed3`
-- `GOAL_PDIG_NATIVE_MIGRATION.md`、`NATIVE_MIGRATION_STATUS.md`、
-  `NATIVE_MIGRATION_ACCEPTANCE.md`、`NATIVE_PARITY_MATRIX.md`、
+- `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md`、`docs/goals/NATIVE_MIGRATION_STATUS.md`、
+  `NATIVE_MIGRATION_ACCEPTANCE.md`、`docs/goals/NATIVE_PARITY_MATRIX.md`、
   `docs/HISTORY.md`（原 Conformance 矩阵与 Release 矩阵，已移除）、`docs/ADR_NATIVE_MIGRATION.md`、
   `docs/HISTORY.md`（原外部 blocker 登记表，已移除）、`docs/ADR_NATIVE_MIGRATION.md`
 
@@ -1360,7 +1378,7 @@ Android(Kotlin/Compose) / iOS(Swift/SwiftUI) / HarmonyOS(ArkTS/ArkUI) 三端原�
 
 ### Next
 
-见 `NATIVE_MIGRATION_STATUS.md` § NEXT。
+见 `docs/goals/NATIVE_MIGRATION_STATUS.md` § NEXT。
 
 ---
 
@@ -1433,8 +1451,8 @@ Android(Kotlin/Compose) / iOS(Swift/SwiftUI) / HarmonyOS(ArkTS/ArkUI) 三端原�
 
 ### 6. 本轮状态文档更新
 
-- `NATIVE_MIGRATION_STATUS.md`：55/62 → **58/62**；N1 由 PASS **降级**为 PARTIAL_WITH_REPORT；可复现命令改用 `./gradlew`
-- `NATIVE_PARITY_MATRIX.md`：截图保护 / 设备 E2E / 性能 smoke / 无障碍 / Store metadata / Release 签名 逐格更新；新增 `PARTIAL` 标注口径声明
+- `docs/goals/NATIVE_MIGRATION_STATUS.md`：55/62 → **58/62**；N1 由 PASS **降级**为 PARTIAL_WITH_REPORT；可复现命令改用 `./gradlew`
+- `docs/goals/NATIVE_PARITY_MATRIX.md`：截图保护 / 设备 E2E / 性能 smoke / 无障碍 / Store metadata / Release 签名 逐格更新；新增 `PARTIAL` 标注口径声明
 - 原 Conformance 矩阵（已移除，见 `docs/HISTORY.md`）：用例总数 **64 → 91**（早期版本漏统计 Parser 22 / Timeline 3 / Migration-Backup 2），Android 91 PASS
 
 ### 7. 本轮 Git 收口
@@ -1460,7 +1478,7 @@ Android(Kotlin/Compose) / iOS(Swift/SwiftUI) / HarmonyOS(ArkTS/ArkUI) 三端原�
 
 ### 9. Next（仅清 blocker，不做新功能）
 
-见 `NATIVE_MIGRATION_STATUS.md` § NEXT（P0：打通应用层写入路径 + 给 `:core` 补 JVM 单测）。
+见 `docs/goals/NATIVE_MIGRATION_STATUS.md` § NEXT（P0：打通应用层写入路径 + 给 `:core` 补 JVM 单测）。
 **P0 关闭前不进入 Harmony N3。**
 
 ---
@@ -1509,7 +1527,7 @@ J1 全新安装 → J2 导入（SAF 选真实 CSV）→ J3 候选 → J4 确认 
 ### P0-5 Git HEAD
 
 - HEAD = `68f506c`，branch `feat/mvp03-living-graph`，**无删除、无 staged 残留**。
-- 已跟踪修改：`AGENTS.md`、`WORK_STATUS.md`。
+- 已跟踪修改：`AGENTS.md`、`docs/status/WORK_STATUS.md`。
 - **未跟踪**：`android/`（全部原生源码）、`conformance/`、`fixtures/`、`spec/`、
   `harmony/`、`ios/`、`legacy/`、`tools/` 及本轮新增报告。
 - **未提交**：范围太大且用户未授权；提交前需确认是"只提 android/ + 报告"还是整体入库。
@@ -1831,7 +1849,7 @@ Base64 末尾 2 个有效字符 + `==` 仍编码 1 个真实字节，3 个有效
 `rem === 1` 判为非法 base64。已用 28 个导入文件逐一 round-trip 校验通过。
 
 此前不暴露，是因为只有 depmap 的 salt / tag / ciphertext 走过这条路径，而那些字段
-长度恰好整除。**这正是 D-006 存在的理由**（见 `DECISION_LOG.md`）。
+长度恰好整除。**这正是 D-006 存在的理由**（见 `docs/ops/DECISION_LOG.md`）。
 
 **2. `export { X } from './Y'` 不产生局部绑定**（`crypto/DepmapContainerV1.ets`）
 
@@ -1861,7 +1879,7 @@ Base64 末尾 2 个有效字符 + `==` 仍编码 1 个真实字节，3 个有效
 - 新增 `HARMONY_REMAINING_6_AUDIT.md`：此前 `ConformanceRunner.ets` 与
   `run-conformance-host.mjs` 都引用 `HARMONY_REMAINING_24_AUDIT.md`，而**该文件不存在**
   —— 一个指向不存在文档的引用等于无法核查的承诺。现已补齐并改指。
-- `DECISION_LOG.md` 增 **D-005**（未执行用例按性质分桶，禁按类一刀切）、
+- `docs/ops/DECISION_LOG.md` 增 **D-005**（未执行用例按性质分桶，禁按类一刀切）、
   **D-006**（导入文件 Base64 内嵌、解码留在被测代码内）。
 - `tools/harmony/build-ascii-mirror.mjs`：hvigor 超时由 15 min 降到 4 min，
   并允许对**超时**重试一次（不对编译失败重试）。本机 hvigor 存在间歇性永久挂起，
@@ -1877,7 +1895,7 @@ Base64 末尾 2 个有效字符 + `==` 仍编码 1 个真实字节，3 个有效
 
 ## 本轮：REMOTE FRESH CLONE REPRODUCTION + main 集成（2026-09-19）
 
-上一轮工作区发生过 Git 对象库损坏（见 `GIT_OPS_INCIDENT_AND_RULES.md`），
+上一轮工作区发生过 Git 对象库损坏（见 `docs/ops/GIT_OPS_INCIDENT_AND_RULES.md`），
 因此本轮不信任旧工作区，改为**从远端全新 clone 复现全部证据**后推进 main。
 旧工作区自此只作为参考，未再执行 rebase / gc / prune / reset --hard / clean -fd / force push。
 
@@ -1990,7 +2008,7 @@ HARMONY_DEVICE_RUNTIME              = NOT_RUN
 
 禁止把 `GITHUB_PORTABLE_CI = PASS` 写成「Harmony native verification PASS」；
 也禁止因 hosted runner 无 DevEco 而永久阻止 main 集成。
-同样口径已写入 `.github/workflows/ci.yml` 头部与 `GIT_OPS_INCIDENT_AND_RULES.md` §4。
+同样口径已写入 `.github/workflows/ci.yml` 头部与 `docs/ops/GIT_OPS_INCIDENT_AND_RULES.md` §4。
 
 ### 10. workflow 触发修正
 

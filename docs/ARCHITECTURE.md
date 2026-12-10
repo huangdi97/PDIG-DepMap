@@ -47,4 +47,4 @@
 
 ## 平台矩阵（当前真实状态）
 
-见 `WORK_STATUS.md` 与 `FINAL_REPORT.md`。原则：未编译 = COMPILED NO，不虚报。
+见 `docs/status/WORK_STATUS.md` 与 `FINAL_REPORT.md`。原则：未编译 = COMPILED NO，不虚报。

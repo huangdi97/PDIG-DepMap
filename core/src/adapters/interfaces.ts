@@ -8,7 +8,7 @@
  *
  * 三端逻辑 Schema 必须一致（schema/migrations.ts 的 DDL），数据库引擎可以不同。
  * 本文件为共享 Core 内的 TypeScript 契约；原生实现位于 uni_modules/depmap-* 与
- * platforms/ 目录，需在对应平台工具链编译验证（状态见 WORK_STATUS.md）。
+ * platforms/ 目录，需在对应平台工具链编译验证（状态见 docs/status/WORK_STATUS.md）。
  */
 
 /** 打开参数：数据库文件名（不含路径）。密钥由 SecureKeyAdapter 提供。 */

@@ -115,7 +115,7 @@ defaultConfig {
 - `android/app/build.gradle.kts`：`release { isMinifyEnabled = false }` —— **release 构建未启用 minify/R8 代码收缩与混淆**。
 - 记录为 **NOT_APPLICABLE（工程已生成但未启用收缩）**：粘贴 Goal §70 要求「若 minification 未启用：记录真实配置。
   不要为了『看起来像 Production』临时开启 R8 后不测试」。
-- 本轮**不**擅自开关 R8；如需开启属未来 RC 决策（写入 `FUTURE.md`/版本策略文档，不由本轮自动决定）。
+- 本轮**不**擅自开关 R8；如需开启属未来 RC 决策（写入 `docs/ops/FUTURE.md`/版本策略文档，不由本轮自动决定）。
 - proguard 规则文件：`proguard-rules.pro` 已存在（默认模板 + SQLCipher/Compose 保留规则见文件内容）。
 
 ---

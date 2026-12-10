@@ -13,7 +13,7 @@ import Security
  * - 数据文件排除 iCloud 自动备份。
  *
  * 状态：IMPLEMENTED（代码完成）。COMPILED / TESTED / DEVICE_VERIFIED = NO
- * （当前开发机为 Windows，无 macOS/Xcode —— 外部 Blocker，见 BLOCKERS.md）。
+ * （当前开发机为 Windows，无 macOS/Xcode —— 外部 Blocker，见 docs/status/BLOCKERS.md）。
  */
 
 enum DepmapDBError: Error {

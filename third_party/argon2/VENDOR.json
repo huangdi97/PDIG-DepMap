@@ -18,7 +18,7 @@
     "spdx": "CC0-1.0 OR Apache-2.0",
     "selected": "CC0-1.0 OR Apache-2.0 (dual-licensed upstream; both branches honoured)",
     "license_file": "LICENSE",
-    "notice_obligation": "The Apache-2.0 branch requires attribution/NOTICE preservation; the CC0-1.0 branch imposes no conditions. LICENSE is vendored verbatim and THIRD_PARTY_NOTICES.md records the component."
+    "notice_obligation": "The Apache-2.0 branch requires attribution/NOTICE preservation; the CC0-1.0 branch imposes no conditions. LICENSE is vendored verbatim and docs/legal/THIRD_PARTY_NOTICES.md records the component."
   },
 
   "vendored_files": [

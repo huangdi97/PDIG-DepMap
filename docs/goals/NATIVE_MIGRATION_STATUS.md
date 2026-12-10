@@ -3,7 +3,7 @@
 > 持续更新。格式：PHASE / ANDROID / HARMONY / IOS / CONFORMANCE / BLOCKERS / NEXT。
 > 状态枚举：`PASS` `FAIL` `BLOCKED` `NOT_RUN` `PARTIAL_WITH_REPORT`
 > ⚠️ 2026-12-06 仓库瘦身：本文历史叙述里引用的轮次报告（`ANDROID_*` / `HARMONY_*` / `*_FINAL_REPORT.md` 等）已从
-> 工作树移除，原文仍在 git 历史与对应 tag 中；当前有效状态以本文档结论、`WORK_STATUS.md` 与 CI run 为准。
+> 工作树移除，原文仍在 git 历史与对应 tag 中；当前有效状态以本文档结论、`docs/status/WORK_STATUS.md` 与 CI run 为准。
 >
 > 2026-11-11 — ANDROID_TABLET_FONT15_EVIDENCE_LOOP（evidence + collector only，无 UI/domain 变更）：
 > `PostFreezeEvidenceSeedTest.seedPhoneMakeBeforeBreakJourney` 现在断言并打印「每条 must-change 必须被某个 CHANGE 步骤显式声明」；
@@ -211,7 +211,7 @@
 >   §2 持久化 0（无 ArkTS repository 层，reachability 显示 data/Repository.ets = NOT_IMPLEMENTED）·
 >   §3 安全 2 CONFORMANCE_PASS（jcs / bounds）+ 3 IMPLEMENTED_COMPILED_NOT_RUN（容器/Argon2+AES/UTF-8，后两者 DEVICE-BLOCKED）·
 >   §4 导入/解析 7 CONFORMANCE_PASS（parser 22/22）· §5 UI 0（仅 Index.ets）· §6 工程 1 TESTED（host 单测 91 checks））。
->   逐格依据见 `NATIVE_PARITY_MATRIX.md`「Harmony 22/73 的来源」。**RUNTIME_VERIFIED 一格未增**。
+>   逐格依据见 `docs/goals/NATIVE_PARITY_MATRIX.md`「Harmony 22/73 的来源」。**RUNTIME_VERIFIED 一格未增**。
 > - **回归**：`core/` `npm run check` 全绿（**453/453** tests；format/lint/typecheck/architecture circular=0 /
 >   network / secrets / ui 全 PASS）；`node tools/conformance/run.mjs`：codegen PASS · fixtureIntegrity 91/91+28/28 ·
 >   oracle PASS · **android PASS 91/91** · harmony 87/91（4 条 device-blocked，未写 PASS）· ios 91/91
@@ -264,15 +264,15 @@
 >   驱动 `saf_pick` 增加长按回退；② API36 手势导航导航条窗口名=Taskbar（非 NavigationBar），
 >   `navigation_bar_top()` 改从 InsetsSource 读取 → `content_bottom()=2340`，底部按钮不再落进手势区。
 > - **剩余 blocker 全部为真实 EXTERNAL_BLOCKER**：真机 / 生产 keystore / applicationId 与品牌决策 /
->   Play 账号 / 公网 URL / 授权账单 / closed test（见 BLOCKERS.md E-1..E-10）。
+>   Play 账号 / 公网 URL / 授权账单 / closed test（见 docs/status/BLOCKERS.md E-1..E-10）。
 > - Harmony N3、iOS N4 本轮**不进入**（契约 Boundary；Android 主发布轨未完成发布不切换）。
 >   本轮关键结论：
 > - **PUSH_TRIGGER = PASS**（branches 显式列举修正后，event=push 已在基准 HEAD 出现并全绿：
->   run 35700579040 CI + 35700579087 iOS，head_sha=`89b653a…`，详见 `ANDROID_CI_EXACT_SHA_POLICY.md`）
+>   run 35700579040 CI + 35700579087 iOS，head_sha=`89b653a…`，详见 `docs/platform/ANDROID_CI_EXACT_SHA_POLICY.md`）
 > - **回归全绿（本轮实跑）**：`:core:test` 71/71 · `:app:testDebugUnitTest` 9/9 · `:conformance:run` 91/91 ·
 >   connectedDebugAndroidTest **59/59**（emulator-5554）· assembleDebug/assembleRelease/bundleRelease SUCCESSFUL
 > - **剩余 blocker 全部为 EXTERNAL_BLOCKER**：真机 / 生产 keystore / 身份决策 / 品牌 / Play 账号 / 公网 URL /
->   授权账单 / 商店人工提交（见 BLOCKERS.md E-1..E-8）
+>   授权账单 / 商店人工提交（见 docs/status/BLOCKERS.md E-1..E-8）
 > - Harmony N3、iOS N4 本轮**不进入**（契约 Boundary）
 >
 > ## 本轮（2026-09-21）：Android 产品收口（由用户暂停 Harmony/iOS，Android 从 CORE_FROZEN 临时解除）
@@ -310,7 +310,7 @@
 > - **`HARMONY_RUNTIME_E2E` 仍为 `RUNTIME_NOT_RUN`**：阻断点已根因定位到
 >   **缺 Emulator 系统镜像**（SDK 内无任何 `images`；`hdc list targets = [Empty]`），
 >   需人工登录华为账号下载 —— 见 `HARMONY_RUNTIME_ENVIRONMENT_AUDIT.md`。
-> - **`WORK_STATUS.md` Current 区已修正**（三段过期叙述归档至 Historical，未删除）。
+> - **`docs/status/WORK_STATUS.md` Current 区已修正**（三段过期叙述归档至 Historical，未删除）。
 > - 按 stop condition：**未进入 iOS N4**。
 >
 > 详见 `HARMONY_ARGON2_INTEGRATION_REPORT.md` / `HARMONY_COMPILE_REACHABILITY_GATE.md` /
@@ -321,7 +321,7 @@
 > `ANDROID_PRODUCTION_RELEASE_READY = BLOCKED_BY_PRODUCTION_SIGNING`、D-16 CLOSED。
 >
 > - **新增** `ANDROID_NATIVE_CORE_HANDOFF = PASS`（**不替代** N2，也不替代 release readiness；
->   只回答"Android 是否已可作为 Harmony N3 的 Native Reference"）→ `ANDROID_NATIVE_CORE_FREEZE.md`
+>   只回答"Android 是否已可作为 Harmony N3 的 Native Reference"）→ `docs/platform/ANDROID_NATIVE_CORE_FREEZE.md`
 > - Android 进入 **`CORE_FROZEN / MAINTENANCE_ONLY`**；不再为 parity 分数新增功能；剩余 11 格入 N2 Backlog
 > - **Git 尾项已收口**：三端 codegen 产物与 `legacy/README.md` 入库；
 >   `.pi/` 保持 untracked（gitignore 覆盖）
@@ -334,7 +334,7 @@
 > `N2_ANDROID_FULL_PARITY` = **PARTIAL_WITH_REPORT**（**62 / 73**，11 项未关闭）
 > `ANDROID_PRODUCTION_RELEASE_READY` = **BLOCKED_BY_MISSING_PRODUCTION_KEYSTORE**
 >
-> 逐格结论见 `NATIVE_PARITY_MATRIX.md`；Gate 侧结论见 `ANDROID_N1_N2_FINAL_CLOSURE_REPORT_V2.md`。
+> 逐格结论见 `docs/goals/NATIVE_PARITY_MATRIX.md`；Gate 侧结论见 `ANDROID_N1_N2_FINAL_CLOSURE_REPORT_V2.md`。
 
 > 历史：2026-09-16 的 P0 Runtime Closure 轮记录了 `N1 = PARTIAL_WITH_REPORT` /
 > `N2 = PARTIAL_WITH_REPORT` / parity `56/73`（D-16 未修）。该轮结论**已被取代**，
@@ -353,7 +353,7 @@
 | N0-E | Golden Fixtures            | **PASS**                                   | **91 用例** + 28 输入 fixture + manifest + sha256                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | N0-F | Conformance Harness        | **PASS**                                   | `node tools/conformance/run.mjs` 全绿                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | N1   | Android Vertical Slice     | **PASS**（2026-09-17 D-16 关闭后重新确认） | 核心垂直链 import→proposal→reality→影响面→changeplan→done→verified 在设备上端到端跑通；D-16 修复后**外部文件选择器往返不再丢工作流**，Import 真的写入（「记录 6 行」）。证据：`core-journey-v4-20260917-184856` = **41/41 PASS / 0 FAIL** + `FileWorkflowD16Test` 6/6                                                                                                                                                                                                                                                                                                |
-| N2   | Android Full Parity        | **PARTIAL_WITH_REPORT**                    | **62 / 73**（D-16 关闭 +4，§1 计数口径修正 +1，设备 E2E +1）。未关闭 11 项逐格列在 `NATIVE_PARITY_MATRIX.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| N2   | Android Full Parity        | **PARTIAL_WITH_REPORT**                    | **62 / 73**（D-16 关闭 +4，§1 计数口径修正 +1，设备 E2E +1）。未关闭 11 项逐格列在 `docs/goals/NATIVE_PARITY_MATRIX.md`                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | N3   | HarmonyOS Full Parity      | **ACTIVE**（工程推进中，parity 仍 0/73）   | `HARMONY_BUILD = PASS`（clean assembleHap，含 native）；**`HARMONY_MODULE_COMPILED = PASS`**（A/B/C/D 四判据，7/7 required 模块）；**`ARGON2_NATIVE_BUILD = PASS`**（arm64-v8a + x86_64，导出 `argon2_*` = 0）；**`HARMONY_DEPMAP = NATIVE_BUILD_PASS / ON_DEVICE_NOT_RUN`**（全链路已打通至打包进 HAP 且符号表只导出 NAPI 入口）；`HARMONY_DOMAIN = PARTIAL_WITH_REPORT`（仅 Relations）；`HARMONY_ARKUI = PARTIAL_WITH_REPORT`（骨架 + 1 占位页）；**`HARMONY_RUNTIME_E2E = RUNTIME_NOT_RUN`**（缺 Emulator 系统镜像）。详见 `HARMONY_N3_IMPLEMENTATION_STATUS.md` |
 | N4   | iOS Full Parity            | **NOT_STARTED**                            | 仅 codegen 产物；build `BLOCKED_BY_MACOS`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | N5   | Cross-platform Conformance | **PARTIAL_WITH_REPORT**                    | Android **91/91 PASS**（本轮实跑复验）；Harmony **NOT_RUN**（0 执行，87 notImplemented / 4 blocked）；iOS 未开始。见 `conformance/reports/`（CI 生成）                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -485,7 +485,7 @@ cd .. && node tools/conformance/run.mjs
 
 ## BLOCKERS
 
-见 `BLOCKERS.md`。
+见 `docs/status/BLOCKERS.md`。
 
 - **iOS build 阻塞于 macOS**（真实外部 blocker）。
 - **Android Release 签名阻塞于生产 keystore**：`BLOCKED_BY_MISSING_PRODUCTION_KEYSTORE`；非生产签名流水线本轮**未生效**，需先修流水线再谈上架。

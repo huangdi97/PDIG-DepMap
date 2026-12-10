@@ -1,6 +1,6 @@
 # DEPENDENCY_POLICY.md — 依赖治理（Engineering Baseline V1）
 
-> 配套：`docs/DEPENDENCY_AUDIT.md`（RC 轮）、`THIRD_PARTY_NOTICES.md`（许可证清单）。
+> 配套：`docs/DEPENDENCY_AUDIT.md`（RC 轮）、`docs/legal/THIRD_PARTY_NOTICES.md`（许可证清单）。
 > 自动化：`npm run check:deps`（树健康 + 审计 + lockfile 同步 + 许可证快照）。
 
 ## 直接依赖清单（2026-09-13）

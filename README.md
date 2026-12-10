@@ -124,24 +124,24 @@ cd core && npm run check                  # legacy TS 参照实现的完整门�
 
 ## 仓库结构
 
-| 路径             | 角色                                                                              |
-| ---------------- | --------------------------------------------------------------------------------- |
-| `spec/`          | **Canonical 真相源**：domain / schema / security / 影响语义 / UI 契约             |
-| `fixtures/`      | 三端共享的 golden fixtures                                                        |
-| `conformance/`   | 一致性清单；`reports/` 由 runner 生成，不入库                                     |
-| `tools/`         | `codegen`（spec → 三端枚举）与 conformance runner                                 |
-| `android/`       | Kotlin + Compose 应用（`app/` UI、`core/` 领域、`repos/` 适配）                   |
-| `platforms/`     | 平台安全层：Android AAR（crypto / SQLCipher）、iOS `Package.swift`、Harmony ArkTS |
-| `ios/`           | Swift + SwiftUI 应用与 XCUITest                                                   |
-| `harmony/`       | ArkTS + ArkUI 应用（DevEco Stage 模型）                                           |
-| `web/`           | 浏览器参照实现，同一套语义在 Web Worker 里跑                                      |
-| `desktop/`       | Compose Desktop 参考端                                                            |
-| `core/`          | **LEGACY_REFERENCE**：旧 TypeScript 域实现 + 全量门禁，作行为 Oracle              |
-| `app/`           | **LEGACY_REFERENCE**：旧 uni-app x 版本，只作行为对照，不随生产演进               |
-| `store/`         | 商店文案与隐私披露矩阵                                                            |
-| `website/`       | gh-pages 发布产物（由 `web` 构建生成）                                            |
-| `local_private/` | 只放了一个 README —— 真实账单永不入库                                             |
-| `docs/`          | 分主题材料；**轮次报告 / 审计快照不入库**，见 [docs/HISTORY.md](docs/HISTORY.md)  |
+| 路径             | 角色                                                                                                                              |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `spec/`          | **Canonical 真相源**：domain / schema / security / 影响语义 / UI 契约                                                             |
+| `fixtures/`      | 三端共享的 golden fixtures                                                                                                        |
+| `conformance/`   | 一致性清单；`reports/` 由 runner 生成，不入库                                                                                     |
+| `tools/`         | `codegen`（spec → 三端枚举）与 conformance runner                                                                                 |
+| `android/`       | Kotlin + Compose 应用（`app/` UI、`core/` 领域、`repos/` 适配）                                                                   |
+| `platforms/`     | 平台安全层：Android AAR（crypto / SQLCipher）、iOS `Package.swift`、Harmony ArkTS                                                 |
+| `ios/`           | Swift + SwiftUI 应用与 XCUITest                                                                                                   |
+| `harmony/`       | ArkTS + ArkUI 应用（DevEco Stage 模型）                                                                                           |
+| `web/`           | 浏览器参照实现，同一套语义在 Web Worker 里跑                                                                                      |
+| `desktop/`       | Compose Desktop 参考端                                                                                                            |
+| `core/`          | **LEGACY_REFERENCE**：旧 TypeScript 域实现 + 全量门禁，作行为 Oracle                                                              |
+| `app/`           | **LEGACY_REFERENCE**：旧 uni-app x 版本，只作行为对照，不随生产演进                                                               |
+| `store/`         | 商店文案与隐私披露矩阵                                                                                                            |
+| `website/`       | gh-pages 发布产物（由 `web` 构建生成）                                                                                            |
+| `local_private/` | 只放了一个 README —— 真实账单永不入库                                                                                             |
+| `docs/`          | 分主题材料：`design/` `goals/` `status/` `quality/` `platform/` `legal/` `ops/`；轮次报告不入库，见 [HISTORY.md](docs/HISTORY.md) |
 
 **变更顺序强制**：改 `spec/` → 重新生成 `fixtures/` 与 conformance 期望 → 改三端实现 → 跑 conformance → 更新 parity matrix。任何一端都不得先改行为再补规范。
 
@@ -163,16 +163,16 @@ cd core && npm run check                  # legacy TS 参照实现的完整门�
 仓库只保留长期有效的东西：治理规则、产品语义、当前目标与状态、仍然生效的契约与运行手册。轮次报告、审计快照、交接文档**不进仓库**（`AGENTS.md` §26）——想追溯用 git 历史，或看 [docs/HISTORY.md](docs/HISTORY.md) 里已移除文档的索引与取回命令。
 
 - [AGENTS.md](AGENTS.md) —— 给 AI / 贡献者的长期工程约束（**先读它**）
-- [CANONICAL_DESIGN.md](CANONICAL_DESIGN.md) —— 产品与语义的权威定义（技术栈部分已被 AGENTS §24.5 覆盖）
-- [GOAL_MVP01.md](GOAL_MVP01.md) · [GOAL_PDIG_NATIVE_MIGRATION.md](GOAL_PDIG_NATIVE_MIGRATION.md) —— 当前交付目标与原生迁移计划
-- [WORK_STATUS.md](WORK_STATUS.md) —— 进展与证据（每轮更新）；[BLOCKERS.md](BLOCKERS.md) —— 真正的外部阻塞
-- [NATIVE_MIGRATION_STATUS.md](NATIVE_MIGRATION_STATUS.md) · [NATIVE_PARITY_MATRIX.md](NATIVE_PARITY_MATRIX.md) —— 三端迁移与一致性现状
-- [QUALITY_GATES_V1.md](QUALITY_GATES_V1.md) —— Q0–Q19 门禁清单；[SECURITY.md](SECURITY.md) · [PRIVACY_POLICY_DRAFT.md](PRIVACY_POLICY_DRAFT.md)
-- [FUTURE.md](FUTURE.md) —— 想做但**现在不做**的事（先写这里，不要写代码）
+- [CANONICAL_DESIGN.md](docs/design/CANONICAL_DESIGN.md) —— 产品与语义的权威定义（技术栈部分已被 AGENTS §24.5 覆盖）
+- [GOAL_MVP01.md](docs/goals/GOAL_MVP01.md) · [GOAL_PDIG_NATIVE_MIGRATION.md](docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md) —— 当前交付目标与原生迁移计划
+- [WORK_STATUS.md](docs/status/WORK_STATUS.md) —— 进展与证据（每轮更新）；[BLOCKERS.md](docs/status/BLOCKERS.md) —— 真正的外部阻塞
+- [NATIVE_MIGRATION_STATUS.md](docs/goals/NATIVE_MIGRATION_STATUS.md) · [NATIVE_PARITY_MATRIX.md](docs/goals/NATIVE_PARITY_MATRIX.md) —— 三端迁移与一致性现状
+- [QUALITY_GATES_V1.md](docs/quality/QUALITY_GATES_V1.md) —— Q0–Q19 门禁清单；[SECURITY.md](SECURITY.md) · [PRIVACY_POLICY_DRAFT.md](docs/legal/PRIVACY_POLICY_DRAFT.md)
+- [FUTURE.md](docs/ops/FUTURE.md) —— 想做但**现在不做**的事（先写这里，不要写代码）
 - [CONTRIBUTING.md](CONTRIBUTING.md) —— 提交与同步约定
 
 ---
 
 ## 许可
 
-本项目采用 **MIT**，完整文本见 [LICENSE](LICENSE)。决策与取舍（包括"MIT 没有明示专利条款"这一点）记录在 [LICENSE_DECISION.md](LICENSE_DECISION.md)。第三方组件与内嵌地球纹理（NASA 公有领域影像）的来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `spec/ui-vnext/assets/ASSET_MANIFEST.json`。
+本项目采用 **MIT**，完整文本见 [LICENSE](LICENSE)。决策与取舍（包括"MIT 没有明示专利条款"这一点）记录在 [LICENSE_DECISION.md](docs/legal/LICENSE_DECISION.md)。第三方组件与内嵌地球纹理（NASA 公有领域影像）的来源见 [THIRD_PARTY_NOTICES.md](docs/legal/THIRD_PARTY_NOTICES.md) 与 `spec/ui-vnext/assets/ASSET_MANIFEST.json`。

@@ -13,7 +13,7 @@ name: CI
 # `event=push` 的运行（`actions/runs?event=push` total_count = 0，check-runs = 0）。
 # 所以「配了 push 触发」≠「push 被验证过」。在出现第一条 event=push 运行之前，
 # 远端验证一律手工 `gh workflow run CI --ref <branch>` 并核对 head_sha。
-# 详见 GIT_OPS_INCIDENT_AND_RULES.md §5。
+# 详见 docs/ops/GIT_OPS_INCIDENT_AND_RULES.md §5。
 on:
   push:
     branches:
@@ -76,7 +76,7 @@ permissions:
 #     job android-app 在 hosted runner 上用自带 Android SDK 真实执行（见下方 job 定义）。
 #
 # ---------------------------------------------------------------------------
-# 状态口径（永久，见 GIT_OPS_INCIDENT_AND_RULES.md §CI 口径）
+# 状态口径（永久，见 docs/ops/GIT_OPS_INCIDENT_AND_RULES.md §CI 口径）
 # ---------------------------------------------------------------------------
 # 以下四者是**四条独立的账**，任何报告都不得互相替代：
 #
@@ -96,7 +96,7 @@ permissions:
 #
 # 禁止：把 `GITHUB_PORTABLE_CI = PASS` 写成「Harmony native verification PASS」。
 # 也禁止：因为 hosted runner 没有 DevEco，就永远阻止 main integration ——
-#   Harmony 的本地证据按次记录于 WORK_STATUS.md 与 HARMONY_REMAINING_6_AUDIT.md，
+#   Harmony 的本地证据按次记录于 docs/status/WORK_STATUS.md 与 HARMONY_REMAINING_6_AUDIT.md，
 #   main 推进以「远端 portable CI 绿 + 本地 Harmony 门禁绿」为准。
 # ---------------------------------------------------------------------------
 
@@ -319,7 +319,7 @@ jobs:
 #
 # 因此：
 #   * Harmony host conformance（89/89）与 compile reachability Gate（A/B/C/D）
-#     的**证据只在本地产生**，逐次记录于 WORK_STATUS.md 与
+#     的**证据只在本地产生**，逐次记录于 docs/status/WORK_STATUS.md 与
 #     HARMONY_REMAINING_6_AUDIT.md；
 #   * 本 workflow 只守住"不需要 DevEco 也能守住"的那部分：
 #     数据一致性（上面两道 embed 检查）、第三方完整性、golden vector、

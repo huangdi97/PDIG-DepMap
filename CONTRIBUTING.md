@@ -9,8 +9,8 @@
 
 | 顺序 | 文件                                 | 为什么                            |
 | ---- | ------------------------------------ | --------------------------------- |
-| 1    | `CANONICAL_DESIGN.md`                | 唯一产品 / Schema / Impact 母版   |
-| 2    | `WORK_STATUS.md`                     | 当前阶段、当前 Gate、当前 blocker |
+| 1    | `docs/design/CANONICAL_DESIGN.md`    | 唯一产品 / Schema / Impact 母版   |
+| 2    | `docs/status/WORK_STATUS.md`         | 当前阶段、当前 Gate、当前 blocker |
 | 3    | `docs/ENGINEERING_STANDARDS.md`      | 工程基线                          |
 | 4    | `docs/AGENT_DEVELOPMENT_PROTOCOL.md` | 变更纪律与取证口径                |
 
@@ -92,11 +92,11 @@ node tools/harmony/build-ascii-mirror.mjs
 
 改动涉及以下内容时，**必须同步更新**：
 
-- `WORK_STATUS.md`（当前状态）
-- 受影响平台的状态矩阵（`NATIVE_MIGRATION_STATUS.md` / `NATIVE_PARITY_MATRIX.md` /
+- `docs/status/WORK_STATUS.md`（当前状态）
+- 受影响平台的状态矩阵（`docs/goals/NATIVE_MIGRATION_STATUS.md` / `docs/goals/NATIVE_PARITY_MATRIX.md` /
   conformance 结果：`conformance/reports/`）
 - `README.md`（若命令或结构变化）
-- `BLOCKERS.md`（若新增/解除外部 blocker）
+- `docs/status/BLOCKERS.md`（若新增/解除外部 blocker）
 
 ---
 

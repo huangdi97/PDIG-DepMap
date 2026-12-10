@@ -64,7 +64,7 @@
 ## Q13 Dependencies / License
 
 - [x] PASS — `check:deps`：树健康 + lockfile 同步 + 许可证快照（全 MIT/Apache-2.0）；
-      npm audit 3 moderate（dev-only，已登记 DEPENDENCY_POLICY）；THIRD_PARTY_NOTICES.md 已刷新
+      npm audit 3 moderate（dev-only，已登记 DEPENDENCY_POLICY）；docs/legal/THIRD_PARTY_NOTICES.md 已刷新
 
 ## Q14 Performance
 
@@ -86,7 +86,7 @@
 ## Q18 Platform
 
 - Android / HarmonyOS / iOS：STATIC_AUDITED = YES；COMPILED/TESTED/DEVICE_VERIFIED = **BLOCKED**
-  （B1/B2/B3 外部工具链，见 BLOCKERS.md）
+  （B1/B2/B3 外部工具链，见 docs/status/BLOCKERS.md）
 
 ## Q19 Final
 
