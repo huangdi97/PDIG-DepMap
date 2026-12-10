@@ -28,8 +28,11 @@
 
 [**下载 production APK**](https://github.com/huangdi97/PDIG-DepMap/releases/latest/download/PDIG-Android-Production-debug.apk) —— 这条链接固定不变，永远指向最新一版。
 
+> 需要说明的是：GitHub 的 `latest` **只解析非 prerelease 的 release**（早先标的 `--prerelease`，所以这条链接一度是 404）。
+> 现在 release 标记为 latest 仅仅是为了让直链稳定；版本本身仍是 debug 签名的评估包，未做真机验收，也不是 `STORE_READY`。
+
 > 为什么 release 页面的 URL 里一定有 tag：GitHub 的 Release 必须绑定一个 tag，tag 是版本锚点，历史版本靠它定位，所以每个 release 都在 `/releases/tag/<tag>` 下。
-> 但 `releases/latest/download/<固定文件名>` 由 GitHub 解析到最新的非 draft release，文件名是固定的，因此可以不写 tag 而长期有效 —— 上面那条就是。
+> 但 `releases/latest/download/<固定文件名>` 由 GitHub 解析到最新的、既非 draft 也非 prerelease 的 release；文件名固定，因此可以不写 tag 而长期有效 —— 上面那条就是。
 > 每版 release 里同时保留带 sha 的文件名，便于核对具体是哪一版。
 
 ### 界面上是什么样
