@@ -167,11 +167,11 @@ class WebDavBackupClient(
     username: String,
     password: String,
     private val transport: WebDavTransport = JdkHttpTransport(),
-) {
+) : WebDavObjectStore {
     private val authHeader = basicAuth(username, password)
 
     /** HEAD 探测：对象不存在时返回 `RemoteProbe(etag = null)`。 */
-    fun probe(): RemoteProbe {
+    override fun probe(): RemoteProbe {
         val response = transport.head(endpoint.objectUrl, authHeader)
         return when (response.status) {
             HttpURLConnection.HTTP_OK -> RemoteProbe(
@@ -187,7 +187,7 @@ class WebDavBackupClient(
     /**
      * 按决策上传。决策为冲突时**不发任何请求**（契约 §7.2：不允许静默覆盖）。
      */
-    fun upload(payload: ByteArray, decision: UploadDecision): UploadOutcome =
+    override fun upload(payload: ByteArray, decision: UploadDecision): UploadOutcome =
         when (decision) {
             is UploadDecision.Conflict -> UploadOutcome.RefusedConflict
 
@@ -206,7 +206,7 @@ class WebDavBackupClient(
                 )
         }
 
-    fun download(): DownloadedCiphertext {
+    override fun download(): DownloadedCiphertext {
         val response = transport.get(endpoint.objectUrl, authHeader)
         if (response.status != HttpURLConnection.HTTP_OK) {
             throw WebDavException(response.status, "GET 失败：${statusText(response.status)}")
