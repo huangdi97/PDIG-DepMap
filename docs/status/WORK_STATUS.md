@@ -1,3 +1,13 @@
+> **（最新）WebDAV 第二步：取消 `vaultId`，改为"对象名由用户配置"（2026-12-10 · PR #51）**
+> —— 原计划第 1 步是「`vaultId` 进 Schema」。动手前核实现状：`spec/schema/` 同时存在 **v3 与 v4** 两份
+> （v4 还挂着 `tools/validate-identity-anchor-profile-contract.mjs`，CI 在跑），且 `.depmap` 导出会
+> **携带全部 meta 行** —— 加字段会改 payload 形状并牵动 golden 向量。**收益不成比例，放弃。**
+> —— 改为：对象名**由用户配置**（默认 `pdig.depmap`）；两台设备靠"同一个名字"互相发现，不依赖库内身份。
+> 代价如实写入契约：两个不同 vault 指向同一 collection 同名时会触发「潜在冲突」并要求人确认，不会静默合并/覆盖。
+> —— 契约 `spec/sync/webdav-v1.md` §3 重写、§6 本地状态去掉 `vaultId`；ADR §3 增补被否决方案（含证据）、
+> §8 问题 1 标为**已决**。
+> —— 因此**本轮没有 Schema 变更**，也没有 `fixtures/` 与 `conformance/expected/` 变化；三端实现从「纯决策逻辑」直接开始。
+
 > **（最新）决策 C：WebDAV 备份同步（先契约，不写实现）（2026-12-10 · PR #50）**
 > —— 产品负责人选择「正式支持 WebDAV」。按 spec-first 执行：本轮只落**决策 + 契约**，不写实现代码。
 > —— 新增 `docs/ADR_WEBDAV_SYNC.md`：范围（只搬运 `.depmap` 密文、只由用户触发、只去用户填的端点）、

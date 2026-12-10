@@ -48,13 +48,16 @@
 ## 3. 对象命名
 
 ```
-<用户配置的 collection 路径>/pdig-<vaultId>.depmap
+<用户配置的 collection 路径>/<用户配置的文件名>     默认 pdig.depmap
 ```
 
-- `vaultId`：建库时生成的 **16 字节随机值**，base32 编码，**不得**由用户数据、设备标识或时间派生。
-- 同一 vault 的两台设备用**同一个** `vaultId`（它随 vault 一起存于库内），否则无法互相发现。
-- 客户端**只能**读写自己这个对象；不得枚举 collection 下的其它文件。
-- 文件名固定、不含时间戳：时间信息只体现在 `ETag` / `Last-Modified`。
+- 对象名**由用户配置**，默认 `pdig.depmap`。两台设备只要指向同一个 collection + 同名文件即可互相发现。
+- 本契约**不引入**持久化的 `vaultId`：不新增 Schema 字段、不改变 `.depmap` 的 payload 形状、不动 golden 向量。
+  跨设备识别靠"同一个名字"，不靠库里的身份标识。
+- 后果说清楚：若用户把两个**不同**的 vault 指向同一个 collection 且用同名，第二次上传会表现为
+  「潜在冲突」（§7.2）并要求人确认 —— **不会**静默合并，也不会互相覆盖。
+- 客户端**只能**读写自己配置的这一个对象；不得枚举 collection 下的其它文件。
+- 文件名不含时间戳：时间信息只体现在 `ETag` / `Last-Modified`。
 
 ---
 
@@ -88,7 +91,6 @@
 
 ```json
 {
-  "vaultId": "…",
   "endpointHost": "dav.example.com",
   "collection": "/pdig",
   "lastUpload": { "sha256": "<密文摘要>", "bytes": 12345, "etag": "…", "at": "2026-12-10T…Z" },
