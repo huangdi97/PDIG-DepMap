@@ -4,7 +4,6 @@ import com.pdig.core.sync.LastUploadRecord
 import com.pdig.core.sync.LocalSyncState
 import com.pdig.core.sync.RemoteProbe
 import com.pdig.core.sync.UploadDecision
-import com.pdig.core.sync.UploadOutcome
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

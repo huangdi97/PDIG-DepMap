@@ -7,7 +7,6 @@ import com.pdig.core.sync.RemoteProbe
 import com.pdig.core.sync.RestoreDecision
 import com.pdig.core.sync.RollbackEvidence
 import com.pdig.core.sync.UploadDecision
-import com.pdig.core.sync.UploadOutcome
 import com.pdig.core.sync.WebDavSyncDecisions
 import java.time.Instant
 
