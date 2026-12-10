@@ -6,12 +6,12 @@
 
 ## 0. 本目录的法律地位
 
-| 角色                        | 权威性                                                     |
-| --------------------------- | ---------------------------------------------------------- |
-| `spec/`（本目录）           | **最高**。三端实现不得自行改变 Domain Semantics            |
-| `conformance/expected/`     | 由 spec 派生的期望输出，冻结后不得随平台需要而修改          |
-| `fixtures/`                 | 输入样本，平台中立 JSON                                     |
-| `android/` `harmony/` `ios/` | 实现。**不得**定义 spec 中没有的枚举值、状态或迁移         |
+| 角色                         | 权威性                                                       |
+| ---------------------------- | ------------------------------------------------------------ |
+| `spec/`（本目录）            | **最高**。三端实现不得自行改变 Domain Semantics              |
+| `conformance/expected/`      | 由 spec 派生的期望输出，冻结后不得随平台需要而修改           |
+| `fixtures/`                  | 输入样本，平台中立 JSON                                      |
+| `android/` `harmony/` `ios/` | 实现。**不得**定义 spec 中没有的枚举值、状态或迁移           |
 | `spec-legacy/`（旧 TS Core） | 仅作 **BEHAVIOR ORACLE / FIXTURE GENERATOR**，不再是产品未来 |
 
 ## 1. 变更顺序（强制）
@@ -77,6 +77,8 @@ spec/
   security/
     depmap-container-v1.json      ← DEPMAP_CONTAINER_V1 冻结协议 + Golden Vector
     security-policy.md            ← 密钥 / 锁 / 备份 / 认证 / 日志 / 网络策略
+  sync/
+    webdav-v1.md                  ← WEBDAV_SYNC_V1：用户自备端点的密文搬运契约
   migration/
     migration-spec.md             ← DB v1→v3 与 payload v1→v3
   ui/
@@ -86,16 +88,16 @@ spec/
 
 ## 5. 平台差异是被允许的，语义差异不是
 
-| 维度                | 是否必须跨端一致 | 说明                                          |
-| ------------------- | ---------------- | --------------------------------------------- |
-| Domain semantics    | **必须一致**     | 由本目录定义                                  |
-| Enum 值 / 状态机    | **必须一致**     | Codegen 生成                                  |
-| Logical keys / 唯一性 | **必须一致**   | 见 persistence-contract                       |
-| Migration 行为      | **必须一致**     | 同一 fixture 同结果                           |
-| `.depmap` 字节      | **必须一致**     | Golden Vector 覆盖                            |
-| 物理 DDL            | 可不同           | Android/iOS SQLCipher、Harmony ArkData 各有实现 |
-| UI 呈现             | 可不同           | 必须原生平台感；信息架构与用户流程一致         |
-| 用户文案            | 中文一致         | 走 `copy-zh.json`，可平台化排版               |
+| 维度                  | 是否必须跨端一致 | 说明                                            |
+| --------------------- | ---------------- | ----------------------------------------------- |
+| Domain semantics      | **必须一致**     | 由本目录定义                                    |
+| Enum 值 / 状态机      | **必须一致**     | Codegen 生成                                    |
+| Logical keys / 唯一性 | **必须一致**     | 见 persistence-contract                         |
+| Migration 行为        | **必须一致**     | 同一 fixture 同结果                             |
+| `.depmap` 字节        | **必须一致**     | Golden Vector 覆盖                              |
+| 物理 DDL              | 可不同           | Android/iOS SQLCipher、Harmony ArkData 各有实现 |
+| UI 呈现               | 可不同           | 必须原生平台感；信息架构与用户流程一致          |
+| 用户文案              | 中文一致         | 走 `copy-zh.json`，可平台化排版                 |
 
 ## 6. 状态声明口径（不得夸大）
 

@@ -1,3 +1,16 @@
+> **（最新）决策 C：WebDAV 备份同步（先契约，不写实现）（2026-12-10 · PR #50）**
+> —— 产品负责人选择「正式支持 WebDAV」。按 spec-first 执行：本轮只落**决策 + 契约**，不写实现代码。
+> —— 新增 `docs/ADR_WEBDAV_SYNC.md`：范围（只搬运 `.depmap` 密文、只由用户触发、只去用户填的端点）、
+> 被否决备选（WebView 内嵌网盘、后台自动同步、我方托管）、8 条不可让步护栏、与现有安全模型的关系
+> （云端解不开内容，但能看到密文大小/时间/IP）、落地顺序（Android → iOS/Harmony → Web 可选）。
+> —— 新增 `spec/sync/webdav-v1.md`（`WEBDAV_SYNC_V1`）：对象命名 `pdig-<vaultId>.depmap`、仅 HTTPS + Basic、
+> 方法白名单（HEAD/GET/PUT/MKCOL/显式 DELETE）、ETag 冲突二选一、`lastKnownGood` 回滚检测、
+> 恢复的原子顺序与错误分级、失败不动本地、日志禁令、`core/` 保持零网络、与手工导入的等价性验收线。
+> —— 治理文件同步收窄：`AGENTS.md` §16 的 `NO CLOUD SYNC` 由绝对改为**默认**并写入 6 条硬约束；
+> §22 从禁止清单移除「WebDAV / cloud sync」，改为禁止「云端聚合 / 多端并发合并 / 后台自动同步 / 我方托管服务」。
+> —— `README` 隐私章节、`docs/ops/FUTURE.md`、`spec/README.md` 目录表同步。
+> —— **未做**：任何 HTTP 客户端、任何 UI、任何 Schema 变更（`vaultId` 落库属 Schema 变更，ADR §8 已列为未决问题）。
+
 > **（最新）根目录瘦身：26 份文档按主题进 `docs/`（2026-12-10 · PR #49）**
 > —— 根目录从 32 份 md 降到 **6 份**：`README.md`、`AGENTS.md`、`CONTRIBUTING.md`、`SECURITY.md`、
 > 以及 `LEGACY_REFERENCE_MANIFEST.md` / `LEGACY_BEHAVIOR_CORRECTIONS.md`。
