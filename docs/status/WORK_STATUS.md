@@ -1,3 +1,14 @@
+> **（最新）WebDAV 第 3 步：决策逻辑 + 契约测试（2026-12-10 · PR #52）**
+> —— 落在 `android/core`（纯 Kotlin JVM 模块，禁 Compose/Context/SQLite/Keystore），
+> 新增 `com.pdig.core.sync.WebDavSyncDecisions`：**只做判断，不做网络与 IO**。
+> —— 上传侧覆盖契约 §7.1：空云端 → `Create`；云端有对象但本机无记录 → `Conflict(REMOTE_EXISTS_WITHOUT_LOCAL_RECORD)`；
+> ETag 一致 → `Overwrite(If-Match)`；ETag 不一致 → `Conflict(ETAG_MISMATCH)`；空白 ETag 按不存在处理。
+> —— 恢复侧覆盖契约 §7.3：等于上次上传 → `SameAsLastUpload`；命中 `lastKnownGood` → `Allow(KNOWN_GOOD)`；
+> 没见过的旧摘要 → `RollbackSuspect`（默认拒绝，需人确认）；没见过但更新的摘要 → `Allow(NEWER_UNKNOWN)`；
+> 云端没给 `Last-Modified` → `Allow(UNKNOWN_TIMESTAMP)`，**如实标注来源未知，不假装可信**。
+> —— 13 个 JUnit5 用例，全部纯函数（无网络、无文件系统）；三端可按同一组分支实现，不必各自发挥。
+> —— 未做：HTTP 客户端、UI、三端 adapter 接线（下一步）。
+
 > **（最新）WebDAV 第二步：取消 `vaultId`，改为"对象名由用户配置"（2026-12-10 · PR #51）**
 > —— 原计划第 1 步是「`vaultId` 进 Schema」。动手前核实现状：`spec/schema/` 同时存在 **v3 与 v4** 两份
 > （v4 还挂着 `tools/validate-identity-anchor-profile-contract.mjs`，CI 在跑），且 `.depmap` 导出会
