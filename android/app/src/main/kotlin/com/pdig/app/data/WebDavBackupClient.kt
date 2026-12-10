@@ -238,7 +238,7 @@ class WebDavBackupClient(
                 UploadOutcome.Created(response.headers["ETag"])
             HttpURLConnection.HTTP_NO_CONTENT ->
                 UploadOutcome.Overwritten(response.headers["ETag"])
-            HttpURLConnection.HTTP_PRECONDITION_FAILED ->
+            412 ->
                 UploadOutcome.Failed(412, "远端在探测之后发生了变化")
             else -> UploadOutcome.Failed(response.status, statusText(response.status))
         }
