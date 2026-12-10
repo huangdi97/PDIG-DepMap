@@ -52,11 +52,9 @@ class PasswordEnvelopeTest {
         val last = sealed.lastIndex
         sealed[last] = if (sealed[last] == 'A') 'B' else 'A'
 
-        try {
+        // 只要抛错就算拒绝：篡改可能坏在 base64 解码，也可能坏在 GCM 认证标签，两者都是正确行为。
+        assertThrows(Exception::class.java) {
             PasswordEnvelope.open(key, String(sealed))
-            fail("被篡改的封包必须拒绝")
-        } catch (expected: Exception) {
-            assertTrue("篡改必须导致失败", expected is java.security.GeneralSecurityException)
         }
     }
 }
