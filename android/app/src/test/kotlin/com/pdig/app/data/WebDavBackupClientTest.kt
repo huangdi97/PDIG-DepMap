@@ -4,6 +4,7 @@ import com.pdig.core.sync.ConflictReason
 import com.pdig.core.sync.UploadDecision
 import java.net.URL
 import java.security.MessageDigest
+import java.time.Instant
 import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -87,7 +88,7 @@ class WebDavBackupClientTest {
                         200,
                         mapOf(
                             "ETag" to "\"etag-1\"",
-                            "Last-Modified" to "Wed, 10 Dec 2026 10:00:00 GMT",
+                            "Last-Modified" to "Thu, 10 Dec 2026 10:00:00 GMT",
                             "Content-Length" to "128",
                         ),
                     ),
@@ -96,7 +97,7 @@ class WebDavBackupClientTest {
 
         assertEquals("\"etag-1\"", probe.etag)
         assertEquals(128L, probe.bytes)
-        assertEquals(1_797_069_600L, probe.lastModified?.epochSecond)
+        assertEquals(Instant.parse("2026-12-10T10:00:00Z"), probe.lastModified)
     }
 
     @Test
@@ -116,7 +117,7 @@ class WebDavBackupClientTest {
                 getResponse =
                     TransportResponse(
                         200,
-                        mapOf("ETag" to "\"etag-9\"", "Last-Modified" to "Wed, 10 Dec 2026 10:00:00 GMT"),
+                        mapOf("ETag" to "\"etag-9\"", "Last-Modified" to "Thu, 10 Dec 2026 10:00:00 GMT"),
                         payload,
                     ),
             )
@@ -125,7 +126,7 @@ class WebDavBackupClientTest {
         assertTrue(downloaded.bytes.contentEquals(payload))
         assertEquals(expectedSha256(payload), downloaded.sha256)
         assertEquals("\"etag-9\"", downloaded.etag)
-        assertEquals(1_797_069_600L, downloaded.lastModified?.epochSecond)
+        assertEquals(Instant.parse("2026-12-10T10:00:00Z"), downloaded.lastModified)
     }
 
     // ---------- 安全约束（§4 / §10） ----------
