@@ -104,7 +104,7 @@ main 推进前：
 
 禁止：把 `GITHUB_PORTABLE_CI = PASS` 写成「Harmony native verification PASS」。
 也禁止：因为 hosted runner 没有 DevEco，就永远阻止 main integration ——
-Harmony 的本地证据按次记录于 `WORK_STATUS.md` 与 `HARMONY_REMAINING_6_AUDIT.md`，
+Harmony 的本地证据按次记录于 `docs/status/WORK_STATUS.md` 与 `HARMONY_REMAINING_6_AUDIT.md`，
 main 推进以「远端 portable CI 绿 + 本地 Harmony 门禁绿」为准。
 
 ---

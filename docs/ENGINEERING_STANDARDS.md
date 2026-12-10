@@ -1,7 +1,7 @@
 # ENGINEERING_STANDARDS.md — 工程规范总纲（Engineering Baseline V1）
 
 > 本文件是长期规范的索引与正文。与其他控制文件冲突时：Correctness/Security/Privacy 以
-> `AGENTS.md`、`CANONICAL_DESIGN.md` 更严格者为准。
+> `AGENTS.md`、`docs/design/CANONICAL_DESIGN.md` 更严格者为准。
 
 ## 1. 命名
 

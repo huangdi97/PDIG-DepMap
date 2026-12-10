@@ -26,4 +26,4 @@ assets/
 ## 阻塞
 
 `STORE_ASSETS_READY = BLOCKED`：等待图标 / 启动图 / 商店截图。
-见 `STORE_EXTERNAL_BLOCKERS.md` B15–B17。
+见 `docs/status/BLOCKERS.md` B15–B17。

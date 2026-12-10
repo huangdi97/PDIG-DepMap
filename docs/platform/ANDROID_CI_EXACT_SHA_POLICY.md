@@ -104,7 +104,7 @@ failed or your spending limit needs to be increased`）→ **GitHub 账户计费
 - 重跑 `gh run rerun --failed` 后 Canonical 仍被同一账单限制拦截（非代码/配置缺陷）。
 - **基准 HEAD 89b653a 的 push CI 全绿不受影响**（run 35700579040 CI + 35700579087 iOS，all jobs success）。
 - 结论：`PUSH_TRIGGER` 仍然 PASS（push 事件正确触发 workflow）；Canonical job 的调度被
-  **EXTERNAL_REPO_ACCOUNT_BILLING** 阻塞 —— 属于外部 blocker，见 BLOCKERS.md E-10。
+  **EXTERNAL_REPO_ACCOUNT_BILLING** 阻塞 —— 属于外部 blocker，见 docs/status/BLOCKERS.md E-10。
 - 解除：用户在 GitHub → Settings → Billing & plans 处理账单/提升 spending limit 后重跑。
 
 ---

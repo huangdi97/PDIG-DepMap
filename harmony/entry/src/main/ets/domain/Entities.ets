@@ -1,6 +1,6 @@
 // DO NOT EDIT 之外的语义 — 语义必须与 Android 冻结基准一致
 // 端口自 android/core/src/main/kotlin/com/pdig/core/domain/Models.kt
-// 冻结依据：ANDROID_NATIVE_CORE_FREEZE.md @ HEAD 6053f3c
+// 冻结依据：docs/platform/ANDROID_NATIVE_CORE_FREEZE.md @ HEAD 6053f3c
 //
 // 分层约束（HARMONY_N3_IMPLEMENTATION_STATUS.md §G）：
 // 本模块属于 domain 层，**不得**依赖 ArkUI / Ability / relationalStore / HUKS /

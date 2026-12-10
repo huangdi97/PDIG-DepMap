@@ -129,7 +129,7 @@ hdc shell aa start -a EntryAbility -b <bundleName>
 3. 产出后用 §4 的签名材料签名。
 
 **当前阻塞根因**：HBuilderX 5.24 已安装，但 **CLI 无 build 命令**，无头环境无法触发打包
-（详见 `BLOCKERS.md` B10）。
+（详见 `docs/status/BLOCKERS.md` B10）。
 
 ---
 
@@ -162,7 +162,7 @@ hdc shell aa start -a EntryAbility -b <bundleName>
 
 ## 9. 与旧结论的差异（重要）
 
-旧文档与 `BLOCKERS.md` 曾记录：「`repo.harmonyos.com/sdkmanager/v5/ohos/getSdkList` 返回 400，
+旧文档与 `docs/status/BLOCKERS.md` 曾记录：「`repo.harmonyos.com/sdkmanager/v5/ohos/getSdkList` 返回 400，
 远端组件列表接口不可用，必须走 DevEco 图形化 SDK Manager」。
 
 **该定性已于 2026-09-15 被推翻**：实测该接口在参数正确时返回 **HTTP 200 + 真实组件列表**；

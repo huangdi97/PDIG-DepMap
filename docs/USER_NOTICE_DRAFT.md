@@ -42,7 +42,7 @@ PDIG（个人数字依赖图）帮助你回答一个具体问题：
 
 ## 5. 数据与隐私
 
-详见应用内「数据与隐私」页面及 `PRIVACY_POLICY_DRAFT.md`。
+详见应用内「数据与隐私」页面及 `docs/legal/PRIVACY_POLICY_DRAFT.md`。
 
 ## 6. 责任限制
 

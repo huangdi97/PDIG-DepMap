@@ -1,7 +1,7 @@
 # Native Migration（N0–N7）
 
 > 面向仓库读者的迁移现状入口。逐格细节见仓库根部的
-> `NATIVE_MIGRATION_STATUS.md`、`NATIVE_PARITY_MATRIX.md`；逐用例结果在 `conformance/reports/`。
+> `docs/goals/NATIVE_MIGRATION_STATUS.md`、`docs/goals/NATIVE_PARITY_MATRIX.md`；逐用例结果在 `conformance/reports/`。
 >
 > 状态枚举：`PASS` / `FAIL` / `BLOCKED` / `NOT_RUN` / `PARTIAL_WITH_REPORT`。
 > **`NOT_RUN` 不等于 `PASS`**：未执行的能力一律记为未执行，不得以"理论支持"充当已验证。
@@ -97,9 +97,9 @@ PDIG/DepMap 采用「**规范先行、三端原生**」的迁移路径：
 
 ## 8. 相关文档
 
-- `NATIVE_MIGRATION_STATUS.md` —— 逐阶段状态（权威）
-- `NATIVE_PARITY_MATRIX.md` —— 73 格逐格对等矩阵（权威）
+- `docs/goals/NATIVE_MIGRATION_STATUS.md` —— 逐阶段状态（权威）
+- `docs/goals/NATIVE_PARITY_MATRIX.md` —— 73 格逐格对等矩阵（权威）
 - `conformance/reports/` —— 跨端一致性逐用例结果
-- `ANDROID_NATIVE_CORE_FREEZE.md` —— Android 核心冻结边界
+- `docs/platform/ANDROID_NATIVE_CORE_FREEZE.md` —— Android 核心冻结边界
 - `HARMONY_N3_*` —— Harmony 阶段报告（基线审计 / 实现状态 / 一致性 / 运行时 / Argon2 可行性）
 - `docs/CONFORMANCE.md`、`docs/DEPMAP_FORMAT.md` —— 一致性口径与容器格式

@@ -2,7 +2,7 @@ import type { NormalizedPaymentObservation, SourceInstance } from '../domain/sou
 import type { Observation, Relation } from '../domain/types.ts'
 
 /**
- * EvidenceSourceAdapter 正式契约（SOURCE_ADAPTER_CONTRACT.md / GOAL MVP02 §6）。
+ * EvidenceSourceAdapter 正式契约（docs/ops/SOURCE_ADAPTER_CONTRACT.md / GOAL MVP02 §6）。
  *
  * 规则：
  * - canHandle deterministic；相同 adapter version + input + mapping → deterministic 输出

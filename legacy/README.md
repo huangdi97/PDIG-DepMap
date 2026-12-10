@@ -117,4 +117,4 @@ node scripts/generate-golden.ts
 | `LEGACY_BEHAVIOR_CORRECTIONS.md`       | 发现的真实缺陷与判定              |
 | `docs/ADR_NATIVE_MIGRATION.md`         | 为什么转原生、tradeoff、cutover 条件 |
 | `spec/README.md`                       | Canonical Spec 的法律地位          |
-| `GOAL_PDIG_NATIVE_MIGRATION.md`        | 迁移总纲（N0–N7 阶段）             |
+| `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md`        | 迁移总纲（N0–N7 阶段）             |

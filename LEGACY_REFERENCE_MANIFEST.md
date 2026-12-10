@@ -78,7 +78,7 @@ npm test（core/，Node v22.22.2）
 | **MVP03**        | PASS                  | Living Graph & Change Safety：GraphRevision、Rebase、Readiness、Coverage、RealityDrift、DiscoveryCandidate、ScenarioTemplate、Timeline、Verification、Migration v2→v3                             |
 | Production RC V1 | `PARTIAL_WITH_REPORT` | UI 产品包受 B10（DCloud 账号）阻断                                                                                                                                                                |
 
-MVP03 Gate 级结论（A–Q）全部 PASS（见 `WORK_STATUS.md`）。
+MVP03 Gate 级结论（A–Q）全部 PASS（见 `docs/status/WORK_STATUS.md`）。
 
 ---
 
@@ -201,4 +201,4 @@ history rewrite
 | Legacy Production dependency | **尚未清零**（Cutover 条件未满足）               |
 | 删除                         | **禁止**（在三端 parity 达成前绝不删除）         |
 
-Cutover 条件见 `GOAL_PDIG_NATIVE_MIGRATION.md` §211 与 `NATIVE_MIGRATION_ACCEPTANCE.md`。
+Cutover 条件见 `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md` §211 与 `NATIVE_MIGRATION_ACCEPTANCE.md`。

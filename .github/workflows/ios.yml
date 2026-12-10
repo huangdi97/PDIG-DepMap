@@ -3,7 +3,7 @@ name: iOS
 # 触发方式同 ci.yml：显式列举分支 + PR + 手工 dispatch。
 #
 # ⚠ 截至 2026-09-19，本仓库的 push 触发从未真实产生过一次运行
-# （见 GIT_OPS_INCIDENT_AND_RULES.md §5）。因此**不要**假设 push 已被守住：
+# （见 docs/ops/GIT_OPS_INCIDENT_AND_RULES.md §5）。因此**不要**假设 push 已被守住：
 # 远端验证一律手工 `gh workflow run iOS --ref <branch>` 并核对 head_sha。
 on:
   push:

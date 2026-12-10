@@ -16,7 +16,7 @@
 ```
 
 - **正式对外首发建议**：`1.0.0`（`.0` 表示对外里程碑稳定；是否采用由用户 R-3 决策，见
-  `ANDROID_RELEASE_IDENTITY_DECISION.md`）。
+  `docs/platform/ANDROID_RELEASE_IDENTITY_DECISION.md`）。
 - 当前代码值：`0.1.0-milestone`（内部里程碑名，**不是**对外最终版本）。
 - prerelease 命名只允许 ASCII 且避免歧义：`-milestone`、`-alpha.N`、`-beta.N`、`-rc.N`。
 - 规则：**每个正式对外发布 = 一次 semver 提升**；pre-release 只允许出现在非生产轨道。
@@ -67,12 +67,12 @@ versionCode = 1
 versionName = "0.1.0-milestone"
 ```
 
-| 字段                            | 当前值            | 本轮是否改动                     | 说明                                  |
-| ------------------------------- | ----------------- | -------------------------------- | ------------------------------------- |
-| versionCode                     | `1`               | **不改**（未定案前占位）         | 首个上传前用户 R-3 定案后按 §1.2 改写 |
-| versionName                     | `0.1.0-milestone` | **不改**                         | 对外首发名用户 R-3 决策               |
-| applicationId                   | `com.pdig.app`    | **不改**（OPEN，上架后不可变）   | R-1                                   |
-| minSdk / targetSdk / compileSdk | 26 / 36 / 36      | targetSdk/compileSdk 本轮已升 36 | 见 ANDROID_PLATFORM_BASELINE.md       |
+| 字段                            | 当前值            | 本轮是否改动                     | 说明                                          |
+| ------------------------------- | ----------------- | -------------------------------- | --------------------------------------------- |
+| versionCode                     | `1`               | **不改**（未定案前占位）         | 首个上传前用户 R-3 定案后按 §1.2 改写         |
+| versionName                     | `0.1.0-milestone` | **不改**                         | 对外首发名用户 R-3 决策                       |
+| applicationId                   | `com.pdig.app`    | **不改**（OPEN，上架后不可变）   | R-1                                           |
+| minSdk / targetSdk / compileSdk | 26 / 36 / 36      | targetSdk/compileSdk 本轮已升 36 | 见 docs/platform/ANDROID_PLATFORM_BASELINE.md |
 
 > 本轮不改 versionCode/Name 的原因：正式 keystore、applicationId、对外品牌均未定案，
 > 且 `versionCode` 一旦上传即不可复用。**未到上传点，不擅自占用版本号。**

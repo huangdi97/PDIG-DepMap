@@ -18,7 +18,7 @@ import javax.crypto.spec.SecretKeySpec
  * AAD = UTF8(JCS({format, formatVersion, kdf, cipher}))，ciphertext/tag 不进 AAD。
  * 解密前必须完成全部边界校验（恶意容器不得触发超大内存 KDF）。
  *
- * 状态：IMPLEMENTED（代码完成）。COMPILED / TESTED = NO（见 BLOCKERS.md）。
+ * 状态：IMPLEMENTED（代码完成）。COMPILED / TESTED = NO（见 docs/status/BLOCKERS.md）。
  */
 object DepmapContainerV1 {
 

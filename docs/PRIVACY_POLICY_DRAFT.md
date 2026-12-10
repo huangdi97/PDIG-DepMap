@@ -1,7 +1,7 @@
-# PRIVACY_POLICY_DRAFT.md — PDIG 隐私政策（草案）
+# docs/legal/PRIVACY_POLICY_DRAFT.md — PDIG 隐私政策（草案）
 
 > **状态：草案（DRAFT）。** 本文件内容必须与真实实现一致；如实现变更，必须同步修订。
-> 正式发布前需要用户提供 **隐私政策 URL**（见 `STORE_EXTERNAL_BLOCKERS.md` B12）。
+> 正式发布前需要用户提供 **隐私政策 URL**（见 `docs/status/BLOCKERS.md` B12）。
 > 本草案**不做绝对化承诺**（不写"绝对不会泄露""100% 安全"）。
 
 ---
@@ -79,4 +79,4 @@
 
 ## 12. 联系方式
 
-> **待补充**：支持邮箱 / 网站（用户提供）。见 `STORE_EXTERNAL_BLOCKERS.md` B12b。
+> **待补充**：支持邮箱 / 网站（用户提供）。见 `docs/status/BLOCKERS.md` B12b。

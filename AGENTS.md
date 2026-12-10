@@ -5,16 +5,16 @@
 每次任务开始先读取：
 
 1. `AGENTS.md`
-2. `CANONICAL_DESIGN.md`
-3. `GOAL_MVP01.md`
-4. `WORK_STATUS.md`
-5. `BLOCKERS.md`
+2. `docs/design/CANONICAL_DESIGN.md`
+3. `docs/goals/GOAL_MVP01.md`
+4. `docs/status/WORK_STATUS.md`
+5. `docs/status/BLOCKERS.md`
 
 冲突处理：
 
-- Correctness / Security / Privacy：以 `AGENTS.md` 与 `CANONICAL_DESIGN.md` 的更严格约束为准。
-- 产品、Schema、Impact 语义：以 `CANONICAL_DESIGN.md` 为准。
-- 当前交付范围与执行顺序：以 `GOAL_MVP01.md` 为准。
+- Correctness / Security / Privacy：以 `AGENTS.md` 与 `docs/design/CANONICAL_DESIGN.md` 的更严格约束为准。
+- 产品、Schema、Impact 语义：以 `docs/design/CANONICAL_DESIGN.md` 为准。
+- 当前交付范围与执行顺序：以 `docs/goals/GOAL_MVP01.md` 为准。
 - 不得自行恢复旧版 IMPLEMENTATION_NOTES 或 Capacitor 方案。
 
 ## 1. 项目身份
@@ -385,7 +385,7 @@ MVP 默认：
 - 自动读短信
 - Accessibility 自动操作
 
-想到新能力写入 `FUTURE.md`，不要实现。
+想到新能力写入 `docs/ops/FUTURE.md`，不要实现。
 
 ## 23. 长任务执行
 
@@ -403,8 +403,8 @@ MVP 默认：
 1. 运行适用测试
 2. 检查 git diff
 3. 检查 secret / real data
-4. 更新 `WORK_STATUS.md`
-5. 更新 `BLOCKERS.md`
+4. 更新 `docs/status/WORK_STATUS.md`
+5. 更新 `docs/status/BLOCKERS.md`
 6. 更新相关 docs / `FINAL_REPORT.md`
 7. 明确写出测试证据和平台状态
 
@@ -441,9 +441,9 @@ MVP 默认：
 - 没有真机却宣称 `*_RUNTIME = PASS`
 - 在 Native Migration 完成前进入 MVP04 或任何新业务 Domain
 
-**每轮结束前**必须更新：`NATIVE_MIGRATION_STATUS.md` 与 `WORK_STATUS.md`。
+**每轮结束前**必须更新：`docs/goals/NATIVE_MIGRATION_STATUS.md` 与 `docs/status/WORK_STATUS.md`。
 
-详见 `GOAL_PDIG_NATIVE_MIGRATION.md`、`spec/README.md`、`docs/ADR_NATIVE_MIGRATION.md`。
+详见 `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md`、`spec/README.md`、`docs/ADR_NATIVE_MIGRATION.md`。
 
 ---
 
@@ -459,7 +459,7 @@ MVP 默认：
 
 - `docs/ENGINEERING_STANDARDS.md`（命名/格式/lint/类型/错误模型总纲）
 - `docs/DEFINITION_OF_DONE.md`（完成定义：不满足不得宣称完成）
-- `QUALITY_GATES_V1.md`（Q0–Q19 Gate 清单与状态）
+- `docs/quality/QUALITY_GATES_V1.md`（Q0–Q19 Gate 清单与状态）
 - `docs/AGENT_DEVELOPMENT_PROTOCOL.md`（会话开始顺序、协作纪律、禁止项）
 - `docs/CHANGE_RISK_POLICY.md`（修改前先定风险级别）
 
@@ -472,8 +472,8 @@ MVP 默认：
 
 ## 26. 文档准入（2026-12-09 起长期生效）
 
-仓库只放**长期有效**的东西：治理规则、产品语义（`CANONICAL_DESIGN.md` / `spec/`）、当前目标
-（`GOAL_*`）、当前状态与阻塞（`WORK_STATUS.md` / `BLOCKERS.md`）、仍然生效的契约 / 策略 / 运行手册。
+仓库只放**长期有效**的东西：治理规则、产品语义（`docs/design/CANONICAL_DESIGN.md` / `spec/`）、当前目标
+（`GOAL_*`）、当前状态与阻塞（`docs/status/WORK_STATUS.md` / `docs/status/BLOCKERS.md`）、仍然生效的契约 / 策略 / 运行手册。
 
 **不得入库**（写完就地汇报，不提交）：
 
@@ -485,3 +485,21 @@ MVP 默认：
 
 需要追溯时用 git 历史（`git log --diff-filter=D`、`git show <commit>:<path>`），而不是把历史堆在工作树里。
 已移除文档的统一索引在 `docs/HISTORY.md`。
+
+### 26.1 目录约定（2026-12-10 起）
+
+根目录只保留：`README.md`、`AGENTS.md`、`CONTRIBUTING.md`、`SECURITY.md`、`LICENSE`，
+以及两份被 Golden Fixtures 直接当作来源标注的 `LEGACY_REFERENCE_MANIFEST.md` /
+`LEGACY_BEHAVIOR_CORRECTIONS.md`（改文件名会动到 `fixtures/` 的字节，需连同 expected 一起重生成）。
+
+其余文档按主题进 `docs/`：
+
+- `docs/design/` 产品语义与设计（`CANONICAL_DESIGN.md`、`DESIGN.md`、`PRODUCT.md`、错误文案目录）
+- `docs/goals/` 当前目标与原生迁移状态（`GOAL_*`、`NATIVE_*`）
+- `docs/status/` 当前状态与阻塞（`WORK_STATUS.md`、`BLOCKERS.md`）
+- `docs/quality/` 门禁清单（`QUALITY_GATES_V1.md`）
+- `docs/platform/` 平台发布相关（Android 签名 / 版本 / 冻结 / exact-SHA）
+- `docs/legal/` 许可与隐私（`LICENSE_DECISION.md`、`THIRD_PARTY_NOTICES.md`、隐私政策草案）
+- `docs/ops/` 协作与运维规则（`FUTURE.md`、`DECISION_LOG.md`、`GIT_OPS_*`、`SOURCE_ADAPTER_CONTRACT.md`）
+
+新增文档前先回答：它属于哪个主题？根目录不是分类树。

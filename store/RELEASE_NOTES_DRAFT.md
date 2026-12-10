@@ -2,7 +2,7 @@
 
 > 状态：**DRAFT / NOT_SUBMITTED**
 > 生成时间：2026-09-22（ANDROID_CANONICAL_FREEZE → Production/Reality Closure 轮）
-> 版本：内部 `0.1.0-milestone`（对外正式版本名待定，见 ANDROID_RELEASE_IDENTITY_DECISION.md R-3）。
+> 版本：内部 `0.1.0-milestone`（对外正式版本名待定，见 docs/platform/ANDROID_RELEASE_IDENTITY_DECISION.md R-3）。
 
 ---
 

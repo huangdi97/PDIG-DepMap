@@ -13,7 +13,7 @@ import { util } from '@kit.ArkTS';
  * - 迁移事务化、幂等（与 Core migrations.ts 一致）。
  *
  * 状态：IMPLEMENTED（代码完成）。COMPILED / TESTED / DEVICE_VERIFIED = NO
- * （当前环境无 DevEco Studio / HarmonyOS SDK，见 BLOCKERS.md）。
+ * （当前环境无 DevEco Studio / HarmonyOS SDK，见 docs/status/BLOCKERS.md）。
  */
 
 const CONFIG: relationalStore.StoreConfig = {

@@ -42,7 +42,7 @@ android {
         buildConfigField("boolean", "PRODUCTION_VNEXT_CUTOVER_APPROVED", productionVNextCutoverApproved.toString())
     }
  
-     // ---------- Product flavors（ANDROID_VERSIONING_POLICY.md §1.2）----------
+     // ---------- Product flavors（docs/platform/ANDROID_VERSIONING_POLICY.md §1.2）----------
      // production = 默认（v0.3.1 corrective：versionCode=2 / 0.3.1；Play 正式上传码待用户 R-3 定案，未冒充上架版）；
      // preview    = GitHub Developer Preview 0.3.1：internal-testing 轨 versionCode 2xxxxx，
      //              applicationId com.pdig.app.preview，明确标识为 Preview，禁止误当生产。

@@ -5,7 +5,7 @@
 ## 会话开始（强制顺序）
 
 1. 读 `AGENTS.md`（长期铁律）
-2. 读 `WORK_STATUS.md`（当前状态）与 `BLOCKERS.md`
+2. 读 `docs/status/WORK_STATUS.md`（当前状态）与 `docs/status/BLOCKERS.md`
 3. `git status` + `git diff` + `git log --oneline -10`（现场事实）
 4. 跑 `npm run check` 确认起点绿（或如实记录起点红）
 
@@ -36,4 +36,4 @@
 ## 升级 / 上报
 
 - 编译错误 / 测试失败 / 依赖冲突：自行修复（不是 blocker）。
-- 外部依赖（SDK / 账号 / 真实账单 / macOS）：记录 `BLOCKERS.md` 编号后继续其他可执行工作。
+- 外部依赖（SDK / 账号 / 真实账单 / macOS）：记录 `docs/status/BLOCKERS.md` 编号后继续其他可执行工作。

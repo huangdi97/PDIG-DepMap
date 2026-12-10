@@ -190,7 +190,7 @@ const notices = `# THIRD-PARTY-NOTICES
 > PDIG 0.1.0 Developer Preview — dependency license notices.
 > Generated from real build outputs (desktop jpackage runtime classpath + Android
 > previewReleaseRuntimeClasspath) by \`scripts/release/gen-sbom.mjs\`.
-> Project license itself is **TBD** (see \`LICENSE_DECISION.md\`); these notices
+> Project license itself is **TBD** (see \`docs/legal/LICENSE_DECISION.md\`); these notices
 > only cover third-party components distributed in the release binaries.
 
 ## Component license table

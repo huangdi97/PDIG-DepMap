@@ -1,7 +1,7 @@
 // swift-tools-version:5.9
 // DepMap iOS native core — Swift Package。
 //
-// 状态：工程文件 IMPLEMENTED。构建验证 = NO（本机 Windows，无 macOS/Xcode —— BLOCKERS.md）。
+// 状态：工程文件 IMPLEMENTED。构建验证 = NO（本机 Windows，无 macOS/Xcode —— docs/status/BLOCKERS.md）。
 //
 // 重要（2026-09-15 审计修正）：
 //   1) 原先 `exclude: ["SQLCipherSecureDatabaseAdapter.swift"]` 使 DepMapCore target

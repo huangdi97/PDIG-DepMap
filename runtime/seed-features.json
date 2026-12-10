@@ -1,6 +1,6 @@
 {
   "schema": "DEPMAP_RUNTIME_SEED_V1",
-  "source": "NATIVE_PARITY_MATRIX.md (2026-09-25 state)",
+  "source": "docs/goals/NATIVE_PARITY_MATRIX.md (2026-09-25 state)",
   "description": "The 73 canonical feature rows shared by all four clients; single source of truth for RUNTIME_ACCEPTANCE_MATRIX. Statuses here mirror NATIVE_PARITY_MATRIX.txt as of the sweep start; runtime evidence overrides live in runtime/evidence/<platform>.json and are merged by tools/runtime/build-matrix.mjs.",
   "features": [
     { "id": "D01", "section": "domain", "canonical_feature": "Canonical 枚举（codegen）", "android": "CONFORMANCE_PASS", "harmony": "IMPLEMENTED（codegen 产物）", "ios": "IMPLEMENTED（codegen 产物）" },

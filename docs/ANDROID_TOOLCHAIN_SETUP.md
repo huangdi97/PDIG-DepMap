@@ -36,5 +36,5 @@ gradle :core:assembleDebug
 gradle :core:assembleRelease   # 不要求真实 signing（release 未经签名属预期）
 ```
 
-通过后按实际结果更新 WORK_STATUS.md（COMPILED/TESTED）与 RC 报告。
+通过后按实际结果更新 docs/status/WORK_STATUS.md（COMPILED/TESTED）与 RC 报告。
 manifest/permission audit 见 docs/PERMISSION_AUDIT.md（静态部分已完成）。

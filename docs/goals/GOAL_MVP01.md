@@ -2,7 +2,7 @@
 
 > ⚠️ 2026-12-06 仓库瘦身：本文引用的轮次报告（`PRE_IMPLEMENTATION_AUDIT.md`、`FINAL_REPORT.md`、
 > `PLATFORM_DECISION.md` 等）已从工作树移除，原文在 git 历史中；当前范围以本文档结论与
-> `GOAL_PDIG_NATIVE_MIGRATION.md` 为准。
+> `docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md` 为准。
 
 > 执行模型：ZCode + GLM-5.3-Flash  
 > 当前 Workspace：从空目录开始  
@@ -16,11 +16,11 @@
 按顺序完整读取：
 
 1. `AGENTS.md`
-2. `CANONICAL_DESIGN.md`
+2. `docs/design/CANONICAL_DESIGN.md`
 3. `PLATFORM_DECISION.md`
-4. `GOAL_MVP01.md`
-5. `WORK_STATUS.md`
-6. `BLOCKERS.md`
+4. `docs/goals/GOAL_MVP01.md`
+5. `docs/status/WORK_STATUS.md`
+6. `docs/status/BLOCKERS.md`
 7. `.gitignore`
 
 不要只读摘要。
@@ -76,7 +76,7 @@
 首先生成：
 
 - `PRE_IMPLEMENTATION_AUDIT.md`
-- `WORK_STATUS.md` 更新
+- `docs/status/WORK_STATUS.md` 更新
 - `docs/ARCHITECTURE.md`
 - `docs/SCHEMA_V1.md`
 - `docs/TEST_MATRIX.md`
@@ -99,12 +99,12 @@
 ```text
 /
 ├─ AGENTS.md
-├─ CANONICAL_DESIGN.md
+├─ docs/design/CANONICAL_DESIGN.md
 ├─ PLATFORM_DECISION.md
-├─ GOAL_MVP01.md
-├─ WORK_STATUS.md
-├─ BLOCKERS.md
-├─ FUTURE.md
+├─ docs/goals/GOAL_MVP01.md
+├─ docs/status/WORK_STATUS.md
+├─ docs/status/BLOCKERS.md
+├─ docs/ops/FUTURE.md
 ├─ README.md
 ├─ docs/
 │  ├─ ARCHITECTURE.md
@@ -835,8 +835,8 @@ Graph 只做二级视图，MVP 可不做。
 - docs/REAL_DATA_VALIDATION.md
 - docs/STORE_RELEASE_CHECKLIST.md
 - FINAL_REPORT.md
-- BLOCKERS.md
-- WORK_STATUS.md
+- docs/status/BLOCKERS.md
+- docs/status/WORK_STATUS.md
 
 ---
 
@@ -1033,7 +1033,7 @@ STORE_READY =
 MVP 不增加：
 Neo4j、GraphRAG、LLM、Agent、embedding、vector DB、GNN、概率图、Bayes、SAT、rule DSL、dominator、SPOF 高级分析、N-of-M、跨 capability、event sourcing、CRDT、WebDAV、cloud sync、小程序、NFC、payment SDK、bank crawler、自动短信读取、Accessibility 自动点击。
 
-写进 FUTURE.md，不实现。
+写进 docs/ops/FUTURE.md，不实现。
 
 ---
 
@@ -1096,6 +1096,6 @@ Neo4j、GraphRAG、LLM、Agent、embedding、vector DB、GNN、概率图、Bayes
 2. 写 `PRE_IMPLEMENTATION_AUDIT.md`。
 3. 初始化 git 和共享 TypeScript test harness。
 4. 初始化 uni-app x / 三端应用工程。
-5. 更新 `WORK_STATUS.md`。
+5. 更新 `docs/status/WORK_STATUS.md`。
 6. 写 Schema v1 failing tests。
 7. 持续执行，直到达到成功条件或遇到真正外部 blocker。

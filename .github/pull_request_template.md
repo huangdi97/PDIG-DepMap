@@ -48,6 +48,6 @@
 
 ## Docs updated?
 
-- [ ] WORK_STATUS.md
+- [ ] docs/status/WORK_STATUS.md
 - [ ] 受影响 docs/（TEST_STRATEGY / COVERAGE_POLICY / FAIL_CLOSED_MATRIX / …）
 - [ ] README 命令仍可实跑
