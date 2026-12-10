@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 250" role="img" aria-label="数据流：账单 → 观测 → 提案 → 你确认 → 依赖事实 → 影响面 → 步骤完成 ≠ 现实已验证" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans CJK SC', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#617896" />
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#176EF2" />
+    </marker>
+  </defs>
+
+  <rect width="1060" height="250" fill="#F7FBFF" />
+
+  <!-- 机器侧 -->
+  <text x="24" y="30" fill="#617896" font-size="12" letter-spacing="1">机器只能到这里</text>
+  <line x1="24" y1="40" x2="470" y2="40" stroke="#CFE1F8" stroke-width="2" />
+
+  <g>
+    <rect x="24" y="66" width="130" height="62" rx="14" fill="#EAF4FF" stroke="#CFE1F8" />
+    <text x="89" y="93" text-anchor="middle" fill="#112646" font-size="15" font-weight="600">账单 CSV</text>
+    <text x="89" y="113" text-anchor="middle" fill="#617896" font-size="11">只在内存里</text>
+  </g>
+
+  <line x1="158" y1="97" x2="196" y2="97" stroke="#617896" stroke-width="1.6" marker-end="url(#arrow)" />
+
+  <g>
+    <rect x="200" y="66" width="130" height="62" rx="14" fill="#EAF4FF" stroke="#CFE1F8" />
+    <text x="265" y="93" text-anchor="middle" fill="#112646" font-size="15" font-weight="600">观测</text>
+    <text x="265" y="113" text-anchor="middle" fill="#617896" font-size="11">发生过的行</text>
+  </g>
+
+  <line x1="334" y1="97" x2="372" y2="97" stroke="#617896" stroke-width="1.6" marker-end="url(#arrow)" />
+
+  <g>
+    <rect x="376" y="66" width="130" height="62" rx="14" fill="#FFF6E6" stroke="#F3D9A4" />
+    <text x="441" y="93" text-anchor="middle" fill="#112646" font-size="15" font-weight="600">提案</text>
+    <text x="441" y="113" text-anchor="middle" fill="#617896" font-size="11">机器认为可能意味着</text>
+  </g>
+
+  <!-- 人的闸门 -->
+  <line x1="510" y1="97" x2="556" y2="97" stroke="#176EF2" stroke-width="2.4" stroke-dasharray="7 5" marker-end="url(#arrowBlue)" />
+  <text x="533" y="82" text-anchor="middle" fill="#176EF2" font-size="12" font-weight="600">你确认</text>
+  <text x="533" y="126" text-anchor="middle" fill="#176EF2" font-size="10">唯一的人为闸门</text>
+
+  <!-- 现实侧 -->
+  <text x="600" y="30" fill="#176EF2" font-size="12" letter-spacing="1">只有这里才是现实</text>
+  <line x1="600" y1="40" x2="1036" y2="40" stroke="#BBD6FB" stroke-width="2" />
+
+  <g>
+    <rect x="560" y="66" width="140" height="62" rx="14" fill="#E7F0FF" stroke="#BBD6FB" />
+    <text x="630" y="93" text-anchor="middle" fill="#112646" font-size="15" font-weight="600">依赖事实</text>
+    <text x="630" y="113" text-anchor="middle" fill="#617896" font-size="11">你确认过的当前现实</text>
+  </g>
+
+  <line x1="704" y1="97" x2="742" y2="97" stroke="#617896" stroke-width="1.6" marker-end="url(#arrow)" />
+
+  <g>
+    <rect x="746" y="66" width="130" height="62" rx="14" fill="#E7F0FF" stroke="#BBD6FB" />
+    <text x="811" y="93" text-anchor="middle" fill="#112646" font-size="15" font-weight="600">影响面</text>
+    <text x="811" y="113" text-anchor="middle" fill="#617896" font-size="11">换卡会断掉什么</text>
+  </g>
+
+  <line x1="880" y1="97" x2="918" y2="97" stroke="#617896" stroke-width="1.6" marker-end="url(#arrow)" />
+
+  <g>
+    <rect x="922" y="66" width="114" height="62" rx="14" fill="#E7F0FF" stroke="#BBD6FB" />
+    <text x="979" y="93" text-anchor="middle" fill="#112646" font-size="15" font-weight="600">执行</text>
+    <text x="979" y="113" text-anchor="middle" fill="#617896" font-size="11">逐步打勾</text>
+  </g>
+
+  <!-- 完成 ≠ 已验证 -->
+  <line x1="979" y1="132" x2="979" y2="170" stroke="#617896" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrow)" />
+  <g>
+    <rect x="836" y="174" width="200" height="46" rx="12" fill="#FFFFFF" stroke="#617896" stroke-dasharray="6 5" />
+    <text x="936" y="194" text-anchor="middle" fill="#112646" font-size="13" font-weight="600">完成 ≠ 已验证</text>
+    <text x="936" y="211" text-anchor="middle" fill="#617896" font-size="10">两件事分开记账</text>
+  </g>
+
+  <text x="24" y="196" fill="#617896" font-size="12">不确定的部分保持“未知”：系统不补、不猜，也不会把提案当成你必须处理的事。</text>
+  <text x="24" y="220" fill="#617896" font-size="12">“必须处理”只能来自你确认过的依赖事实，不能来自置信度、模糊匹配或单笔观测。</text>
+</svg>

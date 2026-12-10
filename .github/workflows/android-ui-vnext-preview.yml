@@ -80,11 +80,15 @@ jobs:
           APP_LABEL="PDIG Preview $SHORT_SHA"
           PREVIEW_FILENAME="PDIG-Android-vNext-Preview-${SHORT_SHA}.apk"
           PRODUCTION_FILENAME="PDIG-Android-vNext-Production-Debug-${SHORT_SHA}.apk"
+          # 固定文件名的副本：releases/latest/download/PDIG-Android-Production-debug.apk 永远指向最新一版，
+          # README 与下载页因此可以只写一条不随 tag 变化的直链。
+          PRODUCTION_STABLE="PDIG-Android-Production-debug.apk"
           cp "$PREVIEW_APK" "dist/$PREVIEW_FILENAME"
           # 2026-12-09：productionDebug 也发布。它才是真实产品面（本地 vault、真实导入与提案）；
           # preview 只是合成数据的视觉候选。两者 applicationId 不同，可以并存安装。
           cp "$PROD_APK" "dist/$PRODUCTION_FILENAME"
-          (cd dist && sha256sum "$PREVIEW_FILENAME" "$PRODUCTION_FILENAME" > SHA256SUMS.txt)
+          cp "$PROD_APK" "dist/$PRODUCTION_STABLE"
+          (cd dist && sha256sum "$PREVIEW_FILENAME" "$PRODUCTION_FILENAME" "$PRODUCTION_STABLE" > SHA256SUMS.txt)
 
           cat > dist/RELEASE_NOTES.md <<EOF
           # PDIG Android · 双包发布
@@ -114,6 +118,9 @@ jobs:
 
           Both are debug-signed evaluation builds, not Play Store production-signed releases.
           SHA-256 hashes for both are in SHA256SUMS.txt.
+
+          稳定直链（永远指向最新一版，不需要知道 tag 名）：
+          https://github.com/$GITHUB_REPOSITORY/releases/latest/download/PDIG-Android-Production-debug.apk
           EOF
 
           cat > dist/BUILD_PROVENANCE.txt <<EOF
@@ -206,6 +213,7 @@ jobs:
           path: |
             dist/PDIG-Android-vNext-Preview-*.apk
             dist/PDIG-Android-vNext-Production-Debug-*.apk
+            dist/PDIG-Android-Production-debug.apk
             dist/APK_BADGING.txt
             dist/APK_BADGING_PRODUCTION.txt
             dist/SHA256SUMS.txt
@@ -227,8 +235,10 @@ jobs:
 
           PREVIEW_FILENAME="PDIG-Android-vNext-Preview-${SHORT_SHA}.apk"
           PRODUCTION_FILENAME="PDIG-Android-vNext-Production-Debug-${SHORT_SHA}.apk"
+          PRODUCTION_STABLE="PDIG-Android-Production-debug.apk"
           gh release create "$TAG" \
-            "dist/$PRODUCTION_FILENAME#PDIG Production Debug APK — 真实产品面" \
+            "dist/$PRODUCTION_FILENAME#PDIG Production Debug APK — 真实产品面（本版）" \
+            "dist/$PRODUCTION_STABLE#PDIG Production Debug APK — 稳定直链（永远指向最新一版）" \
             "dist/$PREVIEW_FILENAME#PDIG Android UI vNext Preview APK — 视觉评审" \
             "dist/APK_BADGING.txt#Actual APK launcher manifest check" \
             "dist/SHA256SUMS.txt#SHA-256 checksums" \

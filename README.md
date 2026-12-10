@@ -24,6 +24,23 @@
 
 [Releases]: https://github.com/huangdi97/PDIG-DepMap/releases
 
+### 直接下载（不用管 tag）
+
+[**下载 production APK**](https://github.com/huangdi97/PDIG-DepMap/releases/latest/download/PDIG-Android-Production-debug.apk) —— 这条链接固定不变，永远指向最新一版。
+
+> 为什么 release 页面的 URL 里一定有 tag：GitHub 的 Release 必须绑定一个 tag，tag 是版本锚点，历史版本靠它定位，所以每个 release 都在 `/releases/tag/<tag>` 下。
+> 但 `releases/latest/download/<固定文件名>` 由 GitHub 解析到最新的非 draft release，文件名是固定的，因此可以不写 tag 而长期有效 —— 上面那条就是。
+> 每版 release 里同时保留带 sha 的文件名，便于核对具体是哪一版。
+
+### 界面上是什么样
+
+> 以下截图来自 `?demo=1` 的示例现实，不是任何人的真实数据。
+
+| 变更中心                                                         | 导入与提案                                                             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![变更中心：已分析的计划、影响与待验证项](docs/media/change.jpg) | ![导入：文件只在本地解析，产出等待你确认的提案](docs/media/import.jpg) |
+| ![现在：地球、地区胶囊与「需要处理」](docs/media/now.jpg)        | ![地区视角：只收敛已确认的对象](docs/media/region.jpg)                 |
+
 ---
 
 ## 它回答的问题长什么样
@@ -35,6 +52,10 @@
 3. **建一个变更计划** —— 选择"更换 / 注销这张卡"，系统沿已确认的关系做影响模拟。
 4. **看影响面** —— 哪些账户的支付路径会断、哪些只是"未知"、哪些需要先解绑再换。
 5. **执行并验证** —— 计划里每一步可以被标记完成，但"完成"不等于"已验证"，两者永远分开记账。
+
+![数据流：账单 → 观测 → 提案 →（你确认）→ 依赖事实 → 影响面 → 执行；完成 ≠ 已验证](docs/media/flow.svg)
+
+这张图就是产品的边界：左边是机器能看见的，中间那道蓝色虚线只有你能过，右边才是现实。`required`、"必须处理"永远长在右边。
 
 ---
 
@@ -151,4 +172,4 @@ cd core && npm run check                  # legacy TS 参照实现的完整门�
 
 ## 许可
 
-代码与资产许可见 [LICENSE_DECISION.md](LICENSE_DECISION.md)（**尚未最终选定**）与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。内嵌地球纹理来自 NASA 公有领域影像，清单与 sha256 见 `spec/ui-vnext/assets/ASSET_MANIFEST.json`。
+本项目采用 **MIT**，完整文本见 [LICENSE](LICENSE)。决策与取舍（包括"MIT 没有明示专利条款"这一点）记录在 [LICENSE_DECISION.md](LICENSE_DECISION.md)。第三方组件与内嵌地球纹理（NASA 公有领域影像）的来源见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 `spec/ui-vnext/assets/ASSET_MANIFEST.json`。
