@@ -1,3 +1,15 @@
+> **（最新）License 定为 MIT + 稳定直链 + README 配图（2026-12-09 · PR #47）**
+> —— License：新增 MIT `LICENSE`；`LICENSE_DECISION.md` 从 TBD 改为 **DECIDED — MIT**（保留"为什么曾经 TBD"的
+> 历史，并写明 MIT 无明示专利条款这一取舍）；`core/`、`web/` 的 `package.json` 加 `"license": "MIT"`；
+> README 许可段改为指向 `LICENSE`。
+> —— 下载：release 除带 sha 的文件名外，额外上传固定名 `PDIG-Android-Production-debug.apk`，
+> 于是 `releases/latest/download/<固定名>` 成为不随 tag 变化的直链。GitHub 的 Release 必须绑 tag（版本锚点），
+> 这是平台模型；README 里把这一点和直链的关系写清楚了。
+> —— README 配图：4 张本地 demo 截图（1240×820，`?demo=1`，JPEG ≈100KB）+ 1 张手写 SVG 数据流图
+> （机器侧 / 人的闸门 / 现实侧，含"完成 ≠ 已验证"）。截图明示是示例数据。
+> —— 验证：SVG 可被 XML 解析；README 22 个相对链接全部存在；`prettier --check` 文档门禁全绿；
+> release workflow YAML 解析通过且步骤表未变。
+
 > **（最新）README 重写 + 最后一个沉睡工作流（2026-12-09 · PR #46）**
 > —— README 从"目录说明"改成"读完就知道这是什么、怎么装、能干什么、现在到什么程度"：一句话定位 + 两条边界、
 > 五步真实链路（导入 → 提案 → 确认 → 变更计划 → 验证）、四条不变量、可执行命令（web / android / conformance）、
