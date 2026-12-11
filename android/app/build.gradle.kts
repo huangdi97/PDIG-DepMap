@@ -180,6 +180,8 @@ dependencies {
     // 工作流状态机本身是纯逻辑（不依赖 Android），把它放到 `:app:testDebugUnitTest`
     // 可以**不插设备**就验证"跨锁存活"这条链上唯一可纯逻辑判定的部分。
     testImplementation("junit:junit:4.13.2")
+    // 仅测试：运行时生成自签证书，仓库里不存任何密钥材料（*.p12 也在 .gitignore 里）。
+    testImplementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
 
     // ---- 运行时证据测试（androidTest，仅测试源集，不进入生产代码） ----
     androidTestImplementation("androidx.test:runner:1.6.2")
