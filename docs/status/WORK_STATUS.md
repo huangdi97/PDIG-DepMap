@@ -1,7 +1,9 @@
 > **（最新）WebDAV 第 7 步：真 TLS 端到端测试（2026-12-12 · PR #56）**
-> —— 新增 `MockWebDavServer`（JVM 内真 `HttpsServer`）：实现契约允许的 HEAD / PUT / GET，支持 `If-None-Match` / `If-Match`、
-> 外部改写模拟与请求计数。证书是自签的（SAN=127.0.0.1），只作为测试资源 `testdav/test-dav.p12` 存在。
-> —— `JdkHttpTransport` 增加 `sslContext` 注入参数，**默认 null**：生产路径仍走平台默认证书链，
+> —— 新增 `MockWebDavServer`（OkHttp `MockWebServer`，**仅测试依赖**）：实现契约允许的 HEAD / PUT / GET，
+> 支持 `If-None-Match` / `If-Match`、外部改写模拟与请求计数。证书在**运行时生成**（`HeldCertificate`，
+> SAN=IP:127.0.0.1），私钥只在内存，仓库不存任何密钥材料。（先把 `com.sun.net.httpserver` 试了一遍，
+> 它被 Android 单测的 `android.jar` 屏蔽，编译不过，因此改用 MockWebServer。）
+> —— `JdkHttpTransport` 增加 `sslSocketFactory` 注入参数，**默认 null**：生产路径仍走平台默认证书链，
 > 不提供任何"忽略证书错误"的开关，注入仅用于测试信任自签证书。
 > —— `WebDavEndToEndTest` 5 个用例，全部走真 HTTPS + 真 HTTP：字节逐字节相同、第二次走 `If-Match` 覆盖、
 > 外部改动后**不再发 PUT** 且云端内容不被改、旧远端副本被拒绝恢复、新设备首次恢复。

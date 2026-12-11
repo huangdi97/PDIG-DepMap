@@ -96,7 +96,7 @@ data class TransportResponse(
 class JdkHttpTransport(
     private val timeoutMs: Int = 15_000,
     /** 仅测试注入：默认 null，生产路径始终走平台默认证书链，不提供「忽略证书错误」的开关。 */
-    private val sslContext: javax.net.ssl.SSLContext? = null,
+    private val sslSocketFactory: javax.net.ssl.SSLSocketFactory? = null,
 ) : WebDavTransport {
     override fun head(url: URL, authHeader: String): TransportResponse =
         request(url, "HEAD", authHeader)
@@ -166,8 +166,8 @@ class JdkHttpTransport(
     /** 仅测试注入：生产路径不传，仍走平台默认证书链。 */
     private fun openConnection(url: URL): HttpURLConnection {
         val connection = url.openConnection() as HttpURLConnection
-        if (sslContext != null) {
-            (connection as? javax.net.ssl.HttpsURLConnection)?.sslSocketFactory = sslContext.socketFactory
+        if (sslSocketFactory != null) {
+            (connection as? javax.net.ssl.HttpsURLConnection)?.sslSocketFactory = sslSocketFactory
         }
         return connection
     }

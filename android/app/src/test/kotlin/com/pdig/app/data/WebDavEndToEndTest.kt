@@ -3,7 +3,6 @@ package com.pdig.app.data
 import com.pdig.core.sync.LastUploadRecord
 import com.pdig.core.sync.LocalSyncState
 import java.time.Instant
-import javax.net.ssl.SSLContext
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -20,7 +19,6 @@ import org.junit.Test
  */
 class WebDavEndToEndTest {
     private lateinit var server: MockWebDavServer
-    private lateinit var tls: SSLContext
 
     private val ciphertext = "DEPMAP-CONTAINER-V1-END-TO-END-PAYLOAD".toByteArray(Charsets.UTF_8)
     private val uploadedAt: Instant = Instant.parse("2026-12-10T10:00:00Z")
@@ -29,7 +27,6 @@ class WebDavEndToEndTest {
     @Before
     fun setUp() {
         server = MockWebDavServer()
-        tls = server.clientContext()
     }
 
     @After
@@ -121,7 +118,7 @@ class WebDavEndToEndTest {
                 endpoint = WebDavEndpoint(server.baseUrl),
                 username = "user",
                 password = "pass",
-                transport = JdkHttpTransport(sslContext = tls),
+                transport = JdkHttpTransport(sslSocketFactory = server.clientSocketFactory()),
             )
         return WebDavSyncCoordinator(
             store = client,
