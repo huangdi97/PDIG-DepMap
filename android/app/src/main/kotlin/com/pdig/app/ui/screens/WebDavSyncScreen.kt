@@ -1,5 +1,6 @@
 package com.pdig.app.ui.screens
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -53,9 +54,13 @@ fun WebDavSyncScreen(nav: NavController) {
  * 刻意只保留一份 UI：给自备 WebDAV 另写第二套界面，早晚会与这份漂移。
  */
 @Composable
-fun WebDavSyncContent(onBack: () -> Unit) {
+fun WebDavSyncContent(
+    onBack: () -> Unit,
+    containerSource: VaultContainerSource = DefaultVaultContainerSource,
+) {
     val context = LocalContext.current
-    val container = remember { AppContainer.get(context) }
+    // 容器拿不到就直接置空，交给界面如实说"不可用"；绝不在这里抛异常把整页打崩。
+    val container = remember { containerSource.get(context) }
     val credentials = remember { WebDavCredentialStore(context) }
     val scope = rememberCoroutineScope()
 
@@ -92,6 +97,15 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                 style = PdigTokens.Body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            if (container == null) {
+                Text(
+                    "金库当前不可用：本机密钥可能已失效，或数据库读不出来。凭据仍可单独保存，" +
+                        "但推送与取回已禁用 —— 拿不到已确认数据时不会假装同步成功。",
+                    style = PdigTokens.Body,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
 
             OutlinedTextField(
                 value = endpoint,
@@ -149,6 +163,7 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                         status = "请填写备份文件密码"
                         return@Button
                     }
+                    val vault = container ?: return@Button
                     scope.launch {
                         busy = true
                         status = "正在推送…"
@@ -156,7 +171,7 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                             withContext(Dispatchers.IO) {
                                 runCatching {
                                     WebDavSyncFactory
-                                        .coordinator(context, container, credentials.load()!!)
+                                        .coordinator(context, vault, credentials.load()!!)
                                         .push(containerPassword)
                                 }
                             }
@@ -164,7 +179,7 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                         status = describePush(result)
                     }
                 },
-                enabled = !busy,
+                enabled = !busy && container != null,
             ) { Text("推送到云端") }
 
             Button(
@@ -174,6 +189,7 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                         status = "请填写备份文件密码"
                         return@Button
                     }
+                    val vault = container ?: return@Button
                     scope.launch {
                         busy = true
                         status = "正在取回…"
@@ -181,7 +197,7 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                             withContext(Dispatchers.IO) {
                                 runCatching {
                                     WebDavSyncFactory
-                                        .coordinator(context, container, credentials.load()!!)
+                                        .coordinator(context, vault, credentials.load()!!)
                                         .pull(containerPassword)
                                 }
                             }
@@ -191,19 +207,20 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                         status = describePull(result)
                     }
                 },
-                enabled = !busy,
+                enabled = !busy && container != null,
             ) { Text("从云端取回") }
 
             if (rollbackPending) {
                 OutlinedButton(
                     onClick = {
+                        val vault = container ?: return@OutlinedButton
                         scope.launch {
                             busy = true
                             val result =
                                 withContext(Dispatchers.IO) {
                                     runCatching {
                                         WebDavSyncFactory
-                                            .coordinator(context, container, credentials.load()!!)
+                                            .coordinator(context, vault, credentials.load()!!)
                                             .pull(containerPassword, acceptRollback = true)
                                     }
                                 }
@@ -212,7 +229,7 @@ fun WebDavSyncContent(onBack: () -> Unit) {
                             status = describePull(result) + "（已按你的确认恢复旧备份）"
                         }
                     },
-                    enabled = !busy,
+                    enabled = !busy && container != null,
                 ) { Text("我确认：恢复这份旧备份") }
             }
 
@@ -221,6 +238,20 @@ fun WebDavSyncContent(onBack: () -> Unit) {
             }
         }
     }
+}
+
+/**
+ * 已确认数据的入口。默认走 [AppContainer]；测试注入失败，用来证明"拿不到就不假装能用"。
+ *
+ * 锁定时这一页本来就不可达（`LockGate.locked` 时整棵导航树不被组合），所以这里防的不是
+ * "锁着还能操作"，而是解锁之后仍然可能发生的事：密钥条目失效、库损坏、迁移失败、首次没有密钥材料。
+ */
+fun interface VaultContainerSource {
+    fun get(context: Context): AppContainer?
+}
+
+object DefaultVaultContainerSource : VaultContainerSource {
+    override fun get(context: Context): AppContainer? = runCatching { AppContainer.get(context) }.getOrNull()
 }
 
 private fun describePush(result: Result<PushResult>): String =

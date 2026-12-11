@@ -1,3 +1,11 @@
+> **（最新）WebDAV 第 10 步：金库不可用时的失败注入（2026-12-12 · PR #61）**
+> —— `WebDavSyncContent` 原来在 `remember { AppContainer.get(context) }` 里直接取容器：密钥条目失效 / 库损坏 /
+> 迁移失败会**在组合期抛异常**，整页崩掉。锁定时这页不可达，所以真实会命中的失败是"解锁后仍然读不出库"。
+> —— 容器改为可注入的 `VaultContainerSource`，默认实现 `runCatching` 退化为 `null`；`null` 时页面写清"金库当前不可用"
+> 与可能原因，并**禁用推送 / 取回**（凭据保存仍可用，那是独立的事）。
+> —— 设备侧 `WebDavVaultUnavailableTest` 注入 `{ null }`，断言提示存在 + 两个按钮 `assertIsNotEnabled`；
+> emulator 实测 19 用例 / 0 失败，该用例 7.002s。
+
 > **（最新）WebDAV 第 9 步：把入口接进 vNext 壳（2026-12-12 · PR #59）**
 > —— 发现：这一页此前只挂在 legacy `NavHost`（`Route.WEBDAV_SYNC`）。vNext 壳把
 > `VScreen.SETTINGS` 换成了自己的设置页，于是功能、凭据、契约测试全在，**用户根本点不到**。
