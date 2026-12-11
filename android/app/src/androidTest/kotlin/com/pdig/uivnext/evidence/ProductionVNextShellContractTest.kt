@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pdig.app.ui.screens.WEBDAV_SYNC_SCREEN_TAG
 import com.pdig.uivnext.model.VScreen
 import com.pdig.uivnext.production.ProductionVNextSession
 import com.pdig.uivnext.production.VNextPendingReviewSummary
@@ -720,5 +721,32 @@ class ProductionVNextShellContractTest {
                 supportedTypes = listOf("SINGLE_POINT_OF_FAILURE"),
                 unsupportedTypes = listOf("SHARED_FAILURE_DOMAIN"),
             )
+    }
+
+    /**
+     * 「我的 WebDAV」必须能从设置页真的点开。
+     *
+     * 这一页曾经只挂在 legacy NavHost 上：功能、凭据、契约测试全在，入口全无。
+     * 所以这里用真实壳点一次，断言内容真的渲染出来 —— 而不是只检查枚举里有没有那个常量。
+     */
+    @Test
+    fun settingsEntryOpensTheSelfHostedWebDavScreen() {
+        val productionSession = session()
+
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme()) {
+                ProductionVNextShell(productionSession, forcedViewportWidthDp = 390)
+            }
+        }
+
+        compose.runOnIdle { productionSession.appState.navigate(VScreen.SETTINGS) }
+        compose.waitForIdle()
+
+        compose.onNodeWithTag("pdig.production-vnext.preference.webdav")
+            .performScrollTo()
+            .performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(WEBDAV_SYNC_SCREEN_TAG).assertExists()
     }
 }
