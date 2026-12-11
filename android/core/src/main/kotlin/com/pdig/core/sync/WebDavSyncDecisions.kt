@@ -61,6 +61,9 @@ enum class ConflictReason {
 
     /** 本机推过另一版，云端也不是那一版 —— 两边都变了。 */
     ETAG_MISMATCH,
+
+    /** 远端给的是弱校验（`W/` 前缀）：不能用于 `If-Match` 的强比较，因此拒绝自动覆盖。 */
+    REMOTE_ETAG_NOT_STRONG,
 }
 
 sealed interface RestoreDecision {
@@ -98,6 +101,14 @@ object WebDavSyncDecisions {
 
         if (remoteEtag == null) {
             return UploadDecision.Create(replacesMissingRecord = lastUpload != null)
+        }
+
+        // 契约 §7.1 补充：弱校验（`W/"…"`）不能用于 `If-Match` 的强比较 —— 确认不了就不覆盖。
+        if (remoteEtag.startsWith("W/")) {
+            return UploadDecision.Conflict(
+                reason = ConflictReason.REMOTE_ETAG_NOT_STRONG,
+                remoteEtag = remoteEtag,
+            )
         }
         if (lastUpload == null) {
             return UploadDecision.Conflict(

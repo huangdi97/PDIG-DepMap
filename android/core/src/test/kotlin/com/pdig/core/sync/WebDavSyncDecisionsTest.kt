@@ -157,4 +157,28 @@ class WebDavSyncDecisionsTest {
         assertEquals(recorded, state.lastUpload)
         assertEquals(listOf("sha-current"), state.lastKnownGood)
     }
+
+    // ---------- 真实服务器差异：弱校验（RFC 7232 里 If-Match 必须用强比较） ----------
+
+    @Test
+    fun `弱 ETag 不进入 If-Match`() {
+        val state = LocalSyncState(lastUpload = recorded)
+
+        val decision = WebDavSyncDecisions.decideUpload(state, RemoteProbe(etag = "W/\"etag-1\""))
+
+        assertEquals(
+            UploadDecision.Conflict(ConflictReason.REMOTE_ETAG_NOT_STRONG, "W/\"etag-1\""),
+            decision,
+        )
+    }
+
+    @Test
+    fun `没有本地记录时弱 ETag 同样按无法确认处理`() {
+        val decision = WebDavSyncDecisions.decideUpload(LocalSyncState(), RemoteProbe(etag = "W/\"x\""))
+
+        assertEquals(
+            UploadDecision.Conflict(ConflictReason.REMOTE_ETAG_NOT_STRONG, "W/\"x\""),
+            decision,
+        )
+    }
 }
