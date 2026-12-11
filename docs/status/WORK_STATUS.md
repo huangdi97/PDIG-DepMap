@@ -4,6 +4,8 @@
 > —— **HEAD 不返回 ETag** 的实现：端到端新增用例，断言只能失败（412）且云端内容不变，绝不退化成覆盖。
 > —— **恢复原子性**：新增设备侧 `WebDavRestoreAtomicityTest`（真加密 SQLite + 临时库）：先导出，
 > 再用非法容器触发失败，然后断言库仍可导出且内容与失败前逐字节相同；已加入 emulator E2E 默认类清单。
+> 第一次上模拟器就失败（`no such table: meta`）：裸驱动必须先 `migrate(...)` 才有 schema。已修正，
+> 并把 push 触发路径里遗漏的两个 WebDAV 类补进 `TEST_CLASSES` 兜底清单。
 > —— **日志门禁**：`tools/quality/check-sync-logging.mjs` 扫 5 个同步源文件，禁止 `android.util.Log` /
 > `println` / `System.out|err` / `printStackTrace`，接入 CI canonical job（`2b. SYNC LOGGING GATE`）。
 > 本地实测输出 `SYNC_LOGGING_GATE=PASS (5 files, 0 logging calls)`。
