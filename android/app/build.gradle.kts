@@ -180,6 +180,9 @@ dependencies {
     // 工作流状态机本身是纯逻辑（不依赖 Android），把它放到 `:app:testDebugUnitTest`
     // 可以**不插设备**就验证"跨锁存活"这条链上唯一可纯逻辑判定的部分。
     testImplementation("junit:junit:4.13.2")
+    // 仅测试：真 HTTPS 的 mock 服务器与运行时证书（纯 JVM 库，不进入生产依赖）。
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
 
     // ---- 运行时证据测试（androidTest，仅测试源集，不进入生产代码） ----
     androidTestImplementation("androidx.test:runner:1.6.2")

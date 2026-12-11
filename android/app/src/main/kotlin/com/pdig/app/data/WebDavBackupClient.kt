@@ -95,6 +95,8 @@ data class TransportResponse(
 /** 生产实现：JDK 自带 `HttpURLConnection`，不引入额外 HTTP 框架。 */
 class JdkHttpTransport(
     private val timeoutMs: Int = 15_000,
+    /** 仅测试注入：默认 null，生产路径始终走平台默认证书链，不提供「忽略证书错误」的开关。 */
+    private val sslSocketFactory: javax.net.ssl.SSLSocketFactory? = null,
 ) : WebDavTransport {
     override fun head(url: URL, authHeader: String): TransportResponse =
         request(url, "HEAD", authHeader)
@@ -128,7 +130,7 @@ class JdkHttpTransport(
         // 契约 §4：只允许 HTTPS。这里再挡一次，避免调用方绕过 WebDavEndpoint 的检查。
         require(url.protocol == "https") { "WebDAV 端点必须是 https" }
 
-        val connection = (url.openConnection() as HttpURLConnection).apply {
+        val connection = openConnection(url).apply {
             requestMethod = method
             connectTimeout = timeoutMs
             readTimeout = timeoutMs
@@ -159,6 +161,15 @@ class JdkHttpTransport(
         } finally {
             connection.disconnect()
         }
+    }
+
+    /** 仅测试注入：生产路径不传，仍走平台默认证书链。 */
+    private fun openConnection(url: URL): HttpURLConnection {
+        val connection = url.openConnection() as HttpURLConnection
+        if (sslSocketFactory != null) {
+            (connection as? javax.net.ssl.HttpsURLConnection)?.sslSocketFactory = sslSocketFactory
+        }
+        return connection
     }
 }
 
