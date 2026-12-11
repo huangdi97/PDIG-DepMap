@@ -144,10 +144,13 @@ jobs:
         run: |
           set +e
           echo "--- androidTest XML summary ---"
-          for f in $(find android/app/build/outputs/androidTest-results -name "*.xml" 2>/dev/null); do
-            echo "== $f"
-            grep -o 'tests="[0-9]*"[^>]*failures="[0-9]*"' "$f" | head -3
-          done
+          # 文件名里含空格（`TEST-emulator-5554 - 14-_app-production.xml`），
+          # 用未加引号的 $(find …) 会被 IFS 拆开、把路径拆成几段并且 grep 找不到文件。
+          find android/app/build/outputs/androidTest-results -name "*.xml" -print0 2>/dev/null |
+            while IFS= read -r -d '' f; do
+              echo "== $f"
+              grep -o 'tests="[0-9]*"[^>]*failures="[0-9]*"' "$f" | head -3
+            done
           echo "--- device info ---"
           adb shell getprop ro.build.version.sdk 2>/dev/null || true
           adb shell getprop ro.product.cpu.abi 2>/dev/null || true
