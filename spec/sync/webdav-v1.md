@@ -169,6 +169,9 @@
 - 实现只允许出现在**平台层 Adapter**（如 `CloudBackupAdapter`）：Android(Kotlin) / iOS(Swift) / HarmonyOS(ArkTS)。
 - `core/`（TypeScript）**保持零网络**：`core/npm run check:network` 必须继续通过。
 - Web 端若实现，必须与本文同一策略，且在浏览器里显式提示会向第三方域名发请求（CORS 限制可能导致不可用）。
+- **UI 入口**：自备 WebDAV 页必须从产线壳的设置入口可达（当前为 vNext `VScreen.SETTINGS`）。
+  只挂在旧 `NavHost` 路由上的实现**不算交付**：2026-12 就出现过「功能、凭据、契约测试全在，
+  入口全无」的状态，用户根本点不到。
 
 ---
 

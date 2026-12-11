@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.pdig.uivnext.model.MediaBreakpoint
 import com.pdig.app.ui.SecureWindow
+import com.pdig.app.ui.screens.WebDavSyncContent
 import com.pdig.uivnext.model.VScreen
 import com.pdig.uivnext.production.ProductionConsumerInventory
 import com.pdig.uivnext.production.ProductionVNextSession
@@ -245,6 +246,8 @@ private fun ProductionContent(
         VScreen.ME -> ProductionMe(session, snapshot, inventory, findings, breakpoint, modifier)
         VScreen.SETTINGS, VScreen.PERSONALIZATION ->
             ProductionPreferencesScreen(app, modifier)
+        // 契约 §16 的唯一网络例外：用户自备 WebDAV。入口在「设置」里，不在主路径上。
+        VScreen.WEBDAV_SYNC -> WebDavSyncContent(onBack = { app.back() })
         VScreen.SOURCES -> ProductionSources(app, inventory, modifier)
         VScreen.REVIEW -> ProductionReviewScreen(session, modifier)
         VScreen.IMPORT -> ProductionEstablishScreen(session, modifier)
@@ -1417,6 +1420,8 @@ private fun productionBoundaryBadge(screen: VScreen): String = when (screen) {
     VScreen.SETTINGS, VScreen.PERSONALIZATION -> "本机呈现偏好"
     VScreen.IMPORT, VScreen.MANUAL_ADD, VScreen.MANUAL_RELATION -> "建立 · 需明确确认"
     VScreen.SEARCH -> "搜索已记录数据"
+    // 这一页不展示已确认数据，展示的是你自己填的端点与凭据状态。
+    VScreen.WEBDAV_SYNC -> "自备端点 · 只在你点击时上传"
     VScreen.CHANGE_PHONE, VScreen.CHANGE_CARD -> "变更计划 · 正式状态"
     else -> "已确认数据"
 }

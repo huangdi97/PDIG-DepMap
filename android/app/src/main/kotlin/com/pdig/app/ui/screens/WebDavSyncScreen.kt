@@ -44,6 +44,16 @@ const val WEBDAV_SYNC_SCREEN_TAG = "webdav_sync_screen"
  */
 @Composable
 fun WebDavSyncScreen(nav: NavController) {
+    WebDavSyncContent(onBack = { nav.popBackStack() })
+}
+
+/**
+ * 同一份内容，供 vNext 壳使用（壳里没有 NavController，只有 VAppState）。
+ *
+ * 刻意只保留一份 UI：给自备 WebDAV 另写第二套界面，早晚会与这份漂移。
+ */
+@Composable
+fun WebDavSyncContent(onBack: () -> Unit) {
     val context = LocalContext.current
     val container = remember { AppContainer.get(context) }
     val credentials = remember { WebDavCredentialStore(context) }
@@ -68,7 +78,7 @@ fun WebDavSyncScreen(nav: NavController) {
         return true
     }
 
-    Scaffold(topBar = { PdigTopBar("我的 WebDAV", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { PdigTopBar("我的 WebDAV", onBack = onBack) }) { pad ->
         PdigScrollingPage(
             modifier =
                 Modifier

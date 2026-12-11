@@ -88,7 +88,8 @@ internal fun isEntrySelected(entry: VScreen, current: VScreen): Boolean = when (
         current == VScreen.PERSONALIZATION || current == VScreen.SOURCES ||
         current == VScreen.IMPORT || current == VScreen.MANUAL_ADD ||
         current == VScreen.MANUAL_RELATION
-    VScreen.SETTINGS -> current == VScreen.SETTINGS || current == VScreen.PERSONALIZATION
+    VScreen.SETTINGS -> current == VScreen.SETTINGS || current == VScreen.PERSONALIZATION ||
+        current == VScreen.WEBDAV_SYNC
     else -> current == entry
 }
 

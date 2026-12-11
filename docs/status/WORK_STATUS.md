@@ -1,3 +1,13 @@
+> **（最新）WebDAV 第 9 步：把入口接进 vNext 壳（2026-12-12 · PR #59）**
+> —— 发现：这一页此前只挂在 legacy `NavHost`（`Route.WEBDAV_SYNC`）。vNext 壳把
+> `VScreen.SETTINGS` 换成了自己的设置页，于是功能、凭据、契约测试全在，**用户根本点不到**。
+> —— 新增 `VScreen.WEBDAV_SYNC`（`VSection.SETTINGS`）+ 壳路由 + 设置页入口卡片；
+> `WebDavSyncScreen` 拆成 `WebDavSyncContent(onBack)`，legacy 与壳共用同一份 UI，不复制第二套。
+> —— 安全窗口策略把它列为**需要 FLAG_SECURE**（端点、用户名、应用专用密码都在这块屏上）；
+> 顶部徽标改说「自备端点 · 只在你点击时上传」，不再冒充「已确认数据」。
+> —— 契约 §11 增补「UI 入口」条款：只挂在旧路由上的实现不算交付。
+> —— 新增 `VNextWebDavEntryTest`（3 条 JVM 断言：分区 / 导航选中 / 安全窗口）。
+
 > **（最新）WebDAV 第 8 步：真实服务器差异 + 失败注入 + 日志门禁（2026-12-12 · PR #57）**
 > —— **弱 ETag**（`W/` 前缀）不再进入 `If-Match`：契约 §7.1 增补第 5/6 条，决策层新增
 > `ConflictReason.REMOTE_ETAG_NOT_STRONG`，2 个新单测覆盖"有/无本地记录"两种情形。
