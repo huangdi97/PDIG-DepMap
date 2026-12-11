@@ -7,6 +7,8 @@
 > 顶部徽标改说「自备端点 · 只在你点击时上传」，不再冒充「已确认数据」。
 > —— 契约 §11 增补「UI 入口」条款：只挂在旧路由上的实现不算交付。
 > —— 新增 `VNextWebDavEntryTest`（3 条 JVM 断言：分区 / 导航选中 / 安全窗口）。
+> —— **设备侧证据**：`ProductionVNextShellContractTest#settingsEntryOpensTheSelfHostedWebDavScreen`（真壳 390dp → 设置 →
+> 点入口卡 → 断言 `webdav_sync_screen` 渲染）在 emulator 上通过：18 用例 / 0 失败，该用例 11.063s。
 
 > **（最新）WebDAV 第 8 步：真实服务器差异 + 失败注入 + 日志门禁（2026-12-12 · PR #57）**
 > —— **弱 ETag**（`W/` 前缀）不再进入 `If-Match`：契约 §7.1 增补第 5/6 条，决策层新增
