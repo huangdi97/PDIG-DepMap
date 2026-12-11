@@ -109,6 +109,20 @@ class WebDavEndToEndTest {
             assertEquals(1, server.getCount)
         }
 
+    @Test
+    fun `HEAD 不返回 ETag 时绝不盲覆盖`() =
+        runBlocking {
+            val remoteBytes = "someone-else-was-here".toByteArray(Charsets.UTF_8)
+            server.simulateExternalWrite(remoteBytes, at = longAgo)
+            server.suppressEtagOnHead = true
+
+            val result = coordinator(E2eState(), E2eRestorer()).push("pw")
+
+            assertTrue("没有 ETag 就无法确认，必须失败而不是覆盖", result is PushResult.Failed)
+            assertEquals(412, (result as PushResult.Failed).status)
+            assertArrayEquals("云端内容不得被改动", remoteBytes, server.body)
+        }
+
     private fun coordinator(
         state: SyncStateStore,
         restorer: CiphertextRestorer,

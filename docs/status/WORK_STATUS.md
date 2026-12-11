@@ -1,3 +1,14 @@
+> **（最新）WebDAV 第 8 步：真实服务器差异 + 失败注入 + 日志门禁（2026-12-12 · PR #57）**
+> —— **弱 ETag**（`W/` 前缀）不再进入 `If-Match`：契约 §7.1 增补第 5/6 条，决策层新增
+> `ConflictReason.REMOTE_ETAG_NOT_STRONG`，2 个新单测覆盖"有/无本地记录"两种情形。
+> —— **HEAD 不返回 ETag** 的实现：端到端新增用例，断言只能失败（412）且云端内容不变，绝不退化成覆盖。
+> —— **恢复原子性**：新增设备侧 `WebDavRestoreAtomicityTest`（真加密 SQLite + 临时库）：先导出，
+> 再用非法容器触发失败，然后断言库仍可导出且内容与失败前逐字节相同；已加入 emulator E2E 默认类清单。
+> —— **日志门禁**：`tools/quality/check-sync-logging.mjs` 扫 5 个同步源文件，禁止 `android.util.Log` /
+> `println` / `System.out|err` / `printStackTrace`，接入 CI canonical job（`2b. SYNC LOGGING GATE`）。
+> 本地实测输出 `SYNC_LOGGING_GATE=PASS (5 files, 0 logging calls)`。
+> —— 仍未验证：真实第三方网盘（坚果云 / Nextcloud）互通，以及 iOS / Harmony 的对应实现。
+
 > **（最新）WebDAV 第 7 步：真 TLS 端到端测试（2026-12-12 · PR #56）**
 > —— 新增 `MockWebDavServer`（OkHttp `MockWebServer`，**仅测试依赖**）：实现契约允许的 HEAD / PUT / GET，
 > 支持 `If-None-Match` / `If-Match`、外部改写模拟与请求计数。证书在**运行时生成**（`HeldCertificate`，

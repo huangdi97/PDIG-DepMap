@@ -40,6 +40,9 @@ class MockWebDavServer {
     var getCount = 0
         private set
 
+    /** 真实服务器差异：有些实现在 HEAD 上不返回 ETag。 */
+    var suppressEtagOnHead = false
+
     init {
         server.useHttps(serverTls.sslSocketFactory(), false)
         server.dispatcher =
@@ -81,7 +84,7 @@ class MockWebDavServer {
         headCount++
         val current = body ?: return MockResponse().setResponseCode(404)
         val response = MockResponse().setResponseCode(200)
-        etag?.let { response.addHeader("ETag", it) }
+        if (!suppressEtagOnHead) etag?.let { response.addHeader("ETag", it) }
         lastModified?.let { response.addHeader("Last-Modified", httpDate(it)) }
         response.addHeader("Content-Length", current.size.toString())
         return response

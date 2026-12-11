@@ -143,6 +143,10 @@ jobs:
           node tools/validate-region-fact-contract.mjs
           node tools/validate-canonical-v4-expansion-plan.mjs
 
+
+      # 契约 §10：WebDAV 同步路径不得有任何日志调用（口令 / 完整 URL / 用户名都在那条路径上）。
+      - name: 2b. SYNC LOGGING GATE (契约 §10)
+        run: node tools/quality/check-sync-logging.mjs
       - name: 3-5. Conformance orchestrator
         run: node tools/conformance/run.mjs
 
