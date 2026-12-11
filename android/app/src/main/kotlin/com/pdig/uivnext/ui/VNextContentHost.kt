@@ -65,6 +65,7 @@ import com.pdig.uivnext.ui.screens.R22ReviewInboxScreen
 import com.pdig.uivnext.ui.screens.R23ImportReferenceScreen
 import com.pdig.uivnext.ui.screens.R24ManualEstablishScreen
 import com.pdig.uivnext.ui.screens.R25ManualRelationshipScreen
+import com.pdig.uivnext.ui.screens.R26WebDavReferenceScreen
 import com.pdig.uivnext.ui.screens.PersonalizationScreen
 import com.pdig.uivnext.ui.screens.SearchScreen
 import com.pdig.uivnext.ui.screens.SecondaryInfraScreen
@@ -121,6 +122,8 @@ fun VNextContentHost(app: VAppState, breakpoint: MediaBreakpoint, modifier: Modi
             VScreen.ACCOUNTS, VScreen.EMAILS, VScreen.DEVICES, VScreen.SERVICES, VScreen.WEAKNESSES ->
                 if (useR9Phone) R9SecondaryScreen(app, app.screen) else SecondaryInfraScreen(app, app.screen, breakpoint)
             VScreen.PERSONALIZATION, VScreen.SETTINGS -> if (useR9Phone) R9PreferencesScreen(app) else PersonalizationScreen(app, breakpoint)
+            // 预览构建不连网：这一页只说明规则，不伪造可用的同步界面。
+            VScreen.WEBDAV_SYNC -> R26WebDavReferenceScreen(breakpoint)
         }
         if (app.globe.state == VGlobeState.REGION_DETAIL) {
             RegionDrawer(app, breakpoint)

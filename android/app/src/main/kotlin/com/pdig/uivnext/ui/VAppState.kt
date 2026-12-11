@@ -413,7 +413,7 @@ class VAppState(
         VScreen.IMPORT -> VScreen.SOURCES
         VScreen.MANUAL_ADD -> VScreen.IMPORT
         VScreen.MANUAL_RELATION -> VScreen.MANUAL_ADD
-        VScreen.SETTINGS, VScreen.PERSONALIZATION, VScreen.SOURCES -> VScreen.ME
+        VScreen.SETTINGS, VScreen.PERSONALIZATION, VScreen.SOURCES, VScreen.WEBDAV_SYNC -> VScreen.ME
         VScreen.SEARCH -> backStack.lastOrNull() ?: VScreen.NOW
     }
 

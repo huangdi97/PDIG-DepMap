@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pdig.uivnext.theme.PdigV2Colors
+import com.pdig.uivnext.model.VScreen
 import com.pdig.uivnext.theme.VRadius
 
 /**
@@ -92,6 +93,14 @@ internal fun ProductionPreferencesScreen(
         }
 
         item {
+            PreferenceActionCard(
+                title = "我的 WebDAV（自备端点）",
+                body = "把加密备份放到你自己的网盘；只在你点击时上传，冲突与旧版本一律先问你。",
+                tag = "pdig.production-vnext.preference.webdav",
+            ) { app.navigate(VScreen.WEBDAV_SYNC) }
+        }
+
+        item {
             PresentationBoundary(
                 "这些都是本机显示偏好，不属于基础设施事实。正式入口接入持久化存储后才能承诺跨启动保存；临时状态不能冒充“已保存”。"
             )
@@ -150,5 +159,48 @@ private fun PresentationBoundary(text: String) {
             color = PdigV2Colors.TextSecondary,
             fontSize = 10.sp,
         )
+    }
+}
+
+/**
+ * 打开另一个页面的入口卡片。
+ *
+ * 与开关卡片分开：这不是一个可以"开着/关着"的偏好，
+ * 用它表示"点进去做一件事"，避免用户把入口当成开关。
+ */
+@Composable
+private fun PreferenceActionCard(
+    title: String,
+    body: String,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag(tag),
+        color = PdigV2Colors.Surface,
+        shape = RoundedCornerShape(VRadius.Lg),
+        border = BorderStroke(1.dp, PdigV2Colors.BorderSubtle),
+    ) {
+        Column(
+            Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Text(
+                title,
+                color = PdigV2Colors.TextPrimary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(body, color = PdigV2Colors.TextSecondary, fontSize = 10.sp)
+            Text(
+                "打开",
+                color = PdigV2Colors.PrimaryText,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }

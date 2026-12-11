@@ -29,6 +29,7 @@ enum class VScreen(val route: String, val titleZh: String, val section: VSection
     MANUAL_RELATION("manual-relation", "手工记录关系", VSection.SECONDARY),
     SOURCES("sources", "数据源", VSection.SECONDARY),
     SETTINGS("settings", "设置", VSection.SECONDARY),
+    WEBDAV_SYNC("webdav-sync", "我的 WebDAV", VSection.SETTINGS),
     OVERVIEW("overview", "总览", VSection.INFRA),
     CARDS("cards", "卡片", VSection.INFRA),
     NUMBERS("numbers", "号码", VSection.INFRA),

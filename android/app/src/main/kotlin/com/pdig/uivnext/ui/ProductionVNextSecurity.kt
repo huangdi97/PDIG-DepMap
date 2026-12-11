@@ -50,5 +50,8 @@ internal fun productionVNextRequiresSecureWindow(screen: VScreen): Boolean = whe
     VScreen.SOURCES,
     VScreen.CHANGE_PHONE,
     VScreen.CHANGE_CARD,
-    VScreen.SEARCH -> true
+    VScreen.SEARCH,
+
+    // 自备 WebDAV 页：端点、用户名与应用专用密码都在这块屏上。
+    VScreen.WEBDAV_SYNC -> true
 }
