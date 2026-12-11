@@ -1,3 +1,13 @@
+> **（最新）WebDAV 第 6 步：接上 vault + 设置入口 + 设备侧 Keystore 测试（2026-12-12 · PR #55）**
+> —— `WebDavSyncStateStore`（SharedPreferences）：只存 ETag / 密文摘要 / 字节数 / 时间 / `lastKnownGood`（保留 5 代），
+> **不存口令、不存明文**。
+> —— `WebDavSyncFactory`：把 `AppContainer.exportBackup / restoreBackup` 接成 exporter / restorer，编排层无需知道 vault 细节。
+> —— 设置页新增「我的 WebDAV」→ 新屏 `WebDavSyncScreen`：端点 / 云端文件名 / 用户名 / 应用密码 / `.depmap` 口令，
+> 四个动作（保存凭据 / 推送 / 取回 / 确认恢复旧备份）；**冲突时只提示，不提供"合并"**。
+> —— 设备侧新增 `WebDavCredentialStoreTest`（3 个用例：Keystore 往返、clear 清空、明文不落偏好），
+> 并已加入 `android-emulator-e2e.yml` 的默认类清单 —— 这样它是真在模拟器上跑的，而不是只存在于源码里。
+> —— **仍未验证**：屏幕本身没有 Compose UI 测试（只保证编译）；真网盘端到端要人工或 mock server 的 instrumented 测试。
+
 > **（最新）WebDAV 第 5 步：编排层 + 凭据加密（2026-12-12 · PR #54）**
 > —— `WebDavSyncCoordinator`（不含 Android API）：`push` = 导出密文 → 探测 → 决策 → 上传 → 记录 ETag/摘要；
 > `pull` = 取回 → 决策 → 恢复 → 记录。冲突与疑似回滚都在**调用上传/恢复之前**被挡住。

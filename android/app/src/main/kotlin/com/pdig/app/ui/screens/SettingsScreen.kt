@@ -39,6 +39,7 @@ fun SettingsScreen(nav: NavController) {
             PdigCard(onClick = { nav.navigate(Route.SOURCES) }) { Text("数据来源管理") }
             PdigCard(onClick = { nav.navigate(Route.BACKUP) }) { Text("备份") }
             PdigCard(onClick = { nav.navigate(Route.RESTORE) }) { Text("从备份恢复") }
+            PdigCard(onClick = { nav.navigate(Route.WEBDAV_SYNC) }) { Text("我的 WebDAV") }
             // P0-A：把「锁定」做成用户可主动触发的动作。
             // 它只是把 application/security state 置回 LOCKED，
             // 不写数据库、不改 Reality Graph —— 所以这里不需要任何领域逻辑。

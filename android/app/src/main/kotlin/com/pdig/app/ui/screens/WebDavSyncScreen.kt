@@ -1,0 +1,239 @@
+package com.pdig.app.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.navigation.NavController
+import com.pdig.app.data.AppContainer
+import com.pdig.app.data.PullResult
+import com.pdig.app.data.PushResult
+import com.pdig.app.data.WebDavSyncFactory
+import com.pdig.app.security.WebDavCredentialStore
+import com.pdig.app.ui.components.PdigScrollingPage
+import com.pdig.app.ui.components.PdigTopBar
+import com.pdig.app.ui.theme.PdigTokens
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** 屏幕标识，供 Compose 测试定位。 */
+const val WEBDAV_SYNC_SCREEN_TAG = "webdav_sync_screen"
+
+/**
+ * 我的 WebDAV：把加密备份放到**你自己**的网盘上，或从那里取回。
+ *
+ * 页面上写清楚三件事：只上传密文、只在你点击时发生、冲突与旧版本一律先问你。
+ * 口令与 .depmap 密码是两个不同的东西——前者进系统密钥库，后者是你备份文件的口令。
+ */
+@Composable
+fun WebDavSyncScreen(nav: NavController) {
+    val context = LocalContext.current
+    val container = remember { AppContainer.get(context) }
+    val credentials = remember { WebDavCredentialStore(context) }
+    val scope = rememberCoroutineScope()
+
+    val saved = remember { credentials.load() }
+    var endpoint by remember { mutableStateOf(saved?.endpoint.orEmpty()) }
+    var objectName by remember { mutableStateOf(saved?.objectName ?: "pdig.depmap") }
+    var username by remember { mutableStateOf(saved?.username.orEmpty()) }
+    var password by remember { mutableStateOf("") }
+    var containerPassword by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var rollbackPending by remember { mutableStateOf(false) }
+
+    fun saveCredentials(): Boolean {
+        if (endpoint.isBlank() || username.isBlank() || password.isBlank()) {
+            status = "请先填写端点、用户名与应用密码"
+            return false
+        }
+        credentials.save(endpoint.trim(), objectName.trim().ifBlank { "pdig.depmap" }, username.trim(), password.toCharArray())
+        return true
+    }
+
+    Scaffold(topBar = { PdigTopBar("我的 WebDAV", onBack = { nav.popBackStack() }) }) { pad ->
+        PdigScrollingPage(
+            modifier =
+                Modifier
+                    .padding(pad)
+                    .padding(PdigTokens.SpaceLg)
+                    .testTag(WEBDAV_SYNC_SCREEN_TAG),
+            verticalArrangement = Arrangement.spacedBy(PdigTokens.SpaceMd),
+        ) {
+            Text(
+                "只上传加密后的备份文件；你自己填端点，我们自己不存任何东西。只有你点按钮时才会发生一次传输。",
+                style = PdigTokens.Body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            OutlinedTextField(
+                value = endpoint,
+                onValueChange = { endpoint = it },
+                label = { Text("端点（https://…）") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "WebDAV 端点，必须以 https:// 开头" },
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = objectName,
+                onValueChange = { objectName = it },
+                label = { Text("云端文件名") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = username,
+                onValueChange = { username = it },
+                label = { Text("用户名") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it },
+                label = { Text("应用专用密码（存进系统密钥库）") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "WebDAV 应用专用密码，保存时写入系统密钥库" },
+                singleLine = true,
+            )
+            OutlinedTextField(
+                value = containerPassword,
+                onValueChange = { containerPassword = it },
+                label = { Text("备份文件密码（.depmap 口令）") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { contentDescription = "备份文件密码，用于加解密 .depmap，不会发送" },
+                singleLine = true,
+            )
+
+            OutlinedButton(
+                onClick = {
+                    if (saveCredentials()) status = "凭据已保存，口令在系统密钥库中"
+                },
+                enabled = !busy,
+            ) { Text("保存凭据") }
+
+            Button(
+                onClick = {
+                    if (!saveCredentials()) return@Button
+                    if (containerPassword.isBlank()) {
+                        status = "请填写备份文件密码"
+                        return@Button
+                    }
+                    scope.launch {
+                        busy = true
+                        status = "正在推送…"
+                        val result =
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    WebDavSyncFactory
+                                        .coordinator(context, container, credentials.load()!!)
+                                        .push(containerPassword)
+                                }
+                            }
+                        busy = false
+                        status = describePush(result)
+                    }
+                },
+                enabled = !busy,
+            ) { Text("推送到云端") }
+
+            Button(
+                onClick = {
+                    if (!saveCredentials()) return@Button
+                    if (containerPassword.isBlank()) {
+                        status = "请填写备份文件密码"
+                        return@Button
+                    }
+                    scope.launch {
+                        busy = true
+                        status = "正在取回…"
+                        val result =
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    WebDavSyncFactory
+                                        .coordinator(context, container, credentials.load()!!)
+                                        .pull(containerPassword)
+                                }
+                            }
+                        busy = false
+                        val pull = result.getOrNull()
+                        rollbackPending = pull is PullResult.RefusedRollback
+                        status = describePull(result)
+                    }
+                },
+                enabled = !busy,
+            ) { Text("从云端取回") }
+
+            if (rollbackPending) {
+                OutlinedButton(
+                    onClick = {
+                        scope.launch {
+                            busy = true
+                            val result =
+                                withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        WebDavSyncFactory
+                                            .coordinator(context, container, credentials.load()!!)
+                                            .pull(containerPassword, acceptRollback = true)
+                                    }
+                                }
+                            busy = false
+                            rollbackPending = false
+                            status = describePull(result) + "（已按你的确认恢复旧备份）"
+                        }
+                    },
+                    enabled = !busy,
+                ) { Text("我确认：恢复这份旧备份") }
+            }
+
+            if (status.isNotEmpty()) {
+                Text(status, style = PdigTokens.Body)
+            }
+        }
+    }
+}
+
+private fun describePush(result: Result<PushResult>): String =
+    result.fold(
+        onSuccess = { push ->
+            when (push) {
+                is PushResult.Uploaded -> "已上传（${if (push.created) "新建" else "覆盖"}），云端已更新"
+                is PushResult.ConflictBlocked -> "云端已有别的版本，本次**没有上传**。请先在另一端确认，再决定是否覆盖。"
+                is PushResult.Failed -> "上传失败：${push.reason}"
+            }
+        },
+        onFailure = { "上传失败：${it.message.orEmpty()}" },
+    )
+
+private fun describePull(result: Result<PullResult>): String =
+    result.fold(
+        onSuccess = { pull ->
+            when (pull) {
+                is PullResult.Restored -> "已恢复 ${pull.rows} 行"
+                is PullResult.RefusedRollback -> "云端是更旧的版本，已拒绝恢复（疑似回滚或被替换）"
+                PullResult.NoNewContent -> "云端就是本机上次推送的那份，没有新内容"
+                is PullResult.Failed -> "取回失败：${pull.reason}"
+            }
+        },
+        onFailure = { "取回失败：${it.message.orEmpty()}" },
+    )

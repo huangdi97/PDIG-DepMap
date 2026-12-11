@@ -39,6 +39,7 @@ import com.pdig.app.ui.screens.PendingReviewScreen
 import com.pdig.app.ui.screens.PrivacyScreen
 import com.pdig.app.ui.screens.RealityDriftScreen
 import com.pdig.app.ui.screens.RestoreScreen
+import com.pdig.app.ui.screens.WebDavSyncScreen
 import com.pdig.app.ui.screens.ScenarioCenterScreen
 import com.pdig.app.ui.screens.ScenarioSetupScreen
 import com.pdig.app.ui.screens.SettingsScreen
@@ -76,6 +77,7 @@ object Route {
     const val IMPORT = "import"
     const val BACKUP = "backup"
     const val RESTORE = "restore"
+    const val WEBDAV_SYNC = "webdav_sync"
     const val SETTINGS = "settings"
     const val PRIVACY = "privacy"
     const val ABOUT = "about"
@@ -235,6 +237,7 @@ fun AppNavHost(
         composable(Route.IMPORT) { ImportScreen(nav) }
         composable(Route.BACKUP) { BackupScreen(nav) }
         composable(Route.RESTORE) { RestoreScreen(nav) }
+        composable(Route.WEBDAV_SYNC) { WebDavSyncScreen(nav) }
         composable(Route.SETTINGS) { SettingsScreen(nav) }
         composable(Route.PRIVACY) { PrivacyScreen(nav) }
         composable(Route.ABOUT) { AboutScreen(nav) }
