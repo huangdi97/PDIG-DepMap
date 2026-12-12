@@ -1,6 +1,7 @@
 package com.pdig.app.data
 
 import com.pdig.core.sync.LastUploadRecord
+import com.pdig.core.sync.LastDownloadRecord
 import com.pdig.core.sync.LocalSyncState
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
@@ -153,8 +154,8 @@ private class E2eState(initial: LocalSyncState = LocalSyncState()) : SyncStateSt
         state = state.copy(lastUpload = record, lastKnownGood = remembered(record.ciphertextSha256))
     }
 
-    override fun recordDownload(digest: String, at: Instant) {
-        state = state.copy(lastKnownGood = remembered(digest))
+    override fun recordDownload(record: LastDownloadRecord) {
+        state = state.copy(lastKnownGood = remembered(record.ciphertextSha256))
     }
 
     private fun remembered(digest: String): List<String> =

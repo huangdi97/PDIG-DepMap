@@ -26,6 +26,8 @@ import com.pdig.app.data.AppContainer
 import com.pdig.app.data.PullResult
 import com.pdig.app.data.PushResult
 import com.pdig.app.data.WebDavSyncFactory
+import com.pdig.app.data.SyncStatusSnapshot
+import com.pdig.app.data.WebDavSyncStateStore
 import com.pdig.app.security.WebDavCredentialStore
 import com.pdig.app.ui.components.PdigScrollingPage
 import com.pdig.app.ui.components.PdigTopBar
@@ -62,7 +64,11 @@ fun WebDavSyncContent(
     // 容器拿不到就直接置空，交给界面如实说"不可用"；绝不在这里抛异常把整页打崩。
     val container = remember { containerSource.get(context) }
     val credentials = remember { WebDavCredentialStore(context) }
+    val stateStore = remember { WebDavSyncStateStore(context) }
     val scope = rememberCoroutineScope()
+
+    // 已发生的事实，不是推测：每次操作后重新读一遍存储。
+    var syncStatus by remember { mutableStateOf(stateStore.snapshot()) }
 
     val saved = remember { credentials.load() }
     var endpoint by remember { mutableStateOf(saved?.endpoint.orEmpty()) }
@@ -80,6 +86,8 @@ fun WebDavSyncContent(
             return false
         }
         credentials.save(endpoint.trim(), objectName.trim().ifBlank { "pdig.depmap" }, username.trim(), password.toCharArray())
+        recordEndpointIdentity(stateStore, endpoint.trim())
+        syncStatus = stateStore.snapshot()
         return true
     }
 
@@ -177,6 +185,7 @@ fun WebDavSyncContent(
                             }
                         busy = false
                         status = describePush(result)
+                        syncStatus = stateStore.snapshot()
                     }
                 },
                 enabled = !busy && container != null,
@@ -205,6 +214,7 @@ fun WebDavSyncContent(
                         val pull = result.getOrNull()
                         rollbackPending = pull is PullResult.RefusedRollback
                         status = describePull(result)
+                        syncStatus = stateStore.snapshot()
                     }
                 },
                 enabled = !busy && container != null,
@@ -227,11 +237,14 @@ fun WebDavSyncContent(
                             busy = false
                             rollbackPending = false
                             status = describePull(result) + "（已按你的确认恢复旧备份）"
+                            syncStatus = stateStore.snapshot()
                         }
                     },
                     enabled = !busy && container != null,
                 ) { Text("我确认：恢复这份旧备份") }
             }
+
+            WebDavStatusCard(syncStatus)
 
             if (status.isNotEmpty()) {
                 Text(status, style = PdigTokens.Body)
@@ -252,6 +265,68 @@ fun interface VaultContainerSource {
 
 object DefaultVaultContainerSource : VaultContainerSource {
     override fun get(context: Context): AppContainer? = runCatching { AppContainer.get(context) }.getOrNull()
+}
+
+/**
+ * 只陈述**已发生**的事实：哪台主机、上次推送/取回是什么时候、多大、摘要前缀。
+ *
+ * 没有记录时明说"还没有交换过"，不写"连接正常"这类无法证明的话。
+ */
+@Composable
+private fun WebDavStatusCard(status: SyncStatusSnapshot) {
+    val lines = buildList {
+        status.endpointHost?.takeIf { it.isNotBlank() }?.let { host ->
+            val path = status.collection?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+            add("端点：$host$path")
+        }
+        status.lastUpload?.let { upload ->
+            add("上次推送：${formatInstant(upload.at)} · ${upload.bytes} 字节 · 密文 ${short(upload.ciphertextSha256)}")
+        }
+        status.lastDownload?.let { download ->
+            add("上次取回：${formatInstant(download.at)} · ${download.bytes} 字节 · 密文 ${short(download.ciphertextSha256)}")
+        }
+        if (status.lastKnownGood.isNotEmpty()) {
+            add("本机记得 ${status.lastKnownGood.size} 代成功传输的密文摘要（用于识别旧版本）")
+        }
+        if (!status.hasAnyTransfer) {
+            add("这台设备还没有与云端交换过内容。")
+        }
+        if (status.hasAnyTransfer) {
+            add("这是本机记录，不代表云端现在就是你上次推的那份 —— 云端可能已被别的设备改过。")
+        }
+    }
+    if (lines.isEmpty()) return
+
+    Text("同步状态（本机记录）", style = PdigTokens.Title, color = MaterialTheme.colorScheme.onSurface)
+    lines.forEach { line ->
+        Text(line, style = PdigTokens.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun short(digest: String): String = if (digest.length <= 8) digest else digest.take(8) + "…"
+
+private fun formatInstant(at: java.time.Instant): String =
+    if (at == java.time.Instant.EPOCH) {
+        "时间未记录"
+    } else {
+        java.time.format.DateTimeFormatter
+            .ofPattern("yyyy-MM-dd HH:mm")
+            .withZone(java.time.ZoneId.systemDefault())
+            .format(at)
+    }
+
+/** 只记 host 与 collection；完整 URL 里可能带凭据路径，不落地。 */
+private fun recordEndpointIdentity(
+    store: WebDavSyncStateStore,
+    endpoint: String,
+) {
+    runCatching {
+        val uri = java.net.URI(endpoint)
+        store.recordEndpoint(
+            host = uri.host.orEmpty(),
+            collection = uri.path.orEmpty(),
+        )
+    }
 }
 
 private fun describePush(result: Result<PushResult>): String =

@@ -1,3 +1,13 @@
+> **（最新）WebDAV 第 11 步：把 §6 的状态真正存全、并如实显示（2026-12-12 · PR #62）**
+> —— 发现存储只写了 §6 的一部分：`lastDownload` 只有时间（没有 etag/bytes/摘要），`endpointHost` / `collection`
+> 完全没存。`recordDownload` 原来只收 `(digest, at)`，信息在到达存储前就丢了。
+> —— `SyncStateStore.recordDownload` 改为收完整的 `LastDownloadRecord`；协调器从 `DownloadedCiphertext` 填全四项。
+> —— 存储补齐 §6 全部字段，新增 `snapshot()`；界面新增「同步状态（本机记录）」：端点 host·collection、上次推送/取回
+> 的时间 · 字节 · 密文摘要前缀、已知良好代数。
+> —— 两条边界文案：没有记录时写「这台设备还没有与云端交换过内容」；有记录时写「这是本机记录，不代表云端现在
+> 就是你上次推的那份」——`Recorded ≠ current remote state`。
+> —— `WebDavSyncStatusTest`（instrumented，真 SharedPreferences + 真界面）覆盖"有记录"与"无记录"两种呈现。
+
 > **（最新）WebDAV 第 10 步：金库不可用时的失败注入（2026-12-12 · PR #61）**
 > —— `WebDavSyncContent` 原来在 `remember { AppContainer.get(context) }` 里直接取容器：密钥条目失效 / 库损坏 /
 > 迁移失败会**在组合期抛异常**，整页崩掉。锁定时这页不可达，所以真实会命中的失败是"解锁后仍然读不出库"。
