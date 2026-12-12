@@ -28,6 +28,11 @@ import com.pdig.app.data.PushResult
 import com.pdig.app.data.WebDavSyncFactory
 import com.pdig.app.data.SyncStatusSnapshot
 import com.pdig.app.data.WebDavSyncStateStore
+import com.pdig.app.data.WebDavBackupClient
+import com.pdig.app.data.WebDavEndpoint
+import com.pdig.app.data.WebDavStandingText
+import com.pdig.core.sync.RemoteStanding
+import com.pdig.core.sync.RemoteStandingRules
 import com.pdig.app.security.WebDavCredentialStore
 import com.pdig.app.ui.components.PdigScrollingPage
 import com.pdig.app.ui.components.PdigTopBar
@@ -79,6 +84,9 @@ fun WebDavSyncContent(
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var rollbackPending by remember { mutableStateOf(false) }
+    var probing by remember { mutableStateOf(false) }
+    var probeStatus by remember { mutableStateOf("") }
+    var remoteStanding by remember { mutableStateOf<RemoteStanding?>(null) }
 
     fun saveCredentials(): Boolean {
         if (endpoint.isBlank() || username.isBlank() || password.isBlank()) {
@@ -245,6 +253,53 @@ fun WebDavSyncContent(
             }
 
             WebDavStatusCard(syncStatus)
+
+            // 只在用户点击时联网：问一次云端"此刻"是什么，与本机记录分开说。
+            OutlinedButton(
+                onClick = {
+                    val creds = credentials.load()
+                    if (creds == null) {
+                        probeStatus = "先保存凭据，才能去问云端"
+                        return@OutlinedButton
+                    }
+                    scope.launch {
+                        probing = true
+                        probeStatus = "正在问云端…"
+                        val result =
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                    WebDavBackupClient(
+                                        endpoint = WebDavEndpoint(creds.endpoint, creds.objectName),
+                                        username = creds.username,
+                                        password = String(creds.password),
+                                    ).probe()
+                                }
+                            }
+                        probing = false
+                        remoteStanding =
+                            result.getOrNull()?.let { probe ->
+                                RemoteStandingRules.describe(stateStore.load(), probe)
+                            }
+                        probeStatus =
+                            result.fold(
+                                onSuccess = { "" },
+                                onFailure = { "探测失败：" + (it.message ?: "未知原因") + "（这不代表云端没有内容）" },
+                            )
+                    }
+                },
+                enabled = !probing && !busy,
+            ) { Text(if (probing) "正在问云端…" else "现在去问一次云端") }
+
+            remoteStanding?.let { standing ->
+                Text(
+                    "刚刚问过云端：" + WebDavStandingText.format(standing),
+                    style = PdigTokens.Body,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+            if (probeStatus.isNotEmpty()) {
+                Text(probeStatus, style = PdigTokens.Body, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
             if (status.isNotEmpty()) {
                 Text(status, style = PdigTokens.Body)
