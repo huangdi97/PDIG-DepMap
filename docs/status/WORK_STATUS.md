@@ -1,3 +1,12 @@
+> **（最新）WebDAV 第 12 步：点击式「问一次云端」，把记录与现状分开（2026-12-12 · PR #64）**
+> —— 补上 `Recorded ≠ current remote state`：新增纯判断 `RemoteStandingRules.describe(state, probe)`，
+> 四种结论（不存在 / 与上次推送一致 / 另一版 / 弱校验判断不了）；本机从未推过时单列，不说成"同步失败"。
+> —— 界面新增「现在去问一次云端」按钮：**只在点击时**发一次 `HEAD`，结果写"刚刚问过云端：…"；
+> 没有凭据时直接说"先保存凭据"，不出现任何"云端此刻"的结论（因为那时确实没探测过）。
+> —— 探测失败文案明确「这不代表云端没有内容」，不把网络错误说成远端为空。
+> —— 5 条 core 单测（`RemoteStandingRulesTest`）+ 5 条文案单测（`WebDavStandingTextTest`）+ 1 条设备用例
+> （`WebDavProbeButtonTest`，无凭据点击 → 说清原因且不编造结论）。
+
 > **（最新）WebDAV 第 11 步：把 §6 的状态真正存全、并如实显示（2026-12-12 · PR #62）**
 > —— 发现存储只写了 §6 的一部分：`lastDownload` 只有时间（没有 etag/bytes/摘要），`endpointHost` / `collection`
 > 完全没存。`recordDownload` 原来只收 `(digest, at)`，信息在到达存储前就丢了。
