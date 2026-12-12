@@ -5,6 +5,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.printToString
@@ -51,7 +52,8 @@ class WebDavProbeButtonTest {
             }
         }
 
-        compose.onNodeWithText("现在去问一次云端").performClick()
+        // 按钮在首屏之外：不滚到它再点，点击会落到空白处（本用例第一版就是这么"失败"的）。
+        compose.onNodeWithText("现在去问一次云端").performScrollTo().performClick()
         compose.waitForIdle()
 
         // 失败时把整棵语义树带进断言消息：这条用例只有"点了之后页面上到底有什么"能说明问题。

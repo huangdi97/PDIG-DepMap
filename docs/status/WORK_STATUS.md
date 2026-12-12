@@ -2,6 +2,9 @@
 > —— 补上 `Recorded ≠ current remote state`：新增纯判断 `RemoteStandingRules.describe(state, probe)`，
 > 四种结论（不存在 / 与上次推送一致 / 另一版 / 弱校验判断不了）；本机从未推过时单列，不说成"同步失败"。
 > —— 界面新增「现在去问一次云端」按钮：**只在点击时**发一次 `HEAD`，结果写"刚刚问过云端：…"；
+> 设备实测（run 48966471910）：该 suite 4 用例 / 0 失败（`probingWithoutCredentials…` 4.883s，同批 `WebDavSyncStatusTest` 2.597s / 2.678s、
+> `WebDavVaultUnavailableTest` 3.036s）。第一版设备用例先失败两次：一次是断言无诊断信息，一次是**按钮在视口外没滚到就点**——
+> 加 `performScrollTo()` 后通过（测试的错，不是产品的错）。
 > 没有凭据时直接说"先保存凭据"，不出现任何"云端此刻"的结论（因为那时确实没探测过）。
 > —— 探测失败文案明确「这不代表云端没有内容」，不把网络错误说成远端为空。
 > —— 5 条 core 单测（`RemoteStandingRulesTest`）+ 5 条文案单测（`WebDavStandingTextTest`）+ 1 条设备用例
