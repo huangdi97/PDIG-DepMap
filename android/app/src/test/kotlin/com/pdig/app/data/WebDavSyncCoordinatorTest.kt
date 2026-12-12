@@ -177,6 +177,57 @@ class WebDavSyncCoordinatorTest {
             assertEquals(0, state.downloads)
         }
 
+    // ---------- 冲突处置：只有用户明确选择才覆盖，且弱校验永远不给覆盖 ----------
+
+    @Test
+    fun conflictWithoutExplicitChoiceNeverUploads() =
+        runBlocking {
+            val state = FakeState(recorded(etag = "\"e1\""))
+            val store = FakeStore(probe = RemoteProbe(etag = "\"e2\""))
+
+            val result = coordinator(store, state).push(password = "pw")
+
+            assertTrue(result is PushResult.ConflictBlocked)
+            assertEquals(0, store.uploads.size)
+        }
+
+    @Test
+    fun explicitOverwriteStillCarriesTheObservedRemoteEtag() =
+        runBlocking {
+            val state = FakeState(recorded(etag = "\"e1\""))
+            val store =
+                FakeStore(
+                    probe = RemoteProbe(etag = "\"e2\""),
+                    outcome = UploadOutcome.Overwritten("\"e3\""),
+                )
+
+            val result = coordinator(store, state).push(password = "pw", overwriteRemote = true)
+
+            assertTrue("应按用户选择覆盖并成功", result is PushResult.Uploaded)
+            assertEquals(false, (result as PushResult.Uploaded).created)
+            assertEquals(1, store.uploads.size)
+            assertEquals(
+                "覆盖必须仍以刚看到的远端版本为条件，不能无条件覆盖",
+                UploadDecision.Overwrite(ifMatch = "\"e2\""),
+                store.uploads.single().second,
+            )
+        }
+
+    @Test
+    fun weakEtagRefusesOverwriteEvenWhenTheUserAsks() =
+        runBlocking {
+            val state = FakeState(recorded(etag = "\"e1\""))
+            val store = FakeStore(probe = RemoteProbe(etag = "W/\"e2\""))
+
+            val result = coordinator(store, state).push(password = "pw", overwriteRemote = true)
+
+            assertTrue(
+                "弱校验不能做强比较，就不存在安全的覆盖条件",
+                result is PushResult.ConflictBlocked,
+            )
+            assertEquals(0, store.uploads.size)
+        }
+
     private fun recorded(etag: String) =
         LocalSyncState(
             lastUpload =

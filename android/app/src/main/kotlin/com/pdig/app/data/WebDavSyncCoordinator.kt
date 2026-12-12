@@ -76,7 +76,17 @@ class WebDavSyncCoordinator(
     private val state: SyncStateStore,
     private val clock: () -> Instant = Instant::now,
 ) {
-    suspend fun push(password: String): PushResult {
+    /**
+     * 推送一次。
+     *
+     * [overwriteRemote] 只有在**用户明确选择"用本机替换云端"**时才为 true：
+     * 那时仍然用刚探测到的远端 ETag 做条件（`If-Match`），期间若又被别人改过就再次失败，
+     * 而不是无条件覆盖。弱校验（`W/`）永远不给覆盖 —— 它不能做强比较，也就没有安全的条件。
+     */
+    suspend fun push(
+        password: String,
+        overwriteRemote: Boolean = false,
+    ): PushResult {
         val ciphertext = exporter.export(password)
         val digest = WebDavBackupClient.sha256Hex(ciphertext)
 
@@ -87,9 +97,18 @@ class WebDavSyncCoordinator(
                 return PushResult.Failed(e.status, e.message.orEmpty())
             }
 
-        val decision = WebDavSyncDecisions.decideUpload(state.load(), probe)
+        var decision = WebDavSyncDecisions.decideUpload(state.load(), probe)
         if (decision is UploadDecision.Conflict) {
-            return PushResult.ConflictBlocked(decision.reason, decision.remoteEtag)
+            val remotelyKnown = decision.remoteEtag?.takeIf { !it.startsWith("W/") }
+            val mayOverwrite =
+                overwriteRemote &&
+                    decision.reason != ConflictReason.REMOTE_ETAG_NOT_STRONG &&
+                    remotelyKnown != null
+            if (!mayOverwrite) {
+                return PushResult.ConflictBlocked(decision.reason, decision.remoteEtag)
+            }
+            // 用户选择覆盖：仍以"刚看到的远端版本"为条件。
+            decision = UploadDecision.Overwrite(ifMatch = remotelyKnown)
         }
 
         val outcome =

@@ -28,6 +28,7 @@ import com.pdig.app.data.PushResult
 import com.pdig.app.data.WebDavSyncFactory
 import com.pdig.app.data.SyncStatusSnapshot
 import com.pdig.app.data.WebDavSyncStateStore
+import com.pdig.core.sync.ConflictReason
 import com.pdig.app.data.WebDavBackupClient
 import com.pdig.app.data.WebDavEndpoint
 import com.pdig.app.data.WebDavStandingText
@@ -87,6 +88,7 @@ fun WebDavSyncContent(
     var probing by remember { mutableStateOf(false) }
     var probeStatus by remember { mutableStateOf("") }
     var remoteStanding by remember { mutableStateOf<RemoteStanding?>(null) }
+    var conflict by remember { mutableStateOf<PushResult.ConflictBlocked?>(null) }
 
     fun saveCredentials(): Boolean {
         if (endpoint.isBlank() || username.isBlank() || password.isBlank()) {
@@ -194,6 +196,8 @@ fun WebDavSyncContent(
                         busy = false
                         status = describePush(result)
                         syncStatus = stateStore.snapshot()
+                        // 冲突时给出"以谁为准"的出口，而不是只有一句"没有上传"。
+                        conflict = result.getOrNull() as? PushResult.ConflictBlocked
                     }
                 },
                 enabled = !busy && container != null,
@@ -253,6 +257,51 @@ fun WebDavSyncContent(
             }
 
             WebDavStatusCard(syncStatus)
+
+            conflict?.let { blocked ->
+                WebDavConflictActions(
+                    conflict = blocked,
+                    enabled = !busy && !probing && container != null && containerPassword.isNotBlank(),
+                    onTakeRemote = {
+                        container?.let { vault ->
+                            scope.launch {
+                                busy = true
+                                val result =
+                                    withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            WebDavSyncFactory
+                                                .coordinator(context, vault, credentials.load()!!)
+                                                .pull(containerPassword)
+                                        }
+                                    }
+                                busy = false
+                                status = describePull(result)
+                                syncStatus = stateStore.snapshot()
+                                conflict = null
+                            }
+                        }
+                    },
+                    onTakeLocal = {
+                        container?.let { vault ->
+                            scope.launch {
+                                busy = true
+                                val result =
+                                    withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            WebDavSyncFactory
+                                                .coordinator(context, vault, credentials.load()!!)
+                                                .push(containerPassword, overwriteRemote = true)
+                                        }
+                                    }
+                                busy = false
+                                status = describePush(result)
+                                syncStatus = stateStore.snapshot()
+                                conflict = result.getOrNull() as? PushResult.ConflictBlocked
+                            }
+                        }
+                    },
+                )
+            }
 
             // 只在用户点击时联网：问一次云端"此刻"是什么，与本机记录分开说。
             OutlinedButton(
@@ -408,3 +457,73 @@ private fun describePull(result: Result<PullResult>): String =
         },
         onFailure = { "取回失败：${it.message.orEmpty()}" },
     )
+
+/**
+ * 冲突处置：给用户两条**明确的出口**，而不是只有一句"没有上传"。
+ *
+ * - 以云端为准：取回并覆盖本机（走 `pull`，仍受回滚检测保护）
+ * - 用本机替换云端：两步确认，且仍以"刚才看到的远端版本"为条件
+ *
+ * 弱校验（`W/`）根本不给替换按钮：不能做强比较就没有安全的覆盖条件。
+ */
+@Composable
+fun WebDavConflictActions(
+    conflict: PushResult.ConflictBlocked,
+    enabled: Boolean,
+    onTakeRemote: () -> Unit,
+    onTakeLocal: () -> Unit,
+) {
+    val canReplaceRemote = conflict.reason != ConflictReason.REMOTE_ETAG_NOT_STRONG
+    var confirming by remember { mutableStateOf(false) }
+
+    Text(
+        "云端与本机不是同一版，本次没有上传",
+        style = PdigTokens.Title,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+        when (conflict.reason) {
+            ConflictReason.REMOTE_EXISTS_WITHOUT_LOCAL_RECORD ->
+                "云端已有对象，而这台设备没有推送记录 —— 可能是另一台设备传的。"
+            ConflictReason.ETAG_MISMATCH ->
+                "云端在上次推送之后被改过。"
+            ConflictReason.REMOTE_ETAG_NOT_STRONG ->
+                "云端只给了弱校验，无法确认是不是同一份。"
+            null -> "云端与本机记录不一致。"
+        },
+        style = PdigTokens.Body,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    Button(onClick = onTakeRemote, enabled = enabled) {
+        Text("以云端为准，取回并覆盖本机")
+    }
+
+    if (canReplaceRemote) {
+        if (!confirming) {
+            OutlinedButton(onClick = { confirming = true }, enabled = enabled) {
+                Text("用本机内容替换云端")
+            }
+        } else {
+            Text(
+                "替换会覆盖云端那一份；仍以刚才看到的版本为条件，期间若又被改过会再次失败。",
+                style = PdigTokens.Body,
+                color = MaterialTheme.colorScheme.error,
+            )
+            Button(
+                onClick = {
+                    confirming = false
+                    onTakeLocal()
+                },
+                enabled = enabled,
+            ) { Text("确认：替换云端那份") }
+            OutlinedButton(onClick = { confirming = false }, enabled = enabled) { Text("取消") }
+        }
+    } else {
+        Text(
+            "这个版本不能安全替换：弱校验无法作为覆盖条件。请在云端处理掉该对象，或改在另一台设备上操作。",
+            style = PdigTokens.Body,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
