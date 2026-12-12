@@ -39,7 +39,7 @@ class WebDavConflictActionsTest {
                     conflict = PushResult.ConflictBlocked(reason, "\"e2\""),
                     enabled = true,
                     onPreviewRemote = { tookRemote++ },
-                    onTakeLocal = { tookLocal++ },
+                    onPreviewLocal = { tookLocal++ },
                 )
             }
         }
@@ -59,16 +59,14 @@ class WebDavConflictActionsTest {
     }
 
     @Test
-    fun replacingTheRemoteCopyRequiresASecondConfirmation() {
+    fun askingToReplaceTheRemoteGoesThroughThePreviewStep() {
         tookLocal = 0
         render(ConflictReason.ETAG_MISMATCH)
 
         compose.onNodeWithText("用本机内容替换云端").performClick()
-        assertEquals("只点一次不得覆盖云端", 0, tookLocal)
-        compose.onNodeWithText("替换会覆盖云端那一份", substring = true).assertExists()
 
-        compose.onNodeWithText("确认：替换云端那份").performClick()
-        assertEquals(1, tookLocal)
+        assertEquals("面板本身不再直接覆盖云端", 1, tookLocal)
+        compose.onNodeWithText("确认：替换云端那份").assertDoesNotExist()
     }
 
     @Test
