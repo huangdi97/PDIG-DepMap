@@ -1,5 +1,6 @@
 package com.pdig.app.ui.screens
 
+import androidx.compose.foundation.layout.Column
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -476,54 +477,57 @@ fun WebDavConflictActions(
     val canReplaceRemote = conflict.reason != ConflictReason.REMOTE_ETAG_NOT_STRONG
     var confirming by remember { mutableStateOf(false) }
 
-    Text(
-        "云端与本机不是同一版，本次没有上传",
-        style = PdigTokens.Title,
-        color = MaterialTheme.colorScheme.onSurface,
-    )
-    Text(
-        when (conflict.reason) {
-            ConflictReason.REMOTE_EXISTS_WITHOUT_LOCAL_RECORD ->
-                "云端已有对象，而这台设备没有推送记录 —— 可能是另一台设备传的。"
-            ConflictReason.ETAG_MISMATCH ->
-                "云端在上次推送之后被改过。"
-            ConflictReason.REMOTE_ETAG_NOT_STRONG ->
-                "云端只给了弱校验，无法确认是不是同一份。"
-            null -> "云端与本机记录不一致。"
-        },
-        style = PdigTokens.Body,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-
-    Button(onClick = onTakeRemote, enabled = enabled) {
-        Text("以云端为准，取回并覆盖本机")
-    }
-
-    if (canReplaceRemote) {
-        if (!confirming) {
-            OutlinedButton(onClick = { confirming = true }, enabled = enabled) {
-                Text("用本机内容替换云端")
-            }
-        } else {
-            Text(
-                "替换会覆盖云端那一份；仍以刚才看到的版本为条件，期间若又被改过会再次失败。",
-                style = PdigTokens.Body,
-                color = MaterialTheme.colorScheme.error,
-            )
-            Button(
-                onClick = {
-                    confirming = false
-                    onTakeLocal()
-                },
-                enabled = enabled,
-            ) { Text("确认：替换云端那份") }
-            OutlinedButton(onClick = { confirming = false }, enabled = enabled) { Text("取消") }
-        }
-    } else {
+    // 自己拥有布局：作为可复用区块，不能把多个子节点平铺到调用方作用域里（那会互相重叠）。
+    Column(verticalArrangement = Arrangement.spacedBy(PdigTokens.SpaceSm)) {
         Text(
-            "这个版本不能安全替换：弱校验无法作为覆盖条件。请在云端处理掉该对象，或改在另一台设备上操作。",
+            "云端与本机不是同一版，本次没有上传",
+            style = PdigTokens.Title,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            when (conflict.reason) {
+                ConflictReason.REMOTE_EXISTS_WITHOUT_LOCAL_RECORD ->
+                    "云端已有对象，而这台设备没有推送记录 —— 可能是另一台设备传的。"
+                ConflictReason.ETAG_MISMATCH ->
+                    "云端在上次推送之后被改过。"
+                ConflictReason.REMOTE_ETAG_NOT_STRONG ->
+                    "云端只给了弱校验，无法确认是不是同一份。"
+                null -> "云端与本机记录不一致。"
+            },
             style = PdigTokens.Body,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        Button(onClick = onTakeRemote, enabled = enabled) {
+            Text("以云端为准，取回并覆盖本机")
+        }
+
+        if (canReplaceRemote) {
+            if (!confirming) {
+                OutlinedButton(onClick = { confirming = true }, enabled = enabled) {
+                    Text("用本机内容替换云端")
+                }
+            } else {
+                Text(
+                    "替换会覆盖云端那一份；仍以刚才看到的版本为条件，期间若又被改过会再次失败。",
+                    style = PdigTokens.Body,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Button(
+                    onClick = {
+                        confirming = false
+                        onTakeLocal()
+                    },
+                    enabled = enabled,
+                ) { Text("确认：替换云端那份") }
+                OutlinedButton(onClick = { confirming = false }, enabled = enabled) { Text("取消") }
+            }
+        } else {
+            Text(
+                "这个版本不能安全替换：弱校验无法作为覆盖条件。请在云端处理掉该对象，或改在另一台设备上操作。",
+                style = PdigTokens.Body,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

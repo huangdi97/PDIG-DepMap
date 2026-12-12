@@ -5,6 +5,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pdig.app.data.PushResult
 import com.pdig.app.ui.screens.WebDavConflictActions
@@ -48,9 +51,11 @@ class WebDavConflictActionsTest {
         render(ConflictReason.ETAG_MISMATCH)
 
         compose.onNodeWithText("云端在上次推送之后被改过。").assertExists()
-        compose.onNodeWithText("以云端为准，取回并覆盖本机").performClick()
+        val takeRemote = compose.onNodeWithText("以云端为准，取回并覆盖本机")
+        takeRemote.assertIsDisplayed()
+        takeRemote.performClick()
 
-        assertEquals(1, tookRemote)
+        assertEquals("点击后应回调一次；实际树：\n" + compose.onRoot(useUnmergedTree = true).printToString(), 1, tookRemote)
     }
 
     @Test
