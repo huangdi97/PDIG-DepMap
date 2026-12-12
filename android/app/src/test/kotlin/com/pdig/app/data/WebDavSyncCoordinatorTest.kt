@@ -1,6 +1,7 @@
 package com.pdig.app.data
 
 import com.pdig.core.sync.LastUploadRecord
+import com.pdig.core.sync.LastDownloadRecord
 import com.pdig.core.sync.LocalSyncState
 import com.pdig.core.sync.RemoteProbe
 import com.pdig.core.sync.UploadDecision
@@ -243,7 +244,7 @@ private class FakeState(initial: LocalSyncState = LocalSyncState()) : SyncStateS
         state = state.copy(lastUpload = record)
     }
 
-    override fun recordDownload(digest: String, at: Instant) {
+    override fun recordDownload(record: LastDownloadRecord) {
         downloads++
     }
 }

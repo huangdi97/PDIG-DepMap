@@ -2,6 +2,7 @@ package com.pdig.app.data
 
 import com.pdig.core.sync.ConflictReason
 import com.pdig.core.sync.LastUploadRecord
+import com.pdig.core.sync.LastDownloadRecord
 import com.pdig.core.sync.LocalSyncState
 import com.pdig.core.sync.RemoteProbe
 import com.pdig.core.sync.RestoreDecision
@@ -37,7 +38,7 @@ interface SyncStateStore {
 
     fun recordUpload(record: LastUploadRecord)
 
-    fun recordDownload(digest: String, at: Instant)
+    fun recordDownload(record: LastDownloadRecord)
 }
 
 sealed interface PushResult {
@@ -158,7 +159,14 @@ class WebDavSyncCoordinator(
                 return PullResult.Failed(0, e.message.orEmpty())
             }
 
-        state.recordDownload(downloaded.sha256, clock())
+        state.recordDownload(
+            LastDownloadRecord(
+                etag = downloaded.etag.orEmpty(),
+                ciphertextSha256 = downloaded.sha256,
+                bytes = downloaded.bytes.size.toLong(),
+                at = clock(),
+            ),
+        )
         return PullResult.Restored(rows)
     }
 

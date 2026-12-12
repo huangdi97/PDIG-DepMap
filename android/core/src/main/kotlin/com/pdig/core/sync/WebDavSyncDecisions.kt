@@ -18,6 +18,14 @@ data class LastUploadRecord(
     val at: Instant,
 )
 
+/** 上一次成功取回的记录（对应契约 §6 的 `lastDownload`）。 */
+data class LastDownloadRecord(
+    val etag: String,
+    val ciphertextSha256: String,
+    val bytes: Long,
+    val at: Instant,
+)
+
 /** 本地同步状态（对应契约 §6）。 */
 data class LocalSyncState(
     val lastUpload: LastUploadRecord? = null,
