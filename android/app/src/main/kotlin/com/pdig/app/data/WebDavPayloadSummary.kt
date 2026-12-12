@@ -64,3 +64,16 @@ data class RestorePreview(
     val remote: GraphSummary,
     val remoteBytes: Int,
 )
+
+// 「用本机替换云端」之前给用户看的对照：将被覆盖的云端那份 vs 本机这份。
+data class OverwritePreview(
+    val local: GraphSummary,
+    val remote: GraphSummary,
+    val remoteBytes: Int,
+)
+
+// 一次远端快照：规模 + 字节数。两个方向的预览共用同一次读取。
+data class RemoteSnapshot(
+    val summary: GraphSummary,
+    val bytes: Int,
+)

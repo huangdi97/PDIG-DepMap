@@ -39,6 +39,8 @@ import com.pdig.app.security.WebDavCredentialStore
 import com.pdig.app.data.GraphSummary
 import com.pdig.app.data.RestorePreview
 import com.pdig.app.data.WebDavPayloadSummary
+import com.pdig.app.data.OverwritePreview
+import com.pdig.app.data.RemoteSnapshot
 import com.pdig.app.ui.components.PdigScrollingPage
 import com.pdig.app.ui.components.PdigTopBar
 import com.pdig.app.ui.theme.PdigTokens
@@ -94,6 +96,7 @@ fun WebDavSyncContent(
     var remoteStanding by remember { mutableStateOf<RemoteStanding?>(null) }
     var conflict by remember { mutableStateOf<PushResult.ConflictBlocked?>(null) }
     var restorePreview by remember { mutableStateOf<RestorePreview?>(null) }
+    var overwritePreview by remember { mutableStateOf<OverwritePreview?>(null) }
 
     fun saveCredentials(): Boolean {
         if (endpoint.isBlank() || username.isBlank() || password.isBlank()) {
@@ -277,23 +280,18 @@ fun WebDavSyncContent(
                                     busy = true
                                     val loaded =
                                         withContext(Dispatchers.IO) {
-                                            runCatching {
-                                                val ciphertext =
-                                                    WebDavBackupClient(
-                                                        endpoint = WebDavEndpoint(creds.endpoint, creds.objectName),
-                                                        username = creds.username,
-                                                        password = String(creds.password),
-                                                    ).download().bytes
-                                                RestorePreview(
-                                                    local = GraphSummary.ofLocal(vault),
-                                                    remote = WebDavPayloadSummary.ofCiphertext(ciphertext, containerPassword),
-                                                    remoteBytes = ciphertext.size,
-                                                )
-                                            }
+                                            runCatching { loadRemoteSnapshot(creds, containerPassword) }
                                         }
                                     busy = false
                                     loaded.fold(
-                                        onSuccess = { restorePreview = it },
+                                        onSuccess = { snapshot ->
+                                            restorePreview =
+                                                RestorePreview(
+                                                    local = GraphSummary.ofLocal(vault),
+                                                    remote = snapshot.summary,
+                                                    remoteBytes = snapshot.bytes,
+                                                )
+                                        },
                                         onFailure = {
                                             probeStatus = "读不出云端那份：${it.message ?: "未知原因"}（口令不对，或它不是合法容器）"
                                         },
@@ -302,22 +300,33 @@ fun WebDavSyncContent(
                             }
                         }
                     },
-                    onTakeLocal = {
+                    onPreviewLocal = {
+                        val creds = credentials.load()
                         container?.let { vault ->
-                            scope.launch {
-                                busy = true
-                                val result =
-                                    withContext(Dispatchers.IO) {
-                                        runCatching {
-                                            WebDavSyncFactory
-                                                .coordinator(context, vault, credentials.load()!!)
-                                                .push(containerPassword, overwriteRemote = true)
+                            if (creds == null) {
+                                probeStatus = "先保存凭据，才能读取云端那份"
+                            } else {
+                                scope.launch {
+                                    busy = true
+                                    val loaded =
+                                        withContext(Dispatchers.IO) {
+                                            runCatching { loadRemoteSnapshot(creds, containerPassword) }
                                         }
-                                    }
-                                busy = false
-                                status = describePush(result)
-                                syncStatus = stateStore.snapshot()
-                                conflict = result.getOrNull() as? PushResult.ConflictBlocked
+                                    busy = false
+                                    loaded.fold(
+                                        onSuccess = { snapshot ->
+                                            overwritePreview =
+                                                OverwritePreview(
+                                                    local = GraphSummary.ofLocal(vault),
+                                                    remote = snapshot.summary,
+                                                    remoteBytes = snapshot.bytes,
+                                                )
+                                        },
+                                        onFailure = {
+                                            probeStatus = "读不出云端那份：${it.message ?: "未知原因"}（口令不对，或它不是合法容器）"
+                                        },
+                                    )
+                                }
                             }
                         }
                     },
@@ -349,6 +358,34 @@ fun WebDavSyncContent(
                         }
                     },
                     onCancel = { restorePreview = null },
+                )
+            }
+
+            overwritePreview?.let { preview ->
+                WebDavOverwritePreview(
+                    preview = preview,
+                    enabled = !busy && container != null,
+                    onConfirm = {
+                        container?.let { vault ->
+                            scope.launch {
+                                busy = true
+                                val result =
+                                    withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            WebDavSyncFactory
+                                                .coordinator(context, vault, credentials.load()!!)
+                                                .push(containerPassword, overwriteRemote = true)
+                                        }
+                                    }
+                                busy = false
+                                status = describePush(result)
+                                syncStatus = stateStore.snapshot()
+                                overwritePreview = null
+                                conflict = result.getOrNull() as? PushResult.ConflictBlocked
+                            }
+                        }
+                    },
+                    onCancel = { overwritePreview = null },
                 )
             }
 
@@ -520,10 +557,9 @@ fun WebDavConflictActions(
     conflict: PushResult.ConflictBlocked,
     enabled: Boolean,
     onPreviewRemote: () -> Unit,
-    onTakeLocal: () -> Unit,
+    onPreviewLocal: () -> Unit,
 ) {
     val canReplaceRemote = conflict.reason != ConflictReason.REMOTE_ETAG_NOT_STRONG
-    var confirming by remember { mutableStateOf(false) }
 
     // 自己拥有布局：作为可复用区块，不能把多个子节点平铺到调用方作用域里（那会互相重叠）。
     Column(verticalArrangement = Arrangement.spacedBy(PdigTokens.SpaceSm)) {
@@ -546,29 +582,14 @@ fun WebDavConflictActions(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
+        // 两个方向都先看后果，再决定 —— 覆盖云端同样会毁掉别处的内容。
         Button(onClick = onPreviewRemote, enabled = enabled) {
             Text("先看云端那份，再决定要不要取回")
         }
 
         if (canReplaceRemote) {
-            if (!confirming) {
-                OutlinedButton(onClick = { confirming = true }, enabled = enabled) {
-                    Text("用本机内容替换云端")
-                }
-            } else {
-                Text(
-                    "替换会覆盖云端那一份；仍以刚才看到的版本为条件，期间若又被改过会再次失败。",
-                    style = PdigTokens.Body,
-                    color = MaterialTheme.colorScheme.error,
-                )
-                Button(
-                    onClick = {
-                        confirming = false
-                        onTakeLocal()
-                    },
-                    enabled = enabled,
-                ) { Text("确认：替换云端那份") }
-                OutlinedButton(onClick = { confirming = false }, enabled = enabled) { Text("取消") }
+            OutlinedButton(onClick = onPreviewLocal, enabled = enabled) {
+                Text("用本机内容替换云端")
             }
         } else {
             Text(
@@ -621,4 +642,64 @@ fun WebDavRestorePreview(
         }
         OutlinedButton(onClick = onCancel, enabled = enabled) { Text("取消") }
     }
+}
+
+/**
+ * 「用本机替换云端」的后果预览：**先看清会覆盖掉什么**。
+ *
+ * 覆盖是双向里更危险的一侧（毁掉的是别处的那份），所以同样先给规模对照，
+ * 确认按钮写明"覆盖云端"，并提醒条件仍然基于刚才看到的版本。
+ */
+@Composable
+fun WebDavOverwritePreview(
+    preview: OverwritePreview,
+    enabled: Boolean,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(PdigTokens.SpaceSm)) {
+        Text(
+            "这会用本机内容覆盖云端",
+            style = PdigTokens.Title,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Text(
+            "云端那份（将被覆盖）：${preview.remote.nodes} 个对象 · ${preview.remote.dependencies} 条依赖 · " +
+                "${preview.remote.plans} 个计划（schema v${preview.remote.schemaVersion}，${preview.remoteBytes} 字节）",
+            style = PdigTokens.Body,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "本机会写上去的：${preview.local.nodes} 个对象 · ${preview.local.dependencies} 条依赖 · " +
+                "${preview.local.plans} 个计划（schema v${preview.local.schemaVersion}）",
+            style = PdigTokens.Body,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            "覆盖后云端那份就不在了；仍以刚才看到的版本为条件，期间若被别的设备改过会再次失败。",
+            style = PdigTokens.Body,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Button(onClick = onConfirm, enabled = enabled) {
+            Text("确认：用本机覆盖云端")
+        }
+        OutlinedButton(onClick = onCancel, enabled = enabled) { Text("取消") }
+    }
+}
+
+/** 两个方向的预览共用同一次"下载 + 解密 + 读规模"。 */
+private suspend fun loadRemoteSnapshot(
+    creds: WebDavCredentialStore.Credentials,
+    containerPassword: String,
+): RemoteSnapshot {
+    val ciphertext =
+        WebDavBackupClient(
+            endpoint = WebDavEndpoint(creds.endpoint, creds.objectName),
+            username = creds.username,
+            password = String(creds.password),
+        ).download().bytes
+    return RemoteSnapshot(
+        summary = WebDavPayloadSummary.ofCiphertext(ciphertext, containerPassword),
+        bytes = ciphertext.size,
+    )
 }
