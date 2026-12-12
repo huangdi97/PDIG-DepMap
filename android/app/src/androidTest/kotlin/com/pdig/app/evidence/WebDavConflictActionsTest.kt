@@ -38,7 +38,7 @@ class WebDavConflictActionsTest {
                 WebDavConflictActions(
                     conflict = PushResult.ConflictBlocked(reason, "\"e2\""),
                     enabled = true,
-                    onTakeRemote = { tookRemote++ },
+                    onPreviewRemote = { tookRemote++ },
                     onTakeLocal = { tookLocal++ },
                 )
             }
@@ -46,12 +46,12 @@ class WebDavConflictActionsTest {
     }
 
     @Test
-    fun takingTheRemoteCopyIsOneTap() {
+    fun askingForTheRemoteCopyGoesThroughThePreviewStep() {
         tookRemote = 0
         render(ConflictReason.ETAG_MISMATCH)
 
         compose.onNodeWithText("云端在上次推送之后被改过。").assertExists()
-        val takeRemote = compose.onNodeWithText("以云端为准，取回并覆盖本机")
+        val takeRemote = compose.onNodeWithText("先看云端那份，再决定要不要取回")
         takeRemote.assertIsDisplayed()
         takeRemote.performClick()
 
