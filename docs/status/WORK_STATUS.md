@@ -6,7 +6,9 @@
 > 的时间 · 字节 · 密文摘要前缀、已知良好代数。
 > —— 两条边界文案：没有记录时写「这台设备还没有与云端交换过内容」；有记录时写「这是本机记录，不代表云端现在
 > 就是你上次推的那份」——`Recorded ≠ current remote state`。
-> —— `WebDavSyncStatusTest`（instrumented，真 SharedPreferences + 真界面）覆盖"有记录"与"无记录"两种呈现。
+> —— `WebDavSyncStatusTest`（instrumented，真 SharedPreferences + 真界面）覆盖"有记录"与"无记录"两种呈现；
+> emulator 实测该 suite 3 用例 / 0 失败（`recordedUploadIsShownAsAFact` 7.566s、`noHistorySaysSoInsteadOfImplyingSuccess` 3.866s、
+> `vaultUnavailableDisablesSyncAndSaysSo` 5.597s）。
 
 > **（最新）WebDAV 第 10 步：金库不可用时的失败注入（2026-12-12 · PR #61）**
 > —— `WebDavSyncContent` 原来在 `remember { AppContainer.get(context) }` 里直接取容器：密钥条目失效 / 库损坏 /
