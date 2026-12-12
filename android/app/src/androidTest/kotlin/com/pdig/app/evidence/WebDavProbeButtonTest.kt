@@ -6,6 +6,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pdig.app.security.WebDavCredentialStore
 import com.pdig.app.ui.screens.WebDavSyncContent
@@ -50,8 +54,13 @@ class WebDavProbeButtonTest {
         compose.onNodeWithText("现在去问一次云端").performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("先保存凭据，才能去问云端").assertExists()
-        compose.onNodeWithText("云端此刻就是本机上次推送的那一版", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("云端现在没有这个对象", substring = true).assertDoesNotExist()
+        // 失败时把整棵语义树带进断言消息：这条用例只有"点了之后页面上到底有什么"能说明问题。
+        val tree = compose.onRoot(useUnmergedTree = true).printToString()
+        assertTrue(
+            "缺凭据时页面应写清原因；实际页面：\n$tree",
+            tree.contains("先保存凭据"),
+        )
+        assertFalse("没有探测就不该出现一致结论：\n$tree", tree.contains("就是本机上次推送的那一版"))
+        assertFalse("没有探测就不该出现不存在结论：\n$tree", tree.contains("云端现在没有这个对象"))
     }
 }
