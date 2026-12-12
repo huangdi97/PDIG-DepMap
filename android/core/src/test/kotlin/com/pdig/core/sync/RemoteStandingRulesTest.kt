@@ -1,8 +1,8 @@
 package com.pdig.core.sync
 
 import java.time.Instant
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
 
 /**
  * 「云端此刻」相对本机记录的位置。
