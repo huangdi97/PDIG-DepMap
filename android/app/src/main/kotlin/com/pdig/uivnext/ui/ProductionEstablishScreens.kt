@@ -582,8 +582,8 @@ private fun EstablishEntry(
 }
 
 private fun productionAdapterLabel(adapter: String): String = when (adapter) {
-    "wechat_statement" -> "微信账单"
-    "alipay_statement" -> "支付宝账单"
+    "wechat_statement", "wechat" -> "微信账单"
+    "alipay_statement", "alipay" -> "支付宝账单"
     "generic_csv" -> "通用 CSV"
     "" -> "已记录来源"
     else -> "已接入来源"

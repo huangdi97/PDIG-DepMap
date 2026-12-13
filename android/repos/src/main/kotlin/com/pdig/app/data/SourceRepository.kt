@@ -48,6 +48,7 @@ class SourceRepository(
         withContext(Dispatchers.Default) {
             val result = when (adapterId) {
                 "wechat" -> WechatParser.parse(bytes)
+                "alipay" -> com.pdig.core.sources.AlipayParser.parse(bytes)
                 "generic_csv" -> GenericCsvParser.parse(bytes, mapping)
                 "ofx_qfx" -> OfxParser.parse(bytes)
                 else -> error("unsupported adapter: $adapterId")
