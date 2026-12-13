@@ -6,6 +6,8 @@
 > （在「基础设施」点「中国大陆」再返回 → 回到别的页面）。现在 `back()` 把地区筛选当成一层：
 > 先退出筛选、留在原页，再按一次才离开。新增 `backLeavesRegionFilterBeforeItLeavesThePage`。
 > —— **遮蔽默认开启**：`WorkspacePreferences` / 偏好存储 / `VGlobalUiState` 三处默认 `true`。
+> —— 截图证据链改为在启动时用 **debug-only Intent extra** `privacy_mask_off=true` 关闭遮蔽
+> （release 构建忽略该 extra）；产品默认仍是隐藏，证据仍能看清真实字段。
 > 截图证据链改为在 `unlock()` 之后**显式关掉遮蔽**（`disable_privacy_mask`），并以「已关闭」断言钉住，
 > 这样产品默认是隐藏的，而证据仍能看清真实字段。
 

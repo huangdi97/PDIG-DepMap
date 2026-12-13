@@ -97,6 +97,10 @@ class MainActivity : FragmentActivity() {
             productionVNextCutoverApproved = BuildConfig.PRODUCTION_VNEXT_CUTOVER_APPROVED,
         )
 
+        // 证据脚本专用（仅 debug）：截图需要真实身份字段，用 Intent extra 关闭遮蔽。
+        // Release 构建里 BuildConfig.DEBUG=false，该 extra 被忽略；产品默认仍是遮蔽。
+        val forceUnmasked = BuildConfig.DEBUG && intent?.getBooleanExtra("privacy_mask_off", false) == true
+
         // Debug-only route provenance: release-default CI must distinguish a
         // wrongly compiled launch policy from a real encrypted-Reality UI bug.
         // Logs contain *only* public build variant flags, never Reality or credentials.
@@ -127,6 +131,9 @@ class MainActivity : FragmentActivity() {
                     // No synthetic fixture can enter this branch.
                     val vm: VNextShellViewModel =
                         androidx.lifecycle.viewmodel.compose.viewModel()
+                    if (forceUnmasked) {
+                        androidx.compose.runtime.LaunchedEffect(Unit) { vm.app.privacyMask = false }
+                    }
                     val session = remember {
                         createProductionVNextSession(
                             appContainer = AppContainer.get(this@MainActivity),
