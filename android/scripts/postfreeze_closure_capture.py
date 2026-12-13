@@ -588,13 +588,13 @@ def disable_privacy_mask(cap: Capture) -> None:
     并用断言钉住"确实关掉了"：入口若改名会立刻失败，而不是让截图悄悄全变成 ••••。
     """
     goto_primary(cap, "我")
-    cap.tap("设置")
+    # 入口卡片叫「隐私与偏好」（不是"设置"），开关叫「敏感信息遮蔽」。
+    cap.ensure_visible("隐私与偏好")
+    cap.tap("隐私与偏好")
     cap.tap("敏感信息遮蔽")
     cap.wait_text("已关闭", timeout=10)
     cap.back()
     goto_primary(cap, "现在")
-
-
 
 
 def production_inventory_category(cap: Capture, category: str, object_name: str) -> None:
