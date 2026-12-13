@@ -112,7 +112,7 @@ internal fun ProductionImportWorkflowScreen(
                 is ImportFileResult.Ok -> {
                     if (
                         selectedSource != null &&
-                        selectedSource.adapterId != parsed.parsed.adapterId
+                        !com.pdig.core.sources.SourceAdapters.sameFamily(selectedSource.adapterId, parsed.parsed.adapterId)
                     ) {
                         pendingHead = null
                         pendingBytes = null
