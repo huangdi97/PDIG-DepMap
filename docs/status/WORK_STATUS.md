@@ -1,3 +1,11 @@
+> **（最新）支付宝账单可导入了（2026-12-13 · PR #71）**
+> —— 之前支付宝 CSV 与微信都含「交易时间 / 收/支」，探测把支付宝也送进微信解析器，列序不同 → 直接失败。
+> 现在先认支付宝自己的列（交易对方 / 交易分类）→ `alipay` 适配器。
+> —— `AlipayParser` **按表头名定位列**（不硬编码顺序）、跳过前导说明行、UTF-8 失败回退 GBK、
+> `不计收支` 记为 neutral 而不是猜成收入/支出。
+> —— 3 条 core 单测：按列名解析 / 收入与中性不误判 / 无表头必须报错。
+> —— 仍未支持：微信账单的 **xlsx / PDF** 导出（现有 `wechat` 解析器只吃 CSV）。
+
 > **（最新）production 发 vNext + 返回逻辑修正 + 遮蔽默认开启（2026-12-13 · PR #70）**
 > —— **两个 APK 不一致的根因**：release 工作流调 `assembleProductionDebug` 时没传
 > `-PpdigProductionUiGeneration=vnext -PpdigProductionVNextCutoverApproved=true`，所以

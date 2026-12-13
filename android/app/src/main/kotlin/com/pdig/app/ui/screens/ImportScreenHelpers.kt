@@ -131,6 +131,9 @@ internal suspend fun readAndParse(
     if (bytes == null || bytes.isEmpty()) return ImportFileResult.Failed(ImportFailReason.UNREADABLE)
     val head = String(bytes, Charsets.UTF_8)
     val adapter = when {
+        // 支付宝与微信账单都含「交易时间」「收/支」：先认支付宝自己的列名，否则会被当成微信。
+        head.contains("支付宝") &&
+            (head.contains("交易对方") || head.contains("交易分类")) -> "alipay"
         head.contains("微信支付账单明细") ||
             (head.contains("交易时间") && head.contains("收/支")) -> "wechat"
         head.contains("OFX", ignoreCase = true) -> "ofx_qfx"
