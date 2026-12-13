@@ -386,6 +386,12 @@ class VAppState(
             closeRegionDetail()
             return
         }
+        // 地区筛选是一层上下文，不是一次页面跳转：Back 先退出筛选、留在当前页。
+        // 否则在「基础设施」里点了「中国大陆」再按返回，会直接跳回上一个页面（看上去像"返回错了地方"）。
+        if (regionFilter != null) {
+            clearRegion()
+            return
+        }
         if (backStack.isNotEmpty()) {
             screen = backStack.removeAt(backStack.lastIndex)
         }

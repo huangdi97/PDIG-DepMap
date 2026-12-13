@@ -1,3 +1,14 @@
+> **（最新）production 发 vNext + 返回逻辑修正 + 遮蔽默认开启（2026-12-13 · PR #70）**
+> —— **两个 APK 不一致的根因**：release 工作流调 `assembleProductionDebug` 时没传
+> `-PpdigProductionUiGeneration=vnext -PpdigProductionVNextCutoverApproved=true`，所以
+> production 包一直是 legacy 界面，preview 才是 vNext。已把这组参数加进 release 工作流。
+> —— **返回逻辑**：地区筛选此前只是一次状态写入，System Back 会直接弹栈离开当前页
+> （在「基础设施」点「中国大陆」再返回 → 回到别的页面）。现在 `back()` 把地区筛选当成一层：
+> 先退出筛选、留在原页，再按一次才离开。新增 `backLeavesRegionFilterBeforeItLeavesThePage`。
+> —— **遮蔽默认开启**：`WorkspacePreferences` / 偏好存储 / `VGlobalUiState` 三处默认 `true`。
+> 截图证据链改为在 `unlock()` 之后**显式关掉遮蔽**（`disable_privacy_mask`），并以「已关闭」断言钉住，
+> 这样产品默认是隐藏的，而证据仍能看清真实字段。
+
 > **（最新）首页地球 300dp + 文案精简 + 遮蔽补齐（2026-12-12 · PR #68）**
 > —— 首页地球 374/382dp → **300dp**（`R17FramelessWorldHero` 与 `CompactWorldHero` 两处）。
 > —— Now 三条空态删掉自我解释的半句，只保留「未记录 ≠ 无风险」这一规则。

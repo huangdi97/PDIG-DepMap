@@ -558,6 +558,7 @@ def unlock(cap: Capture) -> None:
     if any(UNLOCK_ACTION in label_of(n) for n in nodes):
         cap.tap(UNLOCK_ACTION, exact=True)
     cap.wait_text(REALITY_MARKER, timeout=30)
+    disable_privacy_mask(cap)
 
 
 def five_primary(cap: Capture) -> None:
@@ -578,6 +579,22 @@ def goto_primary(cap: Capture, name: str) -> None:
             return
         cap.back()
     raise SystemExit(f"could not reach primary destination {name!r}")
+
+
+def disable_privacy_mask(cap: Capture) -> None:
+    """证据截图需要看到真实身份字段，所以在设备上显式关掉遮蔽。
+
+    产品的默认是「遮蔽」（privacyMask 默认 true）。这一关只发生在截图设备上，
+    并用断言钉住"确实关掉了"：入口若改名会立刻失败，而不是让截图悄悄全变成 ••••。
+    """
+    goto_primary(cap, "我")
+    cap.tap("设置")
+    cap.tap("敏感信息遮蔽")
+    cap.wait_text("已关闭", timeout=10)
+    cap.back()
+    goto_primary(cap, "现在")
+
+
 
 
 def production_inventory_category(cap: Capture, category: str, object_name: str) -> None:

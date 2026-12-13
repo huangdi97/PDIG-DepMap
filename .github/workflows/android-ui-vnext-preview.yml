@@ -61,7 +61,9 @@ jobs:
           ./gradlew --no-daemon --console=plain \
             :app:assembleProductionDebug \
             :app:assemblePreviewDebug \
-            -PpdigPreviewBuildSha="${GITHUB_SHA:0:7}"
+            -PpdigPreviewBuildSha="${GITHUB_SHA:0:7}" \
+            -PpdigProductionUiGeneration=vnext \
+            -PpdigProductionVNextCutoverApproved=true
 
       - name: Package preview distribution
         shell: bash
