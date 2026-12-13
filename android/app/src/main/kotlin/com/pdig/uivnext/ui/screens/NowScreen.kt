@@ -255,7 +255,7 @@ private fun AttentionSection(app: VAppState) {
         EmptyState(
             kind = EmptyKind.ATTENTION,
             title = "没有其他已记录待处理项",
-            description = "未记录 ≠ 无风险：当前没有可展示的关注事项，不代表一切安全。",
+            description = "未记录 ≠ 无风险。",
             primaryCta = "查看基础设施",
             onPrimary = { app.navigate(VScreen.OVERVIEW) },
             secondaryCta = "查看薄弱点",
@@ -347,7 +347,7 @@ private fun ChangesSection(app: VAppState) {
     )
     if (changes.isEmpty()) {
         Text(
-            "当前没有进行中的变更。没有记录 ≠ 没有风险：变更开始后才会出现在这里。",
+            "没有进行中的变更。",
             color = PdigV2Colors.TextMuted,
             fontSize = 12.sp,
         )
@@ -376,7 +376,7 @@ private fun UpcomingSection(app: VAppState) {
     SectionHeader("即将到来")
     if (upcoming.isEmpty()) {
         Text(
-            "没有已知的即将到期事项。未记录 ≠ 无风险：到期日尚未记录的卡片不会出现在这里。",
+            "没有即将到期的卡片。",
             color = PdigV2Colors.TextMuted,
             fontSize = 12.sp,
         )

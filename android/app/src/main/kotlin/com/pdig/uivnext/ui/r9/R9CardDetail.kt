@@ -36,6 +36,8 @@ import com.pdig.uivnext.model.regionLabelZh
 import com.pdig.uivnext.theme.statusLabelZh
 import com.pdig.uivnext.ui.VAppState
 import com.pdig.uivnext.ui.components.AssetCard
+import com.pdig.uivnext.ui.sensitiveExpiry
+import com.pdig.uivnext.ui.sensitiveMoney
 
 /** R9 card object-first detail. Four tabs are real interactive states, not decoration. */
 @Composable
@@ -227,8 +229,8 @@ internal fun R9CardDetailScreen(app: VAppState) {
                         R9DetailLine("卡片类型", if(card.type == "credit") "信用卡" else "储蓄卡")
                         R9DetailLine("国家 / 地区", "${regionFlag(card.region)} ${regionLabelZh(card.region)} · ${card.currency}")
                         R9DetailLine("卡号后四位", r9VisibleLast4(card.last4, app.privacyMask || profile?.maskSensitive == true))
-                        R9DetailLine("有效期", card.expiry)
-                        R9DetailLine("年费", lifecycle?.annualFee ?: "未记录")
+                        R9DetailLine("有效期", sensitiveExpiry(card.expiry, app.privacyMask || profile?.maskSensitive == true))
+                        R9DetailLine("年费", sensitiveMoney(lifecycle?.annualFee, app.privacyMask || profile?.maskSensitive == true))
                         R9DetailLine("年费节点", lifecycle?.annualFeeDue ?: "未记录")
                         R9DetailLine("账单日", lifecycle?.billingDay ?: "未记录")
                         R9DetailLine("还款日", lifecycle?.paymentDueDay ?: "未记录")
@@ -273,7 +275,7 @@ internal fun R9CardDetailScreen(app: VAppState) {
                         R9DetailLine("年费节点", lifecycle?.annualFeeDue ?: "未记录")
                         R9DetailLine("分期", lifecycle?.installmentSummary ?: "未记录")
                         R9DetailLine("自动还款", lifecycle?.autoPaySummary ?: "未记录")
-                        R9DetailLine("卡片有效期", card.expiry)
+                        R9DetailLine("卡片有效期", sensitiveExpiry(card.expiry, app.privacyMask || profile?.maskSensitive == true))
                     }
                     else -> {
                         Text("安全与风险", color = R9.Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
