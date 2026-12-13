@@ -663,7 +663,8 @@ def flow_production_journey(cap: Capture) -> None:
     ):
         production_inventory_category(cap, category, object_name)
         cap.wait_text(hero, timeout=20)
-        cap.shot(shot_id, f"{surface} detail", "governed identity hero", [hero, object_name])
+        # 默认遮蔽下真实名字不出现：断言 hero 与遮蔽标记，而不是真实名称。
+        cap.shot(shot_id, f"{surface} detail", "governed identity hero", [hero, "已遮蔽"])
         cap.require_absent(shot_id, *FORBIDDEN_INFERENCE)
 
         # Post-freeze R62/R63 evidence: the lower detail surface must expose an
