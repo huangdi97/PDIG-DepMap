@@ -586,8 +586,16 @@ def production_inventory_category(cap: Capture, category: str, object_name: str)
     # "管理分类" tiles, so scroll to the management section before tapping a
     # category and pick the tile that actually navigates.
     cap.open_category(category)
-    cap.scroll_until(object_name)
-    cap.tap(object_name, exact=True)
+    # 默认遮蔽已开启：行标题变成「…（已遮蔽）」，真实名字不可见。
+    # 证据要反映**真实默认界面**，所以按遮蔽标签导航，而不是为了截图把隐私开关关掉。
+    for target, exact in ((object_name, True), ("已遮蔽", False)):
+        try:
+            cap.scroll_until(target)
+            cap.tap(target, exact=exact)
+            return
+        except SystemExit:
+            continue
+    raise SystemExit(f"could not open {category} object")
 
 
 def flow_production_journey(cap: Capture) -> None:

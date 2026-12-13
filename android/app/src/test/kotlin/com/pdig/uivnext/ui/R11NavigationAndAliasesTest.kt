@@ -325,10 +325,10 @@ class R11NavigationAndAliasesTest {
         assertEquals("香港主号", app.numberAlias("num-hk-1"))
     }
 
-    @Test fun privacyInitiallyVisibleUnlessUserChoosesOtherwise() {
+    @Test fun privacyIsMaskedByDefaultAndTheUserCanTurnItOff() {
         val app = VAppState()
+        assertTrue("敏感字段默认隐藏", app.privacyMask)
+        app.privacyMask = false
         assertFalse(app.privacyMask)
-        app.privacyMask = true
-        assertTrue(app.privacyMask)
     }
 }
