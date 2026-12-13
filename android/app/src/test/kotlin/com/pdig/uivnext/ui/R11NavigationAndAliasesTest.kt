@@ -2,6 +2,7 @@ package com.pdig.uivnext.ui
 
 import com.pdig.uivnext.model.MediaBreakpoint
 import com.pdig.uivnext.model.VScreen
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -325,10 +326,23 @@ class R11NavigationAndAliasesTest {
         assertEquals("香港主号", app.numberAlias("num-hk-1"))
     }
 
-    @Test fun privacyInitiallyVisibleUnlessUserChoosesOtherwise() {
+    @Test fun privacyIsMaskedByDefaultAndTheUserCanTurnItOff() {
         val app = VAppState()
+        assertTrue("敏感字段默认隐藏", app.privacyMask)
+        app.privacyMask = false
         assertFalse(app.privacyMask)
-        app.privacyMask = true
-        assertTrue(app.privacyMask)
+    }
+
+    @Test fun backLeavesRegionFilterBeforeItLeavesThePage() {
+        val app = VAppState()
+        app.navigate(VScreen.INFRASTRUCTURE)
+        app.selectRegion("CN")
+
+        app.back()
+        assertEquals("返回应先退出地区筛选，而不是离开当前页", VScreen.INFRASTRUCTURE, app.screen)
+        assertNull(app.regionFilter)
+
+        app.back()
+        assertEquals("第二次返回才离开基础设施", VScreen.NOW, app.screen)
     }
 }

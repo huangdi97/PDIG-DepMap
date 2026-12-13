@@ -549,6 +549,8 @@ def launch_production(cap: Capture, vnext: bool = True) -> None:
     use_default_cutover = os.environ.get("PDIG_PRODUCTION_DEFAULT", "false").lower() == "true"
     if vnext and not use_default_cutover:
         args += ["--ez", "vnext_production", "true"]
+    # 证据需要真实身份字段：debug 构建用该 extra 关掉遮蔽（release 忽略它）。
+    args += ["--ez", "privacy_mask_off", "true"]
     adb(*args)
     time.sleep(1.6)
 
@@ -578,6 +580,8 @@ def goto_primary(cap: Capture, name: str) -> None:
             return
         cap.back()
     raise SystemExit(f"could not reach primary destination {name!r}")
+
+
 
 
 def production_inventory_category(cap: Capture, category: str, object_name: str) -> None:
