@@ -44,6 +44,9 @@ import com.pdig.uivnext.ui.components.AssetCard
 import com.pdig.uivnext.ui.components.LabelChip
 import com.pdig.uivnext.ui.components.ObjectImpactLens
 import com.pdig.uivnext.ui.components.SectionHeader
+import com.pdig.uivnext.ui.sensitiveExpiry
+import com.pdig.uivnext.ui.sensitiveMoney
+import com.pdig.uivnext.ui.sensitiveTail
 
 /**
  * Card Detail：顶部先看到卡的视觉身份（identity 列 ≈33%），右侧信息工作区（≈67%）。
@@ -131,6 +134,7 @@ private fun CompactCardDetailReference(
     val lifecycle = UiVNextDemoFixture.cardLifecycleFor(card.id)
     val impact = cardImpactLens(card.id)
     var tab by rememberSaveable(card.id) { mutableIntStateOf(0) }
+    val masked = app.privacyMask || (presentation?.maskSensitive == true)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 15.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp),
@@ -217,9 +221,9 @@ private fun CompactCardDetailReference(
                         DetailRow("发卡机构", card.issuer)
                         DetailRow("卡片类型", if (card.type == "credit") "信用卡" else "储蓄卡")
                         DetailRow("国家 / 地区", regionLabel(card.region) + " · " + card.currency)
-                        DetailRow("卡号后四位", card.last4)
-                        DetailRow("有效期", card.expiry)
-                        DetailRow("年费", lifecycle?.annualFee ?: "未记录")
+                        DetailRow("卡号后四位", sensitiveTail(card.last4, masked))
+                        DetailRow("有效期", sensitiveExpiry(card.expiry, masked))
+                        DetailRow("年费", sensitiveMoney(lifecycle?.annualFee, masked))
                         DetailRow("年费节点", lifecycle?.annualFeeDue ?: "未记录")
                         DetailRow("账单日", lifecycle?.billingDay ?: "未记录")
                         DetailRow("还款日", lifecycle?.paymentDueDay ?: "未记录")
@@ -298,11 +302,11 @@ private fun CompactCardDetailReference(
                         Text("没有账单证据时，不推断交易、余额、最低还款额或实际扣款。", color = PdigV2Colors.TextSecondary, fontSize = 12.sp)
                         DetailRow("账单日", lifecycle?.billingDay ?: "未记录")
                         DetailRow("还款日", lifecycle?.paymentDueDay ?: "未记录")
-                        DetailRow("年费", lifecycle?.annualFee ?: "未记录")
+                        DetailRow("年费", sensitiveMoney(lifecycle?.annualFee, masked))
                         DetailRow("年费节点", lifecycle?.annualFeeDue ?: "未记录")
                         DetailRow("分期", lifecycle?.installmentSummary ?: "未记录")
                         DetailRow("自动还款", lifecycle?.autoPaySummary ?: "未记录")
-                        DetailRow("卡片有效期", card.expiry)
+                        DetailRow("卡片有效期", sensitiveExpiry(card.expiry, masked))
                     }
                     else -> {
                         Text("安全与风险", color = PdigV2Colors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
@@ -353,6 +357,7 @@ private fun IdentityPanel(
     services: List<com.pdig.uivnext.model.UiVNextService>,
     presentation: com.pdig.uivnext.model.PresentationProfile?,
 ) {
+    val masked = app.privacyMask || (presentation?.maskSensitive == true)
     Surface(
         Modifier
             .fillMaxWidth()
@@ -376,7 +381,7 @@ private fun IdentityPanel(
             DetailRow("币种", card.currency)
             DetailRow("卡种", if (card.type == "credit") "信用卡" else "储蓄卡")
             DetailRow("形态", if (card.form == "virtual") "虚拟卡" else "实体卡")
-            DetailRow("有效期", card.expiry)
+            DetailRow("有效期", sensitiveExpiry(card.expiry, masked))
         }
     }
     // 外观设置是次要微功能：保持 48dp 可触控，但不占用独立大面板。
@@ -452,7 +457,7 @@ private fun InfoPanel(
         border = BorderStroke(1.dp, PdigV2Colors.BorderSubtle),
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            DetailRow("年费", lifecycle?.annualFee ?: "未记录")
+            DetailRow("年费", sensitiveMoney(lifecycle?.annualFee, app.privacyMask))
             DetailRow("年费节点", lifecycle?.annualFeeDue ?: "未记录")
             DetailRow("账单日", lifecycle?.billingDay ?: "未记录")
             DetailRow("还款日", lifecycle?.paymentDueDay ?: "未记录")

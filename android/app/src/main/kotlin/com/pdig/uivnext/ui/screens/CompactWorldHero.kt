@@ -49,7 +49,7 @@ internal fun CompactWorldHero(
     // construction this never allows oversized globe art or region chips to cover
     // the title / bottom metrics. All chip facts come from current regions.
     Surface(
-        modifier = Modifier.fillMaxWidth().height(382.dp).testTag(VTestIds.NOW_GLOBE),
+        modifier = Modifier.fillMaxWidth().height(300.dp).testTag(VTestIds.NOW_GLOBE),
         color = Color(0xFFF1F7FF),
         shape = RoundedCornerShape(28.dp),
         border = BorderStroke(1.dp, Color(0xFFD7E7FC)),

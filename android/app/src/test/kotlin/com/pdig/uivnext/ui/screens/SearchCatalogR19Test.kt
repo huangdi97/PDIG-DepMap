@@ -19,7 +19,9 @@ class SearchCatalogR19Test {
 
     @Test
     fun SavedNumberAliasIsSearchableAndRenderedAsTheHitTitle() {
-        val app = VAppState()
+        // 这条用例验证的是"昵称可作为命中标题"，与遮蔽无关，因此显式关闭遮蔽；
+        // 遮蔽行为本身由 SensitiveTextTest 与 maskedSearchStillMatchesRawFactsWithoutEchoingIdentity 覆盖。
+        val app = VAppState().apply { privacyMask = false }
         app.renameNumber("num-hk-1", "香港银行主号")
         val results = searchResults("香港银行主号", app)
         assertTrue(results.any {
