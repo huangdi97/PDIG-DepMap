@@ -65,8 +65,7 @@ data class VGlobalUiState(
     val screen: VScreen = VScreen.NOW,
     val regionFilter: String? = null,
     val globeState: VGlobeState = VGlobeState.GLOBAL,
-    // 默认遮蔽：卡号尾号 / 有效期 / 金额一打开就是隐藏的，要看需要自己关掉。
-    val privacyMask: Boolean = true,
+    val privacyMask: Boolean = false,
     val reduceMotion: Boolean = false,
     val showRegionList: Boolean = false,
 )

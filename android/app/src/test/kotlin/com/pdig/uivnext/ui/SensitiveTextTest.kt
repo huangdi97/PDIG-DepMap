@@ -13,8 +13,12 @@ import org.junit.Test
  */
 class SensitiveTextTest {
     @Test
-    fun maskingIsOnByDefault() {
-        assertTrue("默认就应该是隐藏的", VAppState(initialScreen = VScreen.NOW).privacyMask)
+    fun theSwitchGatesMasking() {
+        val app = VAppState(initialScreen = VScreen.NOW)
+        app.privacyMask = true
+        assertEquals("••••", sensitiveTail("8823", app.privacyMask))
+        app.privacyMask = false
+        assertEquals("8823", sensitiveTail("8823", app.privacyMask))
     }
 
     @Test

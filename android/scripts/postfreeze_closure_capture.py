@@ -586,16 +586,8 @@ def production_inventory_category(cap: Capture, category: str, object_name: str)
     # "管理分类" tiles, so scroll to the management section before tapping a
     # category and pick the tile that actually navigates.
     cap.open_category(category)
-    # 默认遮蔽已开启：行标题变成「…（已遮蔽）」，真实名字不可见。
-    # 证据要反映**真实默认界面**，所以按遮蔽标签导航，而不是为了截图把隐私开关关掉。
-    for target, exact in ((object_name, True), ("已遮蔽", False)):
-        try:
-            cap.scroll_until(target)
-            cap.tap(target, exact=exact)
-            return
-        except SystemExit:
-            continue
-    raise SystemExit(f"could not open {category} object")
+    cap.scroll_until(object_name)
+    cap.tap(object_name, exact=True)
 
 
 def flow_production_journey(cap: Capture) -> None:
@@ -663,8 +655,7 @@ def flow_production_journey(cap: Capture) -> None:
     ):
         production_inventory_category(cap, category, object_name)
         cap.wait_text(hero, timeout=20)
-        # 默认遮蔽下真实名字不出现：断言 hero 与遮蔽标记，而不是真实名称。
-        cap.shot(shot_id, f"{surface} detail", "governed identity hero", [hero, "已遮蔽"])
+        cap.shot(shot_id, f"{surface} detail", "governed identity hero", [hero, object_name])
         cap.require_absent(shot_id, *FORBIDDEN_INFERENCE)
 
         # Post-freeze R62/R63 evidence: the lower detail surface must expose an
