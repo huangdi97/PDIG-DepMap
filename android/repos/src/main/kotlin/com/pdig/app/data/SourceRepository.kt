@@ -100,7 +100,8 @@ class SourceRepository(
             ).get(id) ?: error("selected source no longer exists")
         }
         if (existingSource != null) {
-            require(existingSource.str("adapter_id") == preview.adapterId) {
+            // 同一族即可：库里存 wechat_statement，解析器返回 wechat，是同一种账单。
+            require(com.pdig.core.sources.SourceAdapters.sameFamily(existingSource.str("adapter_id"), preview.adapterId)) {
                 "selected source adapter does not match parsed file"
             }
             require(existingSource.str("label") == preview.sourceLabel) {
