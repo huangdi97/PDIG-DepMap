@@ -1,3 +1,10 @@
+> **（最新）支付宝 xlsx 判定与解析（2026-12-13 · PR #74）**
+> —— 上一轮我说"支付宝 xlsx 也能走通"是**推断**，没有测试。这轮补成有保证的行为：
+> 判定从 UI 挪进 core（`AdapterDetection`），并明确"先判支付宝、再判微信"的顺序。
+> —— `AlipayParser` 表头改成**前缀匹配**：真实导出里是「金额（元）」「收/支 」，全等会判成没有表头。
+> —— `AlipayXlsxTest` 走完整链路：xlsx → 网格 → CSV → 判定为 alipay → 解析出一条 Observation。
+> —— `AdapterDetectionTest` 3 条：支付宝优先于微信、微信仍判微信、OFX/未知文件归类。
+
 > **（最新）微信账单 xlsx 可导入了（2026-12-13 · PR #73）**
 > —— 微信官方导出的 xlsx 之前完全进不来：探测把 zip 当文本，直接落到 generic_csv 后解析失败。
 > —— 新增 `XlsxReader`：只读 zip 里的 `sharedStrings.xml` + 第一张表，支持共享字符串 / 内联字符串 / 数字，
