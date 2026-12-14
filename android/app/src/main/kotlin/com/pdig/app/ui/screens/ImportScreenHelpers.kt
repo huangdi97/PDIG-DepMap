@@ -129,7 +129,20 @@ internal suspend fun readAndParse(
         null
     }
     if (bytes == null || bytes.isEmpty()) return ImportFileResult.Failed(ImportFailReason.UNREADABLE)
-    val head = String(bytes, Charsets.UTF_8)
+    // xlsx 先转成 CSV 文本：探测与后续解析都只认文本，zip 二进制对它们没有意义。
+    val text =
+        try {
+            if (com.pdig.core.sources.XlsxReader.looksLikeXlsx(bytes)) {
+                com.pdig.core.sources.XlsxReader.toCsv(com.pdig.core.sources.XlsxReader.readRows(bytes))
+            } else {
+                String(bytes, Charsets.UTF_8)
+            }
+        } catch (_: Throwable) {
+            // 坏 zip / 不是真的 xlsx：按"解析不了"处理，不要让它把整页打崩。
+            return ImportFileResult.Failed(ImportFailReason.UNPARSEABLE)
+        }
+    val head = text
+    val parsedBytes = text.toByteArray(Charsets.UTF_8)
     val adapter = when {
         // 支付宝与微信账单都含「交易时间」「收/支」：先认支付宝自己的列名，否则会被当成微信。
         head.contains("支付宝") &&
@@ -141,11 +154,11 @@ internal suspend fun readAndParse(
     }
     val mapping = if (adapter == "generic_csv") defaultCsvMapping(head) else null
     val outcome = try {
-        parser(bytes, adapter, mapping)
+        parser(parsedBytes, adapter, mapping)
     } catch (_: Throwable) {
         return ImportFileResult.Failed(ImportFailReason.UNPARSEABLE)
     }
-    return ImportFileResult.Ok(ParsedFile(outcome, adapter, fallbackLabel, mapping, head, bytes))
+    return ImportFileResult.Ok(ParsedFile(outcome, adapter, fallbackLabel, mapping, head, parsedBytes))
 }
 
 /** 极简 CSV 映射猜测：**仅在用户确认后**使用；绝不静默自动映射（spec §17 禁止 AI 自动映射）。 */

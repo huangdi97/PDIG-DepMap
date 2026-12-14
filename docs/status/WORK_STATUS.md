@@ -1,3 +1,13 @@
+> **（最新）微信账单 xlsx 可导入了（2026-12-13 · PR #73）**
+> —— 微信官方导出的 xlsx 之前完全进不来：探测把 zip 当文本，直接落到 generic_csv 后解析失败。
+> —— 新增 `XlsxReader`：只读 zip 里的 `sharedStrings.xml` + 第一张表，支持共享字符串 / 内联字符串 / 数字，
+> 并按列引用（`r="C7"`）还原网格；不引 POI。
+> —— 探测阶段先把 xlsx 转成 CSV 文本，再走原有表头识别；`WechatParser` 也会自行处理 zip。
+> —— Excel **日期序列号**（时间被存成数字）可识别：只在 20000–60000 区间内转换，否则宁可报错。
+> —— 仍未支持：微信 **PDF** 导出（通常带打开密码，需要 PDF 库 + 解密，收益低）。
+> —— 测试：`XlsxReaderTest`（共享/内联字符串、列补齐、CSV 引号、非 zip 不误判）+ `WechatXlsxTest`
+> （说明行 + 序列号时间 → 一条完整 Observation；坏 zip 必须报错）。
+
 > **（最新）来源类型按"族"比较，不再误判为不一致（2026-12-13 · PR #72）**
 > —— 库里 `source_instances.adapter_id` 存的是 `wechat_statement` / `alipay_statement`，
 > 解析器返回的是 `wechat` / `alipay`；严格相等比较会把同一种账单判成"类型不一致"，
