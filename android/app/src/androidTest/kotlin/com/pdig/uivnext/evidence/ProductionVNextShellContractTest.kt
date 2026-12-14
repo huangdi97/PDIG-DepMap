@@ -128,7 +128,10 @@ class ProductionVNextShellContractTest {
             ),
         )
         return ProductionVNextSession(
-            appState = VAppState(),
+            // 基线显式关闭遮蔽：本类断言的是"真实身份是否被正确呈现"，不是遮蔽本身。
+            // 遮蔽默认开启由 SensitiveTextTest / R11 钉住；遮蔽行为由本类的
+            // privacyMaskHidesGovernedIdentityNamesWithoutRemovingSubtype 与 preferences 用例覆盖。
+            appState = VAppState().apply { privacyMask = false },
             dataSource = FakeProductionSource(snapshot, records, plan),
         )
     }
