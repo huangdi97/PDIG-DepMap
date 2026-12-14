@@ -1,3 +1,11 @@
+> **（最新）模拟器关键子集进入 PR 门禁（2026-12-13 · PR #76）**
+> —— 之前 emulator workflow 只在 `push main` 与 dispatch 跑，所以**默认值类改动**（如遮蔽默认开启）
+> 在 PR 阶段完全看不见：上一轮就是 CI 全绿、手动 dispatch 才发现 4 个设备用例失败。
+> —— 现在加了 `pull_request` 触发（paths: `android/**` 与 workflow 自身），PR 上只跑关键子集：
+> `ProductionVNextShellContractTest`（身份/默认值/设置页）+ `WebDavVaultUnavailableTest`，
+> 以及 instrumented 侧的 `WebDavRestoreAtomicityTest`（真库 + 原子性）。
+> —— 全量仍是 dispatch（`ui_test_classes` / `test_classes` 不变）。
+
 > **（最新）首页「记一条」：记录优先的入口（2026-12-13 · PR #75）**
 > —— 记录是这个产品的核心动词（账单只产生提案），但入口原来在「我 → 建立基础设施 → 手工记录」三层之后。
 > 现在首页地球下方有一条「记一条」：文案写明「银行卡 / 账户 / 服务；只有名称必填」，点一下直达手工记录
