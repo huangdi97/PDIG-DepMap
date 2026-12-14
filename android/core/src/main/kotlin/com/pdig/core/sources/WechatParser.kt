@@ -59,7 +59,17 @@ object WechatParser {
     }
 
     fun parse(raw: ByteArray): ParseResult {
-        val text = decodeBillText(raw)
+        // 微信官方导出常见是 xlsx：先转成 CSV 文本，再走下面同一套表格逻辑。
+        val text =
+            if (XlsxReader.looksLikeXlsx(raw)) {
+                val rows = XlsxReader.readRows(raw)
+                if (rows.isEmpty()) {
+                    return ParseResult(emptyList(), listOf(ParseError(0, "unreadable xlsx")), "wechat")
+                }
+                XlsxReader.toCsv(rows)
+            } else {
+                decodeBillText(raw)
+            }
         val lines = text.split(Regex("\\r\\n|\\r|\\n"))
         val observations = mutableListOf<Observation>()
         val errors = mutableListOf<ParseError>()
@@ -88,7 +98,11 @@ object WechatParser {
                 errors.add(ParseError(i + 1, "expected >=9 columns, got ${cells.size}"))
                 continue
             }
-            val occurredAt = parseWechatTime(cells.getOrNull(0) ?: "")
+            val rawTime = cells.getOrNull(0) ?: ""
+            // xlsx 里时间可能被存成 Excel 序列号，而不是文本。
+            val occurredAt =
+                parseWechatTime(rawTime)
+                    ?: excelSerialToText(rawTime)?.let { parseWechatTime(it) }
             if (occurredAt == null) {
                 errors.add(
                     ParseError(
