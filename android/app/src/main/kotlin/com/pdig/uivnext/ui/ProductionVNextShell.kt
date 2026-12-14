@@ -262,6 +262,40 @@ private fun ProductionContent(
     }
 }
 
+/**
+ * 首页的「记一条」入口。
+ *
+ * 记录才是这个产品的核心动词（账单只是提案的来源）。入口放在首页，而不是藏在
+ * 「我 → 建立基础设施 → 手工记录」三层之后，才符合"记录优先"。
+ */
+@Composable
+private fun ProductionQuickRecord(onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .testTag("pdig.production-vnext.now.quick-record"),
+        color = PdigV2Colors.Surface,
+        shape = RoundedCornerShape(VRadius.Lg),
+        border = BorderStroke(1.dp, PdigV2Colors.BorderSubtle),
+    ) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("记一条", color = PdigV2Colors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "银行卡 / 账户 / 服务；只有名称必填",
+                    color = PdigV2Colors.TextSecondary,
+                    fontSize = 10.sp,
+                )
+            }
+            Text("记录", color = PdigV2Colors.PrimaryText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
 @Composable
 private fun ProductionNow(
     app: VAppState,
@@ -284,6 +318,9 @@ private fun ProductionNow(
         // The globe is the product's spatial context. Do not bury it under
         // a 9-count KPI wall: the complete classified inventory lives in Infrastructure.
         ProductionWorldContext(app, snapshot, inventory)
+
+        // 记录优先：一键进入手工记录（默认「支付工具」），不必先穿过「建立基础设施」。
+        ProductionQuickRecord { app.navigate(VScreen.MANUAL_ADD) }
 
         ProductionSection("现在需要处理")
         if (inventory.pendingReviewCount > 0) {
