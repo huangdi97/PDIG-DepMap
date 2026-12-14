@@ -36,6 +36,12 @@ on:
       - android/**
       - .github/workflows/android-emulator-e2e.yml
 
+  pull_request:
+    branches: [main]
+    paths:
+      - android/**
+      - .github/workflows/android-emulator-e2e.yml
+
 permissions:
   contents: read
 
@@ -137,7 +143,8 @@ jobs:
           # 实测（run 43638300650 / 43640805702）：每一行被独立 `sh -c` 在**仓库根**执行，
           # 所以 cwd 不是 android/、`./gradlew` 也找不到（exit 127）。
           # 写成一行自包含命令，用 android/gradlew + -p android。
-          script: android/gradlew --no-daemon --console=plain -p android :app:connectedProductionDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASSES}
+          # PR 上只跑一条快用例（真库 + 恢复原子性），把最容易被改坏的行为挡住。
+          script: if [ "${{ github.event_name }}" = "pull_request" ]; then export TEST_CLASSES='com.pdig.app.data.WebDavRestoreAtomicityTest'; fi; android/gradlew --no-daemon --console=plain -p android :app:connectedProductionDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASSES}
 
       - name: Summarise instrumented results
         if: always()
@@ -259,7 +266,8 @@ jobs:
           emulator-options: -no-snapshot -no-window -no-boot-anim -gpu ${{ github.event.inputs.gpu_mode || 'swiftshader_indirect' }}
           # 与上面同一约束：script 被逐行 sh -c 执行，必须一行自包含。
           # 探针树在 logcat 里，必须在 action 内回读（应用会被卸载，run-as 不可用）。
-          script: android/gradlew --no-daemon --console=plain -p android -PpdigProductionUiGeneration=vnext -PpdigProductionVNextCutoverApproved=true :app:connectedProductionDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASSES}
+          # PR 上只跑"默认值/布局"这类最容易被改坏的关键子集；全量仍是 dispatch。
+          script: if [ "${{ github.event_name }}" = "pull_request" ]; then export TEST_CLASSES='com.pdig.uivnext.evidence.ProductionVNextShellContractTest,com.pdig.app.evidence.WebDavVaultUnavailableTest'; fi; android/gradlew --no-daemon --console=plain -p android -PpdigProductionUiGeneration=vnext -PpdigProductionVNextCutoverApproved=true :app:connectedProductionDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=${TEST_CLASSES}
       - name: Upload UI contract results
         if: always()
         uses: actions/upload-artifact@v4
