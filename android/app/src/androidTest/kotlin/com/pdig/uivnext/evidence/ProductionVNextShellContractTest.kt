@@ -39,6 +39,7 @@ import com.pdig.uivnext.production.VNextSourceCoverageSummary
 import com.pdig.uivnext.production.buildProductionConsumerInventory
 import com.pdig.uivnext.ui.ProductionVNextShell
 import com.pdig.uivnext.ui.VAppState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -748,5 +749,27 @@ class ProductionVNextShellContractTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag(WEBDAV_SYNC_SCREEN_TAG).assertExists()
+    }
+
+    /**
+     * 「记一条」必须从首页一步可达。
+     *
+     * 记录是这个产品的核心动词，账单只是提案来源；入口若藏回「我 → 建立基础设施 → 手工记录」，
+     * 就等于又把"记录"降级成了次要功能。
+     */
+    @Test
+    fun nowOffersAOneTapRecordEntry() {
+        val productionSession = session()
+
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme()) {
+                ProductionVNextShell(productionSession, forcedViewportWidthDp = 390)
+            }
+        }
+
+        compose.onNodeWithTag("pdig.production-vnext.now.quick-record").performClick()
+        compose.waitForIdle()
+
+        assertEquals(VScreen.MANUAL_ADD, productionSession.appState.screen)
     }
 }
