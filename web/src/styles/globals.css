@@ -2709,3 +2709,176 @@ a {
   grid-column: 1 / -1;
   width: 100%;
 }
+
+/* ------------------------------------------------------------------ 实验室（号卡实验室 Web 试用面） */
+
+.lab-banner {
+  border-radius: var(--radius-xl);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  padding: 14px 17px;
+}
+
+.lab-banner strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lab-banner p {
+  margin: 5px 0 0;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+/* 原型 .month：月份切换 */
+.month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.month b {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+
+.month button {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.month button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 原型 .calendar：月历网格 */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  justify-items: center;
+  padding: 14px 12px;
+}
+
+.calendar b {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.calendar-day {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--text-3);
+}
+
+.calendar-day.due {
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 650;
+}
+
+.calendar-day.now {
+  color: #fff;
+  background: var(--accent);
+}
+
+/* 原型 .currencyList：当月合计 */
+.currency-list {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.currency-list span {
+  display: flex;
+  flex-direction: column;
+}
+
+.currency-list small {
+  font-weight: 650;
+  color: #34588e;
+  font-size: 12px;
+}
+
+.currency-list b {
+  font-size: 21px;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+/* 日程行的时间徽标（原型 .when） */
+.when {
+  color: #697b92;
+  font-weight: 550;
+  font-size: 12px;
+}
+
+.when.urgent {
+  color: #d66b11;
+  background: #fff2e0;
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-weight: 650;
+}
+
+/* 原型 .skins：外观选择网格 */
+.skins {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin: 8px 0 14px;
+}
+
+.skins-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 12px 0;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  background: var(--surface-soft);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.skins-btn.chosen {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.event-line {
+  cursor: default;
+}
+
+@media (max-width: 420px) {
+  .calendar-day {
+    width: 30px;
+    height: 30px;
+    font-size: 13px;
+  }
+
+  .skins {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

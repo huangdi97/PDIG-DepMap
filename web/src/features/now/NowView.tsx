@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
 import { useRegionParam } from '../../app/region.ts'
@@ -14,6 +14,8 @@ import {
   SectionHeader,
 } from '../../components/primitives/index.tsx'
 import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
+import { agendaOf, localToday } from '../../lab/model.ts'
+import { useLab } from '../../lab/store.tsx'
 import { RegionBanner, RegionDrawer } from '../region/RegionLens.tsx'
 
 /**
@@ -309,6 +311,8 @@ export function NowView(): ReactNode {
         )}
       </section>
 
+      <LabAgendaPeek />
+
       <section className="panel panel-next">
         <SectionHeader title="下一步" />
         {data.nextSteps.length === 0 ? (
@@ -345,5 +349,41 @@ export function NowView(): ReactNode {
         />
       ) : null}
     </div>
+  )
+}
+
+/** 实验室开启时，首页展示近期日程（带实验室标记；关闭时不渲染任何实验室内容）。 */
+function LabAgendaPeek(): ReactNode {
+  const { state } = useLab()
+  const today = localToday()
+  const items = useMemo(
+    () => (state.enabled ? agendaOf(state, today).slice(0, 3) : []),
+    [state, today],
+  )
+  if (!state.enabled) return null
+  return (
+    <section className="panel" data-testid="lab-agenda-peek">
+      <SectionHeader
+        title="近期日程（实验室）"
+        detail="实验室示例日程与订阅推算；不参与影响判定。"
+        action={<Button onClick={() => navigate('/lab/agenda')}>全部日程</Button>}
+      />
+      {items.length === 0 ? (
+        <p className="form-note">当前没有待办。</p>
+      ) : (
+        <ul className="material-list">
+          {items.map((event) => (
+            <li key={event.id}>
+              <div className="material-row">
+                <span className="object-name">{event.title}</span>
+                <span className="object-meta">
+                  {event.owner} · {event.date}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

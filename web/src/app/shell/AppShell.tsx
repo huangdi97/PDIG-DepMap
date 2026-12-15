@@ -101,6 +101,9 @@ const TITLES: Record<string, string> = {
   records: '记录',
   import: '数据源',
   me: '我',
+  'lab-billing': '订阅与费用',
+  'lab-agenda': '日程',
+  'lab-trash': '回收站',
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']

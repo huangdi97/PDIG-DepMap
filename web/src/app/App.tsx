@@ -15,6 +15,8 @@ import { PlanView } from '../features/change/PlanView.tsx'
 import { RecordsView } from '../features/records/RecordsView.tsx'
 import { ImportView } from '../features/import/ImportView.tsx'
 import { MeView } from '../features/settings/MeView.tsx'
+import { LabProvider } from '../lab/store.tsx'
+import { LabAgendaView, LabBillingView, LabTrashView } from '../lab/LabPages.tsx'
 
 export function App(): ReactNode {
   const { status, booting, dataError } = useRuntime()
@@ -101,29 +103,34 @@ function Workspace(): ReactNode {
   }, [refresh])
 
   return (
-    <AppShell primary={primary} onOpenSearch={() => setSearchOpen(true)}>
-      <div className="workspace-grid">
-        <main className="workspace-main" id="main">
-          {route.name === 'now' ? <NowView /> : null}
-          {route.name === 'findings' ? <FindingsView /> : null}
-          {route.name === 'infrastructure' ? <InfrastructureView /> : null}
-          {route.name === 'node' ? <NodeDetail nodeId={route.id} /> : null}
-          {route.name === 'change' ? <ChangeView /> : null}
-          {route.name === 'plan' ? <PlanView planId={route.id} /> : null}
-          {route.name === 'records' ? <RecordsView /> : null}
-          {route.name === 'import' ? <ImportView /> : null}
-          {route.name === 'me' ? <MeView /> : null}
-        </main>
-      </div>
-      {status && !status.persisted && status.lifecycle === 'unlocked' ? (
-        <div className="save-banner" role="status" data-testid="unsaved-banner">
-          {status.demoMode
-            ? 'DEMO / SAMPLE REALITY：示例数据不会写入本地 vault。'
-            : '变更尚未安全保存：浏览器存储写入未成功，请导出加密备份。'}
+    <LabProvider>
+      <AppShell primary={primary} onOpenSearch={() => setSearchOpen(true)}>
+        <div className="workspace-grid">
+          <main className="workspace-main" id="main">
+            {route.name === 'now' ? <NowView /> : null}
+            {route.name === 'findings' ? <FindingsView /> : null}
+            {route.name === 'infrastructure' ? <InfrastructureView /> : null}
+            {route.name === 'node' ? <NodeDetail nodeId={route.id} /> : null}
+            {route.name === 'change' ? <ChangeView /> : null}
+            {route.name === 'plan' ? <PlanView planId={route.id} /> : null}
+            {route.name === 'records' ? <RecordsView /> : null}
+            {route.name === 'import' ? <ImportView /> : null}
+            {route.name === 'me' ? <MeView /> : null}
+            {route.name === 'lab-billing' ? <LabBillingView /> : null}
+            {route.name === 'lab-agenda' ? <LabAgendaView /> : null}
+            {route.name === 'lab-trash' ? <LabTrashView /> : null}
+          </main>
         </div>
-      ) : null}
-      {searchOpen ? <SearchOverlay onClose={() => setSearchOpen(false)} /> : null}
-      <ToastHost />
-    </AppShell>
+        {status && !status.persisted && status.lifecycle === 'unlocked' ? (
+          <div className="save-banner" role="status" data-testid="unsaved-banner">
+            {status.demoMode
+              ? 'DEMO / SAMPLE REALITY：示例数据不会写入本地 vault。'
+              : '变更尚未安全保存：浏览器存储写入未成功，请导出加密备份。'}
+          </div>
+        ) : null}
+        {searchOpen ? <SearchOverlay onClose={() => setSearchOpen(false)} /> : null}
+        <ToastHost />
+      </AppShell>
+    </LabProvider>
   )
 }

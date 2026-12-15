@@ -1,0 +1,189 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react'
+import {
+  localToday,
+  seedState,
+  type LabCost,
+  type LabEvent,
+  type LabRecord,
+  type LabState,
+} from './model.ts'
+
+/**
+ * Web 实验室状态容器。
+ *
+ * - 数据只落 localStorage（pdig.web.lab.v1），与加密 vault 完全隔离；
+ * - `enabled` 是显式开关（「我」页开关或 `?lab=1`）；关闭时任何页面都不渲染实验室内容；
+ * - 清空 = 删除本地键（示例数据可随时由种子重建）。
+ */
+const STORAGE_KEY = 'pdig.web.lab.v1'
+
+interface LabContextValue {
+  state: LabState
+  setEnabled: (enabled: boolean) => void
+  saveCost: (cost: LabCost) => void
+  trashCost: (id: string) => void
+  restoreCost: (id: string) => void
+  addDate: (event: Omit<LabEvent, 'id'>) => void
+  markDone: (eventId: string) => void
+  registerCharge: (label: string, detail: string) => void
+  registerKeep: (label: string, date: string) => void
+  setSkin: (nodeId: string, skin: number) => void
+  clearAll: () => void
+}
+
+const LabContext = createContext<LabContextValue | null>(null)
+
+function load(): LabState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw !== null) {
+      const parsed = JSON.parse(raw) as Partial<LabState>
+      if (parsed.version === 1 && Array.isArray(parsed.costs) && Array.isArray(parsed.dates)) {
+        return {
+          version: 1,
+          enabled: parsed.enabled === true,
+          costs: parsed.costs as LabCost[],
+          dates: parsed.dates as LabEvent[],
+          records: Array.isArray(parsed.records) ? (parsed.records as LabRecord[]) : [],
+          skins: parsed.skins ?? {},
+          done: Array.isArray(parsed.done) ? parsed.done : [],
+        }
+      }
+    }
+  } catch {
+    // 损坏/旧版本：按首次启用重建示例数据（实验室数据不是事实记录，可以重建）。
+  }
+  return seedState(localToday())
+}
+
+function persist(state: LabState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    // 存储不可用（隐私模式等）：实验室退化为内存态，页面仍可用。
+  }
+}
+
+export function LabProvider({ children }: { children: ReactNode }): ReactNode {
+  const [state, setState] = useState<LabState>(() => load())
+
+  // `?lab=1` 显式开启（与 Android 实验开关对齐的显式 opt-in）。
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('lab') === '1' && !state.enabled) {
+      setState((current) => {
+        const next = { ...current, enabled: true }
+        persist(next)
+        return next
+      })
+    }
+    // 仅在首次挂载时读取查询参数。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const update = useCallback((patch: (current: LabState) => LabState): void => {
+    setState((current) => {
+      const next = patch(current)
+      persist(next)
+      return next
+    })
+  }, [])
+
+  const value = useMemo<LabContextValue>(
+    () => ({
+      state,
+      setEnabled: (enabled) => update((current) => ({ ...current, enabled })),
+      saveCost: (cost) =>
+        update((current) => ({
+          ...current,
+          costs: current.costs.some((item) => item.id === cost.id)
+            ? current.costs.map((item) => (item.id === cost.id ? cost : item))
+            : [cost, ...current.costs],
+        })),
+      trashCost: (id) =>
+        update((current) => ({
+          ...current,
+          costs: current.costs.map((item) => (item.id === id ? { ...item, trash: true } : item)),
+        })),
+      restoreCost: (id) =>
+        update((current) => ({
+          ...current,
+          costs: current.costs.map((item) => (item.id === id ? { ...item, trash: false } : item)),
+        })),
+      addDate: (event) =>
+        update((current) => ({
+          ...current,
+          dates: [
+            ...current.dates,
+            { ...event, id: `lab-date-${Math.random().toString(36).slice(2)}` },
+          ],
+        })),
+      markDone: (eventId) =>
+        update((current) => ({ ...current, done: [...current.done, eventId] })),
+      registerCharge: (label, detail) =>
+        update((current) => ({
+          ...current,
+          records: [
+            {
+              id: `lab-rec-${Math.random().toString(36).slice(2)}`,
+              kind: 'charge',
+              label,
+              detail,
+              at: localToday(),
+            },
+            ...current.records,
+          ],
+        })),
+      registerKeep: (label, date) =>
+        update((current) => ({
+          ...current,
+          records: [
+            {
+              id: `lab-rec-${Math.random().toString(36).slice(2)}`,
+              kind: 'keep',
+              label,
+              detail: date,
+              at: localToday(),
+            },
+            ...current.records,
+          ],
+          dates: [
+            ...current.dates.filter((item) => !(item.title === '号码保号' && item.owner === label)),
+            {
+              id: `lab-date-${Math.random().toString(36).slice(2)}`,
+              title: '号码保号',
+              owner: label,
+              date,
+            },
+          ],
+        })),
+      setSkin: (nodeId, skin) =>
+        update((current) => ({ ...current, skins: { ...current.skins, [nodeId]: skin } })),
+      clearAll: () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY)
+        } catch {
+          // 忽略：存储不可用时内存态会随刷新消失。
+        }
+        setState(seedState(localToday()))
+      },
+    }),
+    [state, update],
+  )
+
+  return <LabContext.Provider value={value}>{children}</LabContext.Provider>
+}
+
+export function useLab(): LabContextValue {
+  const value = useContext(LabContext)
+  if (value === null) throw new Error('useLab 必须在 LabProvider 内使用')
+  return value
+}
