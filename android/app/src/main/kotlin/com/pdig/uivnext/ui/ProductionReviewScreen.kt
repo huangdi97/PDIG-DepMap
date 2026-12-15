@@ -31,6 +31,9 @@ import com.pdig.uivnext.production.ProductionVNextSession
 import com.pdig.uivnext.theme.PdigV2Colors
 import com.pdig.uivnext.theme.VRadius
 
+internal fun reviewMasked(global: Boolean, ids: List<String>, canIdentify: (String) -> Boolean): Boolean =
+    global || ids.any { !canIdentify(it) }
+
 /**
  * Authoritative production Human Review UI.
  *
@@ -115,7 +118,7 @@ internal fun ProductionReviewScreen(
             if (inbox.proposals.isNotEmpty()) {
                 item { ReviewSectionTitle("关系建议") }
                 items(inbox.proposals, key = { "proposal:" + it.id }) { item ->
-                    ReviewItemCard(item, session.appState.privacyMask) { decision ->
+                    ReviewItemCard(item, reviewMasked(session.appState.privacyMask, item.objectIds, session.appState::canIdentify)) { decision ->
                         error = null
                         try {
                             inbox = coordinator.decide(item.kind, item.id, decision)
@@ -129,7 +132,7 @@ internal fun ProductionReviewScreen(
             if (inbox.candidates.isNotEmpty()) {
                 item { ReviewSectionTitle("对象候选") }
                 items(inbox.candidates, key = { "candidate:" + it.id }) { item ->
-                    ReviewItemCard(item, session.appState.privacyMask) { decision ->
+                    ReviewItemCard(item, reviewMasked(session.appState.privacyMask, item.objectIds, session.appState::canIdentify)) { decision ->
                         error = null
                         try {
                             inbox = coordinator.decide(item.kind, item.id, decision)
@@ -143,7 +146,7 @@ internal fun ProductionReviewScreen(
             if (inbox.drifts.isNotEmpty()) {
                 item { ReviewSectionTitle("可能发生的变化") }
                 items(inbox.drifts, key = { "drift:" + it.id }) { item ->
-                    ReviewItemCard(item, session.appState.privacyMask) { decision ->
+                    ReviewItemCard(item, reviewMasked(session.appState.privacyMask, item.objectIds, session.appState::canIdentify)) { decision ->
                         error = null
                         try {
                             inbox = coordinator.decide(item.kind, item.id, decision)

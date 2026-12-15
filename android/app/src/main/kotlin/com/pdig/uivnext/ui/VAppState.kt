@@ -27,7 +27,7 @@ import com.pdig.uivnext.model.VScreen
  * valid clickable destination until a dedicated consumer route exists.
  */
 internal fun productionPlanDestination(scenario: String): VScreen? = when (scenario) {
-    "replace_payment_card" -> VScreen.CHANGE_CARD
+    "replace_payment_card", "expiring_payment_card", "close_payment_instrument" -> VScreen.CHANGE_CARD
     "replace_phone_number" -> VScreen.CHANGE_PHONE
     else -> null
 }
@@ -53,6 +53,14 @@ class VAppState(
      * persisting the query to Canonical data or external storage.
      */
     var searchQuery by mutableStateOf("")
+
+    internal var relationshipOrigin by mutableStateOf<String?>(null)
+        private set
+
+    internal fun recordRelationship(fromId: String?) {
+        relationshipOrigin = fromId
+        navigate(VScreen.MANUAL_RELATION)
+    }
 
     /** Session-only collection filters; returning from a detail must not reset context. */
     var cardKindFilter by mutableStateOf("all")

@@ -286,7 +286,7 @@ private fun ProductionQuickRecord(onClick: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("记一条", color = PdigV2Colors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "银行卡 / 账户 / 服务；只有名称必填",
+                    "银行卡、手机号、邮箱 · 批量盘点账户和服务",
                     color = PdigV2Colors.TextSecondary,
                     fontSize = 10.sp,
                 )
@@ -305,7 +305,7 @@ private fun ProductionNow(
     records: List<com.pdig.uivnext.production.VNextProductionRecordItem>,
     modifier: Modifier,
 ) {
-    val activePlans = snapshot.plans.count { it.workflowState != "closed" }
+    val activePlans = snapshot.plans.count { isOngoingPlan(it.workflowState) }
     val verificationAttention = productionVerificationAttentionText(records)
     val greeting = com.pdig.uivnext.ui.r9.r9Greeting(
         java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
@@ -317,11 +317,18 @@ private fun ProductionNow(
     ) {
         // The globe is the product's spatial context. Do not bury it under
         // a 9-count KPI wall: the complete classified inventory lives in Infrastructure.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ProductionCategoryEntry("我的号码", inventory.counts.phoneIdentities, "保号与续费", true,
+                { app.navigate(VScreen.NUMBERS) }, Modifier.weight(1f))
+            ProductionCategoryEntry("我的卡片", inventory.counts.paymentAssets, "扣款与变更", true,
+                { app.navigate(VScreen.CARDS) }, Modifier.weight(1f))
+        }
         ProductionWorldContext(app, snapshot, inventory)
 
         // 记录优先：一键进入手工记录（默认「支付工具」），不必先穿过「建立基础设施」。
         ProductionQuickRecord { app.navigate(VScreen.MANUAL_ADD) }
 
+        if (app.showUpcoming) InventoryAgenda(app, snapshot)
         ProductionSection("现在需要处理")
         if (inventory.pendingReviewCount > 0) {
             ProductionFactCard(
@@ -380,7 +387,13 @@ private fun ProductionNow(
                     "尚无需要关注、已逾期或今天的记录；不表示没有未来事项。"
             )
         } else {
-            visibleTimeline.take(8).forEach { item ->
+            var expandedTimeline by remember(app.showUpcoming) { mutableStateOf(false) }
+            if (visibleTimeline.size > 8) {
+                androidx.compose.material3.TextButton(onClick = { expandedTimeline = !expandedTimeline }) {
+                    Text(if (expandedTimeline) "收起时间节点" else "查看全部 ${visibleTimeline.size} 个时间节点")
+                }
+            }
+            (if (expandedTimeline) visibleTimeline else visibleTimeline.take(8)).forEach { item ->
                 ProductionFactCard(
                     title = productionVisibleTimelineTitle(item.title, app.privacyMask),
                     subtitle = productionVisibleTimelineDetail(
@@ -675,6 +688,7 @@ private fun ProductionCardDetail(
             meta = "${card.confirmedDependencyCount} 条已确认关系",
         )
 
+        if (snapshot != null && cardObject != null) InventoryLinks(app, snapshot, cardObject)
         ProductionSection("用卡周期")
         val lifecycleFacts = listOfNotNull(
             card.annualFeeAmount?.let { amount ->
@@ -691,7 +705,7 @@ private fun ProductionCardDetail(
             lifecycleFacts.forEach { (label, value) ->
                 ProductionFactCard(
                     title = label,
-                    subtitle = value,
+                    subtitle = if (cardPrivacyMask) "已遮蔽" else value,
                     meta = "已确认的维护资料",
                 )
             }
@@ -755,7 +769,7 @@ private fun ProductionCardDetail(
 
             if (impact.checklist.isNotEmpty()) {
                 ProductionSection("核对清单")
-                impact.checklist.take(8).forEach { item ->
+                impact.checklist.forEach { item ->
                     ProductionFactCard(
                         title = productionVisibleImpactText(item.title, cardPrivacyMask, isTitle = true),
                         subtitle = productionVisibleImpactText(item.detail, cardPrivacyMask, isTitle = false),
@@ -766,11 +780,14 @@ private fun ProductionCardDetail(
         }
 
         ProductionSection("变更")
-        ProductionCardChangeEntry(
-            session = session,
-            cardId = card.id,
-            plans = snapshot?.plans.orEmpty(),
-        )
+        listOf("replace_payment_card", "expiring_payment_card", "close_payment_instrument").forEach { scenario ->
+            ProductionCardChangeEntry(
+                session = session,
+                cardId = card.id,
+                scenario = scenario,
+                plans = snapshot?.plans.orEmpty(),
+            )
+        }
 
         ProductionBoundaryNote(
             "年费、账单日、还款日与自动还款只来自已确认的维护资料；分期摘要仍不在正式数据范围内，不会从账单、交易或参考图推断。"
@@ -842,8 +859,8 @@ private fun ProductionChange(
         ProductionSection("准备新变更")
         ProductionFactCard(
             title = "更换支付卡",
-            subtitle = "先选择一张已确认支付工具，查看影响后明确建立更换计划",
-            meta = "更换支付卡 · 正式执行能力已接入",
+            subtitle = "选卡后可更换、检查到期或模拟注销",
+            meta = "在卡片详情中选择变更类型",
             onClick = { app.navigate(VScreen.CARDS) },
         )
         ProductionFactCard(
@@ -998,7 +1015,7 @@ private fun ProductionMe(
 ) {
     val app = session.appState
     val records = session.dataSource.productionRecords()
-    val activePlans = snapshot.plans.count { it.workflowState != "closed" }
+    val activePlans = snapshot.plans.count { isOngoingPlan(it.workflowState) }
     val pendingVerification = records.count {
         it.state == VNextProductionRecordState.PENDING_VERIFICATION ||
             it.state == VNextProductionRecordState.VERIFICATION_FAILED

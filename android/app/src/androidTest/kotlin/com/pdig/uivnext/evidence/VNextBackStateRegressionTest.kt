@@ -132,8 +132,10 @@ class VNextBackStateRegressionTest {
     }
 
     @Test
-    fun newWorkspaceIsVisibleByDefault_butUserCanChooseMask() {
+    fun newWorkspaceIsMaskedByDefault_andUserCanToggle() {
         val app = createVNextAppState()
+        assertEquals(true, app.privacyMask)
+        app.privacyMask = false
         assertEquals(false, app.privacyMask)
         app.privacyMask = true
         assertEquals(true, app.privacyMask)

@@ -61,22 +61,26 @@ internal fun ProductionManualRelationshipScreen(
     }
 
     val definitions = remember { supportedManualRelationshipDefinitions() }
-    var fromId by rememberSaveable { mutableStateOf("") }
+    val app = session.appState
+    val choices = snapshot.objects.filter { app.canIdentify(it.id) }
+    var fromId by rememberSaveable(app.relationshipOrigin) { mutableStateOf(app.relationshipOrigin.orEmpty()) }
     var relationId by rememberSaveable { mutableStateOf("") }
     var toId by rememberSaveable { mutableStateOf("") }
-    var required by rememberSaveable { mutableStateOf(false) }
+    var required by remember(fromId, relationId, toId) { mutableStateOf(false) }
     var result by remember { mutableStateOf<ManualRelationshipResultView?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    val from = snapshot.objects.firstOrNull { it.id == fromId }
+    var fromQuery by remember { mutableStateOf("") }
+    var toQuery by remember(fromId, relationId) { mutableStateOf("") }
+    val from = choices.firstOrNull { it.id == fromId }
     val relation = definitions.firstOrNull { it.relation == relationId }
-    val to = snapshot.objects.firstOrNull { it.id == toId }
+    val to = choices.firstOrNull { it.id == toId }
 
     val allowedRelations = definitions.filter { definition ->
         from != null && from.kind in definition.allowedFromKinds
     }
-    val allowedTargets = snapshot.objects.filter { target ->
-        relation != null && target.kind in relation.allowedToKinds
+    val allowedTargets = choices.filter { target ->
+        target.id != fromId && relation != null && target.kind in relation.allowedToKinds
     }
 
     LazyColumn(
@@ -109,11 +113,18 @@ internal fun ProductionManualRelationshipScreen(
         }
 
         item { ManualRelationSection("1 · 从哪个已确认对象开始？") }
-        items(snapshot.objects, key = { "from:${it.id}" }) { item ->
+        if (choices.size > 5) item {
+            androidx.compose.material3.OutlinedTextField(fromQuery, { fromQuery = it }, Modifier.fillMaxWidth(),
+                label = { Text("搜索名称、发卡行或尾号") }, singleLine = true)
+        }
+        items(choices.filter { it.id == fromId || it.pickerLabel(app).contains(fromQuery.trim(), ignoreCase = true) }
+            .sortedByDescending { it.id == fromId }, key = { "from:${it.id}" }) { item ->
             ManualObjectChoice(
+                display = item.pickerLabel(app),
                 item = item,
                 selected = item.id == fromId,
                 onClick = {
+                    fromQuery = if (choices.size > 5) item.pickerLabel(app) else ""
                     fromId = item.id
                     relationId = ""
                     toId = ""
@@ -157,11 +168,16 @@ internal fun ProductionManualRelationshipScreen(
             item { ManualRelationSection("3 · 指向哪个已确认对象？") }
             if (allowedTargets.isEmpty()) {
                 item {
-                    ManualRelationBoundary("当前没有符合该关系 To-kind 约束的已确认对象。")
+                    ManualRelationBoundary("请先添加合适的账户或服务，并核对遮蔽设置。")
                 }
             } else {
-                items(allowedTargets, key = { "to:${it.id}" }) { item ->
+                if (allowedTargets.size > 5) item {
+                    androidx.compose.material3.OutlinedTextField(toQuery, { toQuery = it }, Modifier.fillMaxWidth(),
+                        label = { Text("搜索目标名称或尾号") }, singleLine = true)
+                }
+                items(allowedTargets.filter { it.id == toId || it.pickerLabel(app).contains(toQuery.trim(), ignoreCase = true) }, key = { "to:${it.id}" }) { item ->
                     ManualObjectChoice(
+                        display = item.pickerLabel(app),
                         item = item,
                         selected = item.id == toId,
                         onClick = {
@@ -220,7 +236,7 @@ internal fun ProductionManualRelationshipScreen(
                         Text("确认预览", color = PdigV2Colors.TextPrimary,
                             fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "${confirmedFrom.name} → ${productionRelationLabel(confirmedRelation.relation)} → ${confirmedTo.name}",
+                            "${confirmedFrom.pickerLabel(app)} → ${productionRelationLabel(confirmedRelation.relation)} → ${confirmedTo.pickerLabel(app)}",
                             color = PdigV2Colors.TextPrimary,
                             fontSize = 11.sp,
                         )
@@ -290,6 +306,7 @@ internal fun ProductionManualRelationshipScreen(
                         .then(
                             if (canSubmit) {
                                 Modifier.clickable {
+                                    if (!app.canIdentify(fromId) || !app.canIdentify(toId)) return@clickable
                                     error = null
                                     result = null
                                     try {
@@ -334,6 +351,7 @@ internal fun ProductionManualRelationshipScreen(
 
 @Composable
 private fun ManualObjectChoice(
+    display: String,
     item: VNextProductionObject,
     selected: Boolean,
     onClick: () -> Unit,
@@ -352,7 +370,7 @@ private fun ManualObjectChoice(
         ),
     ) {
         Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(item.name, color = PdigV2Colors.TextPrimary,
+            Text(display, color = PdigV2Colors.TextPrimary,
                 fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Text(productionObjectKindLabel(item.kind), color = PdigV2Colors.TextMuted, fontSize = 9.sp)
         }

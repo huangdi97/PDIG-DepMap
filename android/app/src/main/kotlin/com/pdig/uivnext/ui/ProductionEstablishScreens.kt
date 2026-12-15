@@ -101,7 +101,7 @@ internal fun ProductionEstablishScreen(
                 state = if (session.authorities?.manualRelationship != null) "正式关系能力可用" else "正式关系能力待接",
                 enabled = session.authorities?.manualRelationship != null,
             ) {
-                app.navigate(VScreen.MANUAL_RELATION)
+                app.recordRelationship(null)
             }
         }
 
@@ -121,7 +121,7 @@ internal fun ProductionEstablishScreen(
                     fontWeight = FontWeight.Bold,
                 )
             }
-            knownImportSources.take(5).forEach { source ->
+            knownImportSources.forEach { source ->
                 item {
                     EstablishSourceChoice(
                         label = source.label,
@@ -291,6 +291,8 @@ internal fun ProductionManualEstablishScreen(
                 }
             }
         }
+
+        item { BatchInventory(session, selectedKind) }
 
         item {
             Text(
@@ -540,7 +542,7 @@ internal fun ProductionManualEstablishScreen(
                     state = if (session.authorities?.manualRelationship != null) "可进入正式关系确认" else "关系确认能力待接入",
                     enabled = session.authorities?.manualRelationship != null,
                 ) {
-                    app.navigate(VScreen.MANUAL_RELATION)
+                    app.recordRelationship(result?.objectId)
                 }
             }
         }

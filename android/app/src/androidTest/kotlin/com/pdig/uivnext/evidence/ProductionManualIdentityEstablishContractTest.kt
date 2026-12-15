@@ -44,7 +44,7 @@ class ProductionManualIdentityEstablishContractTest {
         val driver = AndroidSqliteDriver.open(dbFile, "r38-production-manual-phone-ui")
         migrate(driver, "2026-10-10T00:00:00.000Z")
         val app = AppContainer.forDriver(driver)
-        val session = createProductionVNextSession(app)
+        val session = createProductionVNextSession(app).also { it.appState.privacyMask = false }
 
         try {
             compose.setContent {

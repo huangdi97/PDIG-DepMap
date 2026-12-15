@@ -46,7 +46,7 @@ internal fun productionChangeMask(
     localCardMask: Boolean,
     localPhoneMask: Boolean,
 ): Boolean = globalMask || when (scenario) {
-    "replace_payment_card" -> localCardMask
+    "replace_payment_card", "expiring_payment_card", "close_payment_instrument" -> localCardMask
     "replace_phone_number" -> localPhoneMask
     else -> false
 }
@@ -73,6 +73,7 @@ internal fun productionChangeTargetMasked(
 internal fun ProductionCardChangeEntry(
     session: ProductionVNextSession,
     cardId: String,
+    scenario: String = "replace_payment_card",
     plans: List<VNextProductionPlanSummary>,
     modifier: Modifier = Modifier,
 ) {
@@ -83,7 +84,7 @@ internal fun ProductionCardChangeEntry(
     val existing = plans
         .asSequence()
         .filter {
-            it.scenario == "replace_payment_card" &&
+            it.scenario == scenario &&
                 it.workflowState !in setOf("completed", "cancelled")
         }
         .mapNotNull { summary ->
@@ -92,7 +93,7 @@ internal fun ProductionCardChangeEntry(
         }
         .firstOrNull()
 
-    val targetMasked = productionChangeTargetMasked(app, "replace_payment_card", cardId)
+    val targetMasked = productionChangeTargetMasked(app, scenario, cardId)
     val canOpen = productionChangeEntryEnabled(
         hasExistingPlan = existing != null,
         authorityAvailable = gateway != null,
@@ -107,11 +108,11 @@ internal fun ProductionCardChangeEntry(
                     // An existing plan may be opened read-only while masked.
                     // Creating a new authoritative plan requires identifying its
                     // target; recheck the latest mask state inside the callback.
-                    if (existing == null && productionChangeTargetMasked(app, "replace_payment_card", cardId)) {
+                    if (existing == null && productionChangeTargetMasked(app, scenario, cardId)) {
                         error = "已开启敏感信息遮蔽。请先核对目标对象后再建立计划。"
                     } else try {
                         val plan = existing ?: gateway!!.createPlan(
-                            scenarioId = "replace_payment_card",
+                            scenarioId = scenario,
                             targetNodeId = cardId,
                         )
                         app.openProductionPlan(plan.id, plan.scenario)
@@ -120,7 +121,8 @@ internal fun ProductionCardChangeEntry(
                     }
                 } else Modifier
             )
-            .testTag("pdig.production-vnext.card.change-entry"),
+            .testTag(if (scenario == "replace_payment_card") "pdig.production-vnext.card.change-entry"
+                else "pdig.production-vnext.card.$scenario"),
         color = PdigV2Colors.Surface,
         shape = RoundedCornerShape(VRadius.Lg),
         border = BorderStroke(1.dp, PdigV2Colors.BorderSubtle),
@@ -130,16 +132,18 @@ internal fun ProductionCardChangeEntry(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                if (existing != null) "继续更换此卡" else "建立更换此卡的计划",
+                if (scenario == "replace_payment_card") {
+                    if (existing != null) "继续更换此卡" else "建立更换此卡的计划"
+                } else (if (existing != null) "继续 · " else "建立计划 · ") + productionScenarioLabel(scenario),
                 color = if (canOpen) PdigV2Colors.PrimaryText else PdigV2Colors.TextMuted,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 if (existing != null) {
-                    "已有未结束的更换支付卡计划；继续使用同一份已记录计划。"
+                    "继续核对已记录的变更步骤。"
                 } else {
-                    "显式建立更换计划；不会自动选择替代卡，也不会把影响分析结果当作已经执行。"
+                    "模拟影响并生成清单，实际操作仍需你在对应服务中完成。"
                 },
                 color = PdigV2Colors.TextSecondary,
                 fontSize = 10.sp,

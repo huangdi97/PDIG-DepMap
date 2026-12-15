@@ -203,7 +203,7 @@ class SourceCompleteInteractionContractTest {
 
     @Test
     fun unnamedNumberShowsItsIdentityOnceAndMaskedValueNeverEchoesRawNumber() {
-        val app = createVNextAppState().apply { navigate(VScreen.NUMBERS) }
+        val app = createVNextAppState().apply { privacyMask = false; navigate(VScreen.NUMBERS) }
         compose.setContent { VNextApp(app, forcedViewportWidthDp = 360) }
         compose.waitForIdle()
         // No alias: the number is the title, so the same text must not appear on a

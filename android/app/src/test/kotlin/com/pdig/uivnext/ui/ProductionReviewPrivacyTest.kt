@@ -7,6 +7,17 @@ import org.junit.Test
 
 class ProductionReviewPrivacyTest {
     @Test
+    fun maskedEndpointBlocksBothDirectionsEvenWithoutGlobalMask() {
+        val from = listOf("card", "wallet")
+        val to = listOf("service", "card")
+        for (ids in listOf(from, to)) {
+            assertTrue(reviewMasked(false, ids) { it != "card" })
+            assertFalse(reviewMasked(false, ids) { true })
+        }
+        assertTrue(reviewMasked(true, emptyList()) { true })
+    }
+
+    @Test
     fun maskedReviewCannotEchoUnconfirmedNodeNamesOrRawEvidence() {
         val title = "待确认：+852 6123 4567 → 工资卡"
         val summary = "可能使用 example@domain.test 进行恢复"

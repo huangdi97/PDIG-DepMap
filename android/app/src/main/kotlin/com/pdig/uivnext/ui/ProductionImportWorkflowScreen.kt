@@ -139,6 +139,16 @@ internal fun ProductionImportWorkflowScreen(
 
     val done = workflow.importResult
     val preview = workflow.importPreview
+    val choices = remember(preview, app.privacyMask) { ImportChoices() }
+    val objects = session.dataSource.productionSnapshot()?.objects.orEmpty().filter { app.canIdentify(it.id) }
+    val selection = choices.selection()
+    val selectedCount = remember(preview, selection) {
+        preview?.observations?.count(selection::includes) ?: 0
+    }
+    val visibleIds = objects.map { it.id }.toSet()
+    val ready = selectedCount > 0 && choices.routeChosen &&
+        (selection.instruments.values + selection.services.values + selection.walletId)
+            .filterNotNull().all { it in visibleIds }
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -168,6 +178,13 @@ internal fun ProductionImportWorkflowScreen(
             )
         }
 
+        if (app.privacyMask && !workflow.busy && done == null) {
+            item {
+                androidx.compose.material3.TextButton(onClick = {
+                    app.navigate(com.pdig.uivnext.model.VScreen.SETTINGS)
+                }) { Text("核对付款对象前，前往设置查看遮蔽选项") }
+            }
+        }
         if (workflow.busy) {
             item {
                 ImportInfoCard(
@@ -293,19 +310,37 @@ internal fun ProductionImportWorkflowScreen(
                 }
             }
 
-            item {
-                ImportDetectedObjects(
-                    title = "支付工具",
-                    values = view.detectedPaymentInstruments,
-                    privacyMask = app.privacyMask,
+            if (!app.privacyMask) {
+                item {
+                    ImportInfoCard("确认付款路径", "只选择本次核实过的支出。多个钱包请分批导入，暂缓的行可重新导入。")
+                    ImportChoice(
+                        "通过哪个账户付款？", choices.walletId, choices.routeChosen,
+                        objects.filter { it.kind == "account" }, app, !workflow.busy, route = true,
+                    ) { decided, id ->
+                        choices.walletId = id
+                        choices.routeChosen = decided
+                    }
+                }
+                val categories = listOf(
+                    Triple("payment_instrument", view.detectedPaymentInstruments, choices.instruments),
+                    Triple("service", view.detectedCounterparties, choices.services),
                 )
-            }
-            item {
-                ImportDetectedObjects(
-                    title = "收款对象",
-                    values = view.detectedCounterparties,
-                    privacyMask = app.privacyMask,
-                )
+                categories.forEach { (kind, labels, map) ->
+                    val options = objects.filter { it.kind == kind }
+                    item {
+                        ImportInfoCard(productionObjectKindLabel(kind), "已选 ${map.size} / ${labels.size} · 同名或同尾号请逐项核对")
+                    }
+                    items(labels.size, key = { "$kind:${labels[it]}" }) { index ->
+                        val label = labels[index]
+                        ImportChoice(label, map[label], map.containsKey(label), options, app, !workflow.busy) { decided, id ->
+                            if (decided) map[label] = id else map.remove(label)
+                        }
+                    }
+                }
+                item {
+                    ImportInfoCard("本次选中 $selectedCount 行",
+                        "暂缓或不符合条件 ${view.observationCount - selectedCount} 行。确认后仍会去重。")
+                }
             }
             item {
                 ImportTruthBoundary(
@@ -315,7 +350,7 @@ internal fun ProductionImportWorkflowScreen(
             item {
                 ImportAction(
                     label = if (app.privacyMask) "关闭遮蔽并核对后确认导入" else "确认导入",
-                    enabled = productionImportConfirmationAllowed(
+                    enabled = ready && productionImportConfirmationAllowed(
                         privacyMask = app.privacyMask,
                         authorityAvailable = authority != null,
                         busy = workflow.busy,
@@ -323,7 +358,7 @@ internal fun ProductionImportWorkflowScreen(
                     ),
                     testTag = "pdig.production-vnext.import.confirm",
                 ) {
-                    if (app.privacyMask) return@ImportAction
+                    if (app.privacyMask || !ready || workflow.busy) return@ImportAction
                     val importAuthority = authority ?: return@ImportAction
                     workflow.busy = true
                     workflow.statusText = null
@@ -331,7 +366,7 @@ internal fun ProductionImportWorkflowScreen(
                         val result = runCatching {
                             withContext(Dispatchers.IO) {
                                 importAuthority.commitAuthoritative(
-                                    preview = preview,
+                                    preview = preview.copy(resolution = selection),
                                     existingSourceId = workflow.workflow?.requestedSourceId,
                                 )
                             }
@@ -391,52 +426,6 @@ internal fun isProductionImportWorkflowActive(
 ): Boolean =
     purpose == FileWorkflowPurpose.IMPORT &&
         (step != FileWorkflowStep.IDLE || hasPreview || hasResult)
-
-@Composable
-private fun ImportDetectedObjects(
-    title: String,
-    values: List<String>,
-    privacyMask: Boolean,
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = PdigV2Colors.Surface,
-        shape = RoundedCornerShape(VRadius.Lg),
-        border = BorderStroke(1.dp, PdigV2Colors.BorderSubtle),
-    ) {
-        Column(
-            Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Text(
-                "$title（${values.size}）",
-                color = PdigV2Colors.TextPrimary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            if (values.isEmpty()) {
-                Text("未从当前文件确认此类对象。", color = PdigV2Colors.TextMuted, fontSize = 11.sp)
-            } else if (privacyMask) {
-                Text(
-                    "对象名称已遮蔽；关闭遮蔽核对后才可确认导入。",
-                    color = PdigV2Colors.TextSecondary,
-                    fontSize = 11.sp,
-                )
-            } else {
-                values.take(8).forEach {
-                    Text("· $it", color = PdigV2Colors.TextSecondary, fontSize = 11.sp)
-                }
-                if (values.size > 8) {
-                    Text(
-                        "另有 ${values.size - 8} 项将在确认后按正式导入规则处理。",
-                        color = PdigV2Colors.TextMuted,
-                        fontSize = 10.sp,
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun ImportInfoCard(

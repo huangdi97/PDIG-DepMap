@@ -349,7 +349,11 @@ internal fun ProductionChangePlanScreen(
 
         item {
             ChangeBoundaryNote(
-                "每次操作后都会重新读取正式计划状态；界面按钮不会自行把动作标记为已完成或已验证。"
+                when (current.scenario) {
+                    "close_payment_instrument" -> "先核对代扣、钱包与备用付款方式，最后再自行办理销卡。没有记录不代表可以销卡。"
+                    "expiring_payment_card" -> "先核对新卡是否可用，再逐项检查到期卡的代扣是否已更新。"
+                    else -> ""
+                } + "每次操作后都会重新读取正式计划状态；界面按钮不会自行把动作标记为已完成或已验证。"
             )
         }
     }

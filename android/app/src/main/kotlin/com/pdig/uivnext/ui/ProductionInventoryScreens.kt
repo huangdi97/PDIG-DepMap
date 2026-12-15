@@ -419,6 +419,7 @@ internal fun ProductionGenericObjectDetailScreen(
             }
         }
 
+        item { InventoryLinks(app, snapshot, item) }
         if (detailScreen != VScreen.NUMBER_DETAIL) {
             item {
                 ProductionSecondaryObjectRoleSummaryCard(
@@ -1269,7 +1270,7 @@ private fun productionMaintenanceFactValue(kind: String, value: String): String 
     else -> value
 }
 
-private fun productionMaintenanceScheduleTitle(kind: String): String = when (kind) {
+internal fun productionMaintenanceScheduleTitle(kind: String): String = when (kind) {
     "number_keep_alive" -> "保号节点"
     "number_plan_renewal" -> "套餐续费"
     "card_annual_fee_checkpoint" -> "年费检查节点"

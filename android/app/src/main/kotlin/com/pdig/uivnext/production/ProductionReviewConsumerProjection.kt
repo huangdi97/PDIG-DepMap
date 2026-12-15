@@ -20,6 +20,7 @@ internal data class ProductionReviewConsumerItem(
     val summary: String,
     val evidenceSummary: String,
     val decisions: List<String>,
+    val objectIds: List<String> = emptyList(),
 )
 
 internal data class ProductionReviewConsumerInbox(
@@ -36,13 +37,15 @@ internal fun buildProductionReviewConsumerInbox(
     proposals = queue.proposals.map { proposal ->
         ProductionReviewConsumerItem(
             id = proposal.id,
+            objectIds = listOf(proposal.fromId, proposal.toId),
             kind = ProductionReviewConsumerKind.RELATION_PROPOSAL,
             title = proposal.fromName + " → " + proposal.toName,
             summary = relationReviewSummary(
                 relation = proposal.relation,
                 capability = proposal.capability,
             ),
-            evidenceSummary = observationSummary(proposal.observationCount),
+            evidenceSummary = (if (proposal.observationCount > 0) "单一来源最多" else "") +
+                observationSummary(proposal.observationCount),
             decisions = listOf("确认关系", "拒绝"),
         )
     },
@@ -59,6 +62,7 @@ internal fun buildProductionReviewConsumerInbox(
     drifts = queue.drifts.map { drift ->
         ProductionReviewConsumerItem(
             id = drift.id,
+            objectIds = listOf(drift.targetNodeId),
             kind = ProductionReviewConsumerKind.REALITY_DRIFT,
             title = drift.targetNodeName + " 的已记录现实可能发生变化",
             summary = driftSummary(drift.kind, drift.candidateRelation, drift.capability),
@@ -89,7 +93,12 @@ private fun relationReviewSummary(relation: String, capability: String): String 
         "communication" -> "通信"
         else -> "能力未明确"
     }
-    return "系统建议确认一条" + relationLabel + "；影响能力：" + capabilityLabel +
+    val question = when (relation) {
+        "funding_source" -> "这张卡现在仍是该账户的付款来源吗？"
+        "merchant_agreement" -> "这项服务现在仍通过该付款方式扣款吗？"
+        else -> ""
+    }
+    return question + "系统建议确认一条" + relationLabel + "；影响能力：" + capabilityLabel +
         "。确认前不会进入依赖图。"
 }
 

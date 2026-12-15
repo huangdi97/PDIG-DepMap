@@ -129,6 +129,8 @@ internal fun productionActionPhaseLabel(phase: String): String = when (phase) {
 
 internal fun productionScenarioLabel(scenario: String): String = when (scenario) {
     "replace_payment_card" -> "更换支付卡"
+    "close_payment_instrument" -> "注销银行卡"
+    "expiring_payment_card" -> "银行卡到期检查"
     "replace_phone_number" -> "更换手机号"
     else -> "暂不支持的变更场景"
 }
