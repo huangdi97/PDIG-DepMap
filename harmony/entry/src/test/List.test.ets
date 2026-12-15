@@ -5,6 +5,7 @@ import repositoryHostTest from './RepositoryHost.test';
 import importPipelineHostTest from './ImportPipelineHost.test';
 import coreJourneyHostTest from './CoreJourneyHost.test';
 import identityAnchorProfileHostTest from './IdentityAnchorProfileHost.test';
+import regionFactsHostTest from './RegionFactsHost.test';
 export default function testsuite() {
   conformanceHostTest();
   domainHostTest();
@@ -13,4 +14,5 @@ export default function testsuite() {
   importPipelineHostTest();
   coreJourneyHostTest();
   identityAnchorProfileHostTest();
+  regionFactsHostTest();
 }

@@ -143,12 +143,13 @@ class EmbeddedTextSource implements ConformanceTextSource {
  * malformed identifier 保留 subtype、other_identity 忽略 identifier），三端 evaluator
  * 使用同一输出形状；账目推进为 **135 已执行 + 0 未移植 + 0 环境缺失 + 2 设备运行时 = 137**。
  */
-const EXPECTED_TOTAL = 137;
+// 2026-12-15: identity / region / maintenance manifest, including both device-only cases.
+const EXPECTED_TOTAL = 161;
 const EXPECTED_BLOCKED_BY_RUNTIME = 2;
 const EXPECTED_BLOCKED_BY_ENVIRONMENT = 0;
 const EXPECTED_HOST_IMPL_MISSING = 0;
 const EXPECTED_NOT_IMPLEMENTED = 0;
-const EXPECTED_PASSED = 135;
+const EXPECTED_PASSED = 159;
 const EXPECTED_FAILED = 0;
 
 export default function conformanceHostTest() {

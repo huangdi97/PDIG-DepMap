@@ -70,13 +70,15 @@ const CORE_JOURNEY_HOST_TEST_COUNT = 8 // 与 harmony/entry/src/test/CoreJourney
 // 2026-09-27 closure：migration-db-v1-to-v3 / backup-depmap-export-restore-roundtrip
 // 从 RUNTIME_BLOCKED_CASES 移出并主机执行（data/ 层 in-memory 语义），
 // it() 数 128 → 130（126 已执行 + 3 元测试 + 1 domain 自检），canonical 阻塞桶 4 → 2。
-const CONFORMANCE_HOST_TEST_COUNT = 130
-const EXPECT_HOST_TOTAL = CONFORMANCE_HOST_TEST_COUNT + PERSISTENCE_HOST_TEST_COUNT + REPOSITORY_HOST_TEST_COUNT + IMPORT_PIPELINE_HOST_TEST_COUNT + CORE_JOURNEY_HOST_TEST_COUNT // 126 canonical + 3 元测试 + 1 domain 自检 + 14 persistence + 17 repository + 12 import-pipeline + 8 core-journey
+const CANONICAL_TOTAL = 161
+const CANONICAL_EXECUTED = 159
+const CONFORMANCE_HOST_TEST_COUNT = CANONICAL_EXECUTED + 3 + 1 // meta + domain
+const IDENTITY_PROFILE_HOST_TEST_COUNT = 5
+const REGION_FACTS_HOST_TEST_COUNT = 6
+const EXPECT_HOST_TOTAL = CONFORMANCE_HOST_TEST_COUNT + PERSISTENCE_HOST_TEST_COUNT + REPOSITORY_HOST_TEST_COUNT + IMPORT_PIPELINE_HOST_TEST_COUNT + CORE_JOURNEY_HOST_TEST_COUNT + IDENTITY_PROFILE_HOST_TEST_COUNT + REGION_FACTS_HOST_TEST_COUNT
 const EXPECT_PASS = EXPECT_HOST_TOTAL
 const EXPECT_FAIL = 0
 const EXPECT_ERROR = 0
-const CANONICAL_TOTAL = 128
-const CANONICAL_EXECUTED = 126
 const CANONICAL_IMPL_MISSING = 0
 const CANONICAL_ENV_BLOCKED = 0
 const CANONICAL_RUNTIME_BLOCKED = 2
@@ -202,7 +204,7 @@ function writeReport(canonCases) {
   writeFileSync(join(dir, 'harmony.json'), JSON.stringify(report, null, 2) + '\n', 'utf8')
 }
 
-const ok = run === EXPECT_HOST_TOTAL && pass === EXPECT_PASS &&
+const ok = cases.length === EXPECT_HOST_TOTAL && run === EXPECT_HOST_TOTAL && pass === EXPECT_PASS &&
   fail === EXPECT_FAIL && err === EXPECT_ERROR && bad.length === 0
 
 // canonical 口径从报告文件里独立核对（不由 host 检查数反推）。
@@ -254,7 +256,7 @@ console.log('[ canonical ] HARMONY_DEVICE_BLOCKED     = ' + CANONICAL_RUNTIME_BL
 console.log('[ canonical ] 三桶计数由测试内 accountingSplitMatchesSection11 独立核对');
 console.log('');
 console.log('HARMONY_CONFORMANCE_HOST=' + (ok && canonOk ? 'PASS' : 'FAIL'));
-console.log('HARMONY_HOST_PASS=' + CANONICAL_EXECUTED + '/' + CANONICAL_TOTAL);
+console.log('HARMONY_HOST_PASS=' + cases.filter(c => c.id.includes('/') && c.status === 'Success').length + '/' + CANONICAL_TOTAL);
 const canonCases = cases.filter((c) => c.id.includes('/'));
 
 if (ok && canonOk) {
