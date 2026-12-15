@@ -1,3 +1,5 @@
+> **2026-12-15 · 完整体验交互原型**　[prototype/](../../prototype/README.md) 是独立浏览器演示，沿用 R10 浅色方向与五入口。按[风险分级](../CHANGE_RISK_POLICY.md)与[完成定义](../DEFINITION_OF_DONE.md)分开记录示例验证和原生验收。只用虚构资料和内存状态，刷新即重置。日历可下载匿名样例，导入、通知、锁定和备份只展示流程。未更改原生端、生产数据库、Impact 内核或协议。核心 npm run check 通过 531/531，架构循环 0，网络门禁与密钥扫描通过。手机模板 28 个受保护文件校验通过，构建、4 项投影用例和 4 项静态服务测试通过。浏览器检查覆盖卡片、支付关系、单卡与多项失效、验证清单、换号预览、订阅、日期、导入核对、卡面、记录、遮蔽、排序与回收站。选用 2026-12-15 固定样例日期。Vite 提示单个 JS 包超过 500 kB，离线 HTML 含内嵌图片约 8 MB。
+
 > **2026-12-15 · 号卡实验室**　用户仅授权在独立测试版本提前试用新增能力。分支 `codex/inventory-tools`，基线 `0029f80b`。见[构建和使用说明](../../spec/ui-vnext/INVENTORY_LAB.md)及[平台矩阵](../goals/NATIVE_PARITY_MATRIX.md)。按[风险分级](../CHANGE_RISK_POLICY.md)对提醒的本地密钥存储按 HIGH 复核，并对照[工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md)、[质量门禁](../quality/QUALITY_GATES_V1.md)和[失败处理](../FAIL_CLOSED_AUDIT.md)。未改正式 Schema、加密容器、Impact 传播、关系注册表和确认规则。仅使用合成资料。
 >
 > Android 在 SQLCipher 节点字段的 `inventory_v1` 保存手工资料。写入时核对原记录、挂载对象、引用、槽位与别名，事务保留其他资料字段，冲突拒写。模拟只读，恢复对照逐个去掉一个能力键后重算。用途不自动建边，批量绑定按用户逐项勾选创建 unknown 关系，已存在的关系不降级。路径查看设置深度与分支上限，循环或共享设备不推断独立。跨来源别名只提示用户再次选择，不存账单行。设备、槽位、过期归档和回收站只作用于实验资料。
