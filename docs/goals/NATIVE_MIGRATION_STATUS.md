@@ -1,5 +1,9 @@
 # NATIVE_MIGRATION_STATUS.md
 
+> **2026-12-15 · 号卡盘点增量**　基线为 `origin/main@d17920be`，分支 `codex/card-inventory`。Android Kotlin / Compose production vNext 已编译调试包，使用 JVM 与专用 API 36 模拟器测试。Android 一致性 161/161。HarmonyOS 修正主机校验脚本与测试中不同的旧清单分母，并接入遗漏的 6 项地区测试。DevEco hvigor 主机 225/225，含一致性 159/161，两项原生容器用例仍需设备。iOS 本轮未构建，缺少当前清单的完整报告。新增交互仅进入 Android。三端真机与上架均未验收，详见 [增量矩阵](NATIVE_PARITY_MATRIX.md)。
+
+> **2026-12-15 · 号卡场景评审**　仅静态对照本地 `72499a04` 和 GitHub `d17920be`。该远端提交的 [CI](https://github.com/huangdi97/PDIG-DepMap/actions/runs/49278059003) 与 [iOS](https://github.com/huangdi97/PDIG-DepMap/actions/runs/49278059171) 成功，[Android 模拟器](https://github.com/huangdi97/PDIG-DepMap/actions/runs/49278059001) 的 UI 测试有 3 项失败，另一组仪器测试通过。本轮本地三端构建、一致性复跑、真机和商店验收均为 `NOT_RUN`。未更改平台能力或迁移结论。
+
 > 持续更新。格式：PHASE / ANDROID / HARMONY / IOS / CONFORMANCE / BLOCKERS / NEXT。
 > 状态枚举：`PASS` `FAIL` `BLOCKED` `NOT_RUN` `PARTIAL_WITH_REPORT`
 > ⚠️ 2026-12-06 仓库瘦身：本文历史叙述里引用的轮次报告（`ANDROID_*` / `HARMONY_*` / `*_FINAL_REPORT.md` 等）已从
