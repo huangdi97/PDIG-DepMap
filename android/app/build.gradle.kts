@@ -27,6 +27,7 @@ android {
             .toBooleanStrictOrNull()
             ?: error("pdigProductionVNextCutoverApproved must be exactly true or false")
 
+    val inventoryLab = project.findProperty("pdigInventoryLab") == "true"
     defaultConfig {
         applicationId = "com.pdig.app"
         minSdk = 26
@@ -50,6 +51,10 @@ android {
      productFlavors {
          create("production") {
              dimension = "tier"
+             if (inventoryLab) {
+                 applicationIdSuffix = ".inventory"
+                 versionNameSuffix = "-inventory-lab"
+             }
          }
          create("preview") {
              dimension = "tier"
@@ -66,6 +71,19 @@ android {
             versionName = "0.3.1"
          }
      }
+
+    if (inventoryLab) {
+        require(productionUiGeneration == "vnext" && productionVNextCutoverApproved)
+        sourceSets.getByName("production").apply {
+            manifest.srcFile("src/inventory/AndroidManifest.xml")
+            assets.srcDir("src/inventory/assets")
+            java.srcDir("src/inventory/kotlin")
+        }
+        sourceSets.getByName("androidTestProduction").java.srcDir("src/inventory/androidTest")
+    } else {
+        sourceSets.getByName("production").java.srcDir("src/noInventory/kotlin")
+    }
+    sourceSets.getByName("preview").java.srcDir("src/noInventory/kotlin")
 
     // ⚠️ 非生产测试签名（NON_PRODUCTION_TEST_SIGNING）
     // 用途只有一个：验证 release 签名流水线本身可用。

@@ -77,16 +77,20 @@ export function InfrastructureView(): ReactNode {
 
   return (
     <div className="stack" data-testid="infrastructure-view" data-region={region ?? ''}>
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">基础设施</p>
-          <h1>对象与环境</h1>
-          <p className="page-lede">只有你确认过的对象才会出现在这里。归档优先于删除。</p>
-        </div>
-        <Button variant="primary" onClick={() => setCreating(true)}>
-          添加对象
-        </Button>
-      </header>
+      {region === null ? (
+        <button type="button" className="map-link" onClick={() => navigate('/')}>
+          <span className="map-link-text">
+            <b>全球资产</b>
+            <small>
+              {data.regionLens.regions.length} 个地区 · {totalCount} 项已确认对象 ·
+              在「现在」的地球上按地区查看
+            </small>
+          </span>
+          <span className="map-link-arrow" aria-hidden="true">
+            ↗
+          </span>
+        </button>
+      ) : null}
 
       {region !== null ? (
         <RegionBanner
@@ -96,6 +100,10 @@ export function InfrastructureView(): ReactNode {
           onExit={() => setRegion(null)}
         />
       ) : null}
+
+      <button type="button" className="text-btn" onClick={() => setCreating(true)}>
+        ＋ 添加对象
+      </button>
 
       <div className="chip-row" role="tablist" aria-label="按类型筛选">
         <button

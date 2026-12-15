@@ -7,11 +7,14 @@ import {
   Button,
   Dialog,
   EmptyState,
+  Field,
   Loading,
   Select,
 } from '../../components/primitives/index.tsx'
 import { MaskedGovernanceNote, Sensitive, useMaskedGovernance } from '../../privacy/Sensitive.tsx'
 import { MaintenancePanel } from './MaintenancePanel.tsx'
+import { skinFilter, LAB_SKIN_TONES, localToday, addDays, validDate } from '../../lab/model.ts'
+import { useLab } from '../../lab/store.tsx'
 
 const RELATION_OPTIONS = [
   { value: 'funding_source', label: 'funding_source（支付资金来源）' },
@@ -34,6 +37,7 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
   const { masked: maskedForGovernance, reason: maskedReason } = useMaskedGovernance()
   const [detail, setDetail] = useState<NodeDetailProjection | null>(null)
   const [loading, setLoading] = useState(true)
+  const lab = useLab()
   const [adding, setAdding] = useState(false)
   const [groupMode, setGroupMode] = useState<'ANY' | 'ALL'>('ANY')
   const [selectedEdges, setSelectedEdges] = useState<string[]>([])
@@ -94,23 +98,51 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
 
   return (
     <div className="stack" data-testid="node-detail">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">基础设施 · {detail.node.kind}</p>
-          <h1>
+      {detail.node.kind === 'payment_instrument' || detail.node.kind === 'identity_anchor' ? (
+        <div
+          className={`card-art ${detail.node.kind === 'identity_anchor' ? 'sim' : ''}`}
+          style={{ filter: skinFilter(lab.state.skins[detail.node.id]) }}
+        >
+          <div className="card-art-head">
+            <b>
+              <Sensitive value={detail.node.name} />
+            </b>
+            <span className="card-art-glyph" aria-hidden="true">
+              {detail.node.kind === 'payment_instrument' ? '⌁' : '⏣'}
+            </span>
+          </div>
+          <div className="card-art-num">
+            <Sensitive
+              value={detail.node.last4 ? `••••  ••••  ••••  ${detail.node.last4}` : null}
+            />
+          </div>
+          <div className="card-art-foot">
+            <span>{detail.node.issuer ? <Sensitive value={detail.node.issuer} /> : '未记录'}</span>
+            <span>{detail.node.archived ? '已归档' : '当前'}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="panel">
+          <p className="object-name">
             <Sensitive value={detail.node.name} />
-          </h1>
-          <p className="page-lede">
-            {detail.node.archived ? '该对象已归档。' : '只展示已确认的关系；未记录的部分保持未知。'}
+          </p>
+          <p className="object-meta">
+            {detail.node.kind}
+            {detail.node.archived ? ' · 已归档' : ''}
           </p>
         </div>
-        <div className="page-actions">
-          <Button onClick={() => setAdding(true)}>添加关系</Button>
-          <Button variant="ghost" onClick={() => void archive()}>
-            {detail.node.archived ? '恢复对象' : '归档对象'}
-          </Button>
-        </div>
-      </header>
+      )}
+      <p className="page-lede">
+        {detail.node.archived ? '该对象已归档。' : '只展示已确认的关系；未记录的部分保持未知。'}
+      </p>
+      <div className="page-actions">
+        <Button variant="primary" onClick={() => setAdding(true)}>
+          添加关系
+        </Button>
+        <Button variant="ghost" onClick={() => void archive()}>
+          {detail.node.archived ? '恢复对象' : '归档对象'}
+        </Button>
+      </div>
 
       <section className="panel">
         <h2>身份与生命周期</h2>
@@ -408,6 +440,16 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
         )}
       </section>
 
+      {lab.state.enabled ? (
+        <LabNodeTools
+          nodeId={detail.node.id}
+          nodeName={detail.node.name}
+          kind={detail.node.kind}
+          last4={detail.node.last4}
+          issuer={detail.node.issuer}
+        />
+      ) : null}
+
       {adding ? (
         <AddRelationDialog nodeId={detail.node.id} onClose={() => setAdding(false)} />
       ) : null}
@@ -526,5 +568,212 @@ function AddRelationDialog({
         hint="系统永远不会替你判定 required。"
       />
     </Dialog>
+  )
+}
+
+/**
+ * 实验室工具区（仅实验室开关开启时渲染）：
+ * - 卡面/号码外观：presentation only，只存本机浏览器；
+ * - 充值登记 / 完成保号：写入实验室日程与登记，不写 vault、不产生提案。
+ */
+function LabNodeTools({
+  nodeId,
+  nodeName,
+  kind,
+  last4,
+  issuer,
+}: {
+  nodeId: string
+  nodeName: string
+  kind: string
+  last4: string | null
+  issuer: string | null
+}): ReactNode {
+  const { state, setSkin, registerCharge, registerKeep } = useLab()
+  const { notify } = useRuntime()
+  const [skinOpen, setSkinOpen] = useState(false)
+  const [chargeOpen, setChargeOpen] = useState(false)
+  const today = localToday()
+  const cardLike = kind === 'payment_instrument' || kind === 'identity_anchor'
+  return (
+    <section className="panel" data-testid="lab-node-tools">
+      <SectionHeader2
+        title="实验室"
+        detail="示例数据只存本机浏览器；不写入 vault、不参与影响判定。"
+      />
+      {cardLike ? (
+        <div className="inline-actions">
+          <Button onClick={() => setSkinOpen(true)}>换外观</Button>
+        </div>
+      ) : null}
+      {kind === 'identity_anchor' ? (
+        <div className="inline-actions">
+          <Button variant="secondary" onClick={() => setChargeOpen(true)}>
+            登记充值
+          </Button>
+        </div>
+      ) : null}
+      <p className="form-note">
+        充值仅登记一次维护；余额请核对后手动编辑（实验室不读取任何真实账户）。
+      </p>
+      {skinOpen && cardLike ? (
+        <Dialog title="选择外观（实验室）" onClose={() => setSkinOpen(false)}>
+          <div className="skins">
+            {LAB_SKIN_TONES.map((tone, index) => (
+              <button
+                key={tone}
+                type="button"
+                className={`skins-btn ${(state.skins[nodeId] ?? 0) === index ? 'chosen' : ''}`}
+                onClick={() => setSkin(nodeId, index)}
+              >
+                <span
+                  className={`glyph ${['pink', 'sky', 'purple', 'green', 'blue'][index]}`}
+                  aria-hidden="true"
+                />
+                {tone}
+              </button>
+            ))}
+          </div>
+          <Button variant="primary" onClick={() => setSkinOpen(false)}>
+            保存外观
+          </Button>
+        </Dialog>
+      ) : null}
+      {chargeOpen ? (
+        <Dialog
+          title="登记充值（实验室）"
+          onClose={() => setChargeOpen(false)}
+          footer={
+            <Button variant="ghost" onClick={() => setChargeOpen(false)}>
+              关闭
+            </Button>
+          }
+        >
+          <ChargeKeepForm
+            mode="charge"
+            label={nodeName}
+            onSubmit={(value) => {
+              registerCharge(nodeName, value)
+              setChargeOpen(false)
+              notify('已登记充值（实验室示例）', 'success')
+            }}
+          />
+        </Dialog>
+      ) : null}
+      <KeepSection
+        label={nodeName}
+        dates={state.dates}
+        onKeep={(date) => {
+          registerKeep(nodeName, date)
+          notify('已完成保号登记（实验室示例）', 'success')
+        }}
+        today={today}
+      />
+      <p className="form-note">
+        扣款对象：{issuer !== null ? '见上方已确认信息' : '未记录'} · 尾号：
+        {last4 !== null ? '见上方已确认信息' : '未记录'}（实验室不复制真实对象资料）
+      </p>
+    </section>
+  )
+}
+
+function SectionHeader2({ title, detail }: { title: string; detail: string }): ReactNode {
+  return (
+    <div className="section-header">
+      <div>
+        <h2>{title}</h2>
+        <p className="section-detail">{detail}</p>
+      </div>
+    </div>
+  )
+}
+
+function ChargeKeepForm({
+  mode,
+  label,
+  onSubmit,
+}: {
+  mode: 'charge' | 'keep'
+  label: string
+  onSubmit: (value: string) => void
+}): ReactNode {
+  const today = localToday()
+  const [value, setValue] = useState(mode === 'charge' ? '' : addDays(today, 30))
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <>
+      <Field
+        label={mode === 'charge' ? '充值金额（示例）' : '下次保号日'}
+        value={value}
+        placeholder={mode === 'charge' ? '仅登记，不会发起支付' : 'YYYY-MM-DD'}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      {error !== null ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <Button
+        variant="primary"
+        onClick={() => {
+          if (mode === 'charge') {
+            if (!/^\d{1,6}(\.\d{1,2})?$/.test(value) || Number(value) <= 0) {
+              setError('请输入有效金额')
+              return
+            }
+            onSubmit(value)
+            return
+          }
+          if (!validDate(value) || value <= today) {
+            setError('请选择未来的日期')
+            return
+          }
+          onSubmit(value)
+        }}
+      >
+        {mode === 'charge' ? '确认登记' : '完成保号'}
+      </Button>
+      <p className="form-note">{label} · 实验室示例，仅在本机浏览器保存。</p>
+    </>
+  )
+}
+
+function KeepSection({
+  label,
+  dates,
+  onKeep,
+  today,
+}: {
+  label: string
+  dates: Array<{ id: string; title: string; owner: string; date: string }>
+  onKeep: (date: string) => void
+  today: string
+}): ReactNode {
+  const [open, setOpen] = useState(false)
+  const next = dates.find((item) => item.title === '号码保号' && item.owner === label)
+  return (
+    <div className="inline-actions">
+      {next !== undefined ? (
+        <span className="object-meta">下次保号：{next.date}</span>
+      ) : (
+        <span className="object-meta">未登记保号</span>
+      )}
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        {next !== undefined ? '更新保号日' : '完成保号'}
+      </Button>
+      {open ? (
+        <Dialog title="完成保号（实验室）" onClose={() => setOpen(false)}>
+          <ChargeKeepForm
+            mode="keep"
+            label={label}
+            onSubmit={(date) => {
+              onKeep(date)
+              setOpen(false)
+            }}
+          />
+        </Dialog>
+      ) : null}
+      <span className="object-meta">今天：{today}</span>
+    </div>
   )
 }

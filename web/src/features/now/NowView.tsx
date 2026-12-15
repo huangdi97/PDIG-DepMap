@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRuntime } from '../../app/store.tsx'
 import { navigate } from '../../app/routes.ts'
 import { useRegionParam } from '../../app/region.ts'
@@ -14,16 +14,9 @@ import {
   SectionHeader,
 } from '../../components/primitives/index.tsx'
 import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
+import { agendaOf, localToday } from '../../lab/model.ts'
+import { useLab } from '../../lab/store.tsx'
 import { RegionBanner, RegionDrawer } from '../region/RegionLens.tsx'
-
-/** 问候语跟随本机时钟（Android R9 r9Greeting 的等价实现）。 */
-function greeting(hour: number): string {
-  if (hour >= 5 && hour <= 10) return '早上好'
-  if (hour >= 11 && hour <= 12) return '中午好'
-  if (hour >= 13 && hour <= 18) return '下午好'
-  if (hour >= 19) return '晚上好'
-  return '你好'
-}
 
 /**
  * 统计卡的数字只来自 Core 的 `byKind` 聚合（不新增分类、不推算）。
@@ -123,18 +116,6 @@ export function NowView(): ReactNode {
 
   return (
     <div className="stack" data-testid="now-view" data-region={region ?? ''}>
-      <header className="now-greeting">
-        <div className="now-greeting-text">
-          <h1 className="now-greeting-title">{greeting(new Date().getHours())}</h1>
-          <p className="page-lede now-greeting-sub">你的数字基础设施 · 连接全球，触手可及</p>
-        </div>
-        {scopedFindings.length > 0 ? (
-          <span className="now-task-pill" data-testid="now-task-count">
-            需要处理 {scopedFindings.length}
-          </span>
-        ) : null}
-      </header>
-
       {region !== null ? (
         <RegionBanner
           code={region}
@@ -316,12 +297,21 @@ export function NowView(): ReactNode {
                       待验证 {plan.pendingVerificationCount}
                     </Badge>
                   </span>
+                  <span className="track" aria-hidden="true">
+                    <i
+                      style={{
+                        width: `${plan.actionCount > 0 ? Math.round((100 * plan.doneCount) / plan.actionCount) : 0}%`,
+                      }}
+                    />
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <LabAgendaPeek />
 
       <section className="panel panel-next">
         <SectionHeader title="下一步" />
@@ -359,5 +349,41 @@ export function NowView(): ReactNode {
         />
       ) : null}
     </div>
+  )
+}
+
+/** 实验室开启时，首页展示近期日程（带实验室标记；关闭时不渲染任何实验室内容）。 */
+function LabAgendaPeek(): ReactNode {
+  const { state } = useLab()
+  const today = localToday()
+  const items = useMemo(
+    () => (state.enabled ? agendaOf(state, today).slice(0, 3) : []),
+    [state, today],
+  )
+  if (!state.enabled) return null
+  return (
+    <section className="panel" data-testid="lab-agenda-peek">
+      <SectionHeader
+        title="近期日程（实验室）"
+        detail="实验室示例日程与订阅推算；不参与影响判定。"
+        action={<Button onClick={() => navigate('/lab/agenda')}>全部日程</Button>}
+      />
+      {items.length === 0 ? (
+        <p className="form-note">当前没有待办。</p>
+      ) : (
+        <ul className="material-list">
+          {items.map((event) => (
+            <li key={event.id}>
+              <div className="material-row">
+                <span className="object-name">{event.title}</span>
+                <span className="object-meta">
+                  {event.owner} · {event.date}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

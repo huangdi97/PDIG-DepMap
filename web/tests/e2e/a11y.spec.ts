@@ -140,9 +140,11 @@ test('E2E-37 对比度：正文 / 次要文本 / 徽标达到 WCAG AA', async ({
   await page.goto('/?demo=1#/now')
   await expect(page.getByTestId('now-view')).toBeVisible({ timeout: 60_000 })
 
+  // 呈现层重做（手机原型方向）后，/now 首页的标题在顶栏，页内以区块标题 + 次要说明承载
+  // 同样层级的文本，因此这里检查同语义元素；AA 阈值不变。
   const checks: Array<{ selector: string; min: number }> = [
-    { selector: '#main .page-lede', min: 4.5 },
-    { selector: '#main h1', min: 4.5 },
+    { selector: '#main .section-detail', min: 4.5 },
+    { selector: '#main .section-header h2', min: 4.5 },
     { selector: '#main .fact-label', min: 4.5 },
     { selector: '#main .fact-value', min: 4.5 },
     { selector: '.bottom-item.active', min: 4.5 },

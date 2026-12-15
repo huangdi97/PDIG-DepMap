@@ -73,6 +73,8 @@ private val sourceRepo = SourceRepository(driver, graphRepo, proposalRepo, disco
     // 查询（只读投影）
     // ------------------------------------------------------------------
 
+    internal fun inventoryLab(catalog: String) = InventoryLabRepository(driver, graphRepo, catalog)
+
     fun nodes(includeArchived: Boolean = false): List<NodeRow> = graphRepo.nodes(includeArchived)
 
     fun dependencies(): List<DependencyRow> = graphRepo.dependencies()

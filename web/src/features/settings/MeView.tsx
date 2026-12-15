@@ -4,6 +4,7 @@ import { navigate } from '../../app/routes.ts'
 import type { DiagnosticsProjection, InfrastructureProjection } from '../../runtime/protocol.ts'
 import { Badge, Button, Field, Select, SectionHeader } from '../../components/primitives/index.tsx'
 import { Sensitive } from '../../privacy/Sensitive.tsx'
+import { useLab } from '../../lab/store.tsx'
 
 export function MeView(): ReactNode {
   const { status, prefs, setPrefs, lock, runCommand, runQuery, notify, revision } = useRuntime()
@@ -79,15 +80,9 @@ export function MeView(): ReactNode {
 
   return (
     <div className="stack" data-testid="me-view">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">我</p>
-          <h1>本地 vault 与边界</h1>
-          <p className="page-lede">
-            这里没有账号、订阅或云同步。所有数据都在这个浏览器里，并且需要一个只有你知道的密码。
-          </p>
-        </div>
-      </header>
+      <p className="page-lede">
+        这里没有账号、订阅或云同步。所有数据都在这个浏览器里，并且需要一个只有你知道的密码。
+      </p>
 
       <section className="panel">
         <SectionHeader
@@ -204,6 +199,8 @@ export function MeView(): ReactNode {
           <p className="form-note">正在读取已确认资料…</p>
         )}
       </section>
+
+      <LabSection />
 
       <section className="panel">
         <SectionHeader title="锁定与隐私" />
@@ -397,4 +394,47 @@ function formatBytes(value: number | null): string {
   if (value < 1024) return `${value} B`
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`
   return `${(value / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/**
+ * 实验室（号卡实验室的 Web 试用面）：
+ * - 显式开关（默认关）；开启后才有「订阅与费用 / 日程 / 回收站」入口与对象详情的实验室区；
+ * - 数据只存本机浏览器，不写入加密 vault，不参与影响判定（每页有边界横幅）。
+ */
+function LabSection(): ReactNode {
+  const { state, setEnabled } = useLab()
+  return (
+    <section className="panel" data-testid="lab-section">
+      <SectionHeader
+        title="实验室（示例数据）"
+        detail="号卡实验室的 Web 试用面：订阅与费用、日程、回收站、卡面外观。"
+      />
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={state.enabled}
+          onChange={(event) => setEnabled(event.target.checked)}
+          data-testid="lab-enabled"
+        />
+        启用实验室（本机示例数据）
+      </label>
+      {state.enabled ? (
+        <>
+          <div className="inline-actions">
+            <Button onClick={() => navigate('/lab/billing')}>订阅与费用</Button>
+            <Button onClick={() => navigate('/lab/agenda')}>日程与提醒</Button>
+            <Button onClick={() => navigate('/lab/trash')}>回收站</Button>
+          </div>
+          <p className="form-note" data-testid="lab-note">
+            实验室数据保存在本机浏览器（未加密），不写入加密 vault，也不参与影响判定与提案。
+            请勿输入真实敏感信息；回收站页可随时清空。
+          </p>
+        </>
+      ) : (
+        <p className="form-note">
+          关闭时不会渲染任何实验室内容；已保存的示例数据保留在本机，可重新开启查看或在回收站页清空。
+        </p>
+      )}
+    </section>
+  )
 }

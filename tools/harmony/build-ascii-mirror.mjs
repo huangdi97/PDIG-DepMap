@@ -88,6 +88,18 @@ if (CLEAN && existsSync(BUILD_ROOT)) {
 }
 copyTree(SRC, MIRROR)
 console.log('[harmony] source mirrored')
+if (process.env.PDIG_INVENTORY_LAB === '1') {
+  // Isolated, in-memory ArkUI test screen. Patch only the disposable build mirror.
+  const config = join(MIRROR, 'AppScope/app.json5')
+  const app = readFileSync(config, 'utf8')
+  if (!app.includes('"bundleName": "com.pdig.depmap"')) throw Error('unexpected bundle')
+  writeFileSync(config, app.replace('"com.pdig.depmap"', '"com.pdig.depmap.inventory"'))
+  for (const rel of ['AppScope/resources', 'entry/src/main/resources']) {
+    const labels = join(MIRROR, rel, 'base/element/string.json')
+    writeFileSync(labels, readFileSync(labels, 'utf8').replace('"PDIG"', '"PDIG 号卡实验版"'))
+  }
+  copyFileSync(join(SRC,'inventory','Index.ets'), join(MIRROR,'entry/src/main/ets/pages/Index.ets'))
+}
 
 // 1a. third_party/ 必须一起镜像。
 //

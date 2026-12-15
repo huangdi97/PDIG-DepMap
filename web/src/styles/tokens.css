@@ -1,103 +1,107 @@
 /**
- * PDIG Web 视觉令牌 —— Android R17 浅色设计（R9 调色板）。
+ * PDIG Web 视觉令牌 —— 手机原型（PDIG-Prototype）浅色消费端方向。
  *
- * 权威来源：android/.../ui/r9/R9VisualKit.kt（R9.Ink / Muted / Blue / Line / Mist /
- * Ice / Green / Amber / Rose）+ R17MiniAsset 的 Purple。
+ * 权威来源：prototype/src/prototype.css（R10 浅色方向的手机交互稿）。
+ * 本轮呈现层重做把 Web 的组件语言对齐该原型：纸面底 + 白卡 + 20px 圆角 +
+ * 极轻阴影 + 41px 字形块 + 六个语义色调。首页地球（WorldHero）不在此轮范围内。
  *
- * 命名策略：沿用 Web 既有的语义槽（bg/surface/text/accent…），只换值，
- * 避免组件层散落新色值。新增槽位同样先定义在这里。
+ * 命名策略：沿用 Web 既有的语义槽（bg/surface/text/accent…），只换值。
  *
- * 浅色体系的层级规则：
- *   L0 页面底：Ice → Mist 柔和渐变
- *   L2 顶栏/底栏：白色 + 1px Line
- *   L3 数据面：白卡片 + 1px Line + 14–20px 圆角 + 极轻阴影（不用深色玻璃/星空）
- *   L4 状态：Green / Amber / Rose / Blue；文本色用 *-ink 以保证白底 AA。
+ * 层级规则（与原型一致）：
+ *   L0 页面底：纸面 #f4f7fb（首页顶部世界区为 #edf6ff 微光）
+ *   L2 顶栏/底栏：纸面 / 白色玻璃 + 1px Line
+ *   L3 数据面：白卡片、radius 20、无边框、极轻阴影
+ *   L4 状态：绿/紫/粉/琥珀/天蓝/灰 六色（软底 + 同族深色文字，白底 AA）
  */
 :root {
   color-scheme: light;
 
   /* ---- L0 页面与浅色面 ---- */
-  --bg: #f5faff; /* Ice */
-  --bg-deep: #e8f2ff;
-  --ice: #f5faff;
-  --mist: #eaf4ff;
+  --bg: #f4f7fb; /* 原型 --paper */
+  --bg-deep: #edf6ff; /* 原型首页 header / world 区的微光蓝 */
+  --ice: #f4f7fb;
+  --mist: #edf2f9;
   --paper: #ffffff;
-  --sky-top: #f8fbff;
-  --sky-bottom: #dcecff;
+  --sky-top: #f6f9fd;
+  --sky-bottom: #e8f0fa;
 
   /* ---- L3 数据面 ---- */
   --surface: #ffffff;
   --surface-raised: #ffffff;
-  --surface-soft: #f4f9ff;
-  --surface-tint: #e5f0ff;
-  --surface-glass: rgba(255, 255, 255, 0.86);
-  --line: #cfe1f8;
-  --line-strong: #a9c9ef;
+  --surface-soft: #f3f6fa;
+  --surface-tint: #ebf2ff;
+  --surface-glass: rgba(255, 255, 255, 0.92);
+  --line: #eaf0f7; /* 原型 --line */
+  --line-strong: #dbe4ef;
 
   /* ---- Ink ---- */
-  --text: #112646; /* Ink */
-  --text-2: #52678a; /* Muted：Ice 底 5.4:1 / Mist 底 5.1:1（浅色体系要保住 AA） */
-  --text-3: #4b5f80; /* 更深的 Muted，用于极小字号标签（白底 6.4:1） */
+  --text: #11233d; /* 原型 --ink */
+  --text-2: #718096; /* 原型 --muted（白底 4.6:1） */
+  --text-3: #5c6e89; /* 更深的 Muted：小字号标签仍保 AA（白底 5.6:1） */
 
   /* ---- Brand ---- */
-  --accent: #176ef2; /* Blue */
-  --accent-strong: #0f57c8;
-  --accent-soft: #eaf4ff;
-  --accent-line: #c9ddf5;
-  --focus: #176ef2;
+  --accent: #1561ed; /* 原型 --blue */
+  --accent-strong: #0f4ecf;
+  --accent-soft: #ebf2ff; /* 原型 glyph/tag 底 */
+  --accent-line: #d8e4fb;
+  --accent-2: #e4edff; /* 原型 .cta.second 的软蓝底 */
+  --focus: #1561ed;
 
   /* ---- 状态（永不只靠颜色：icon + label + color） ---- */
-  --success: #17b889; /* Green */
-  --success-ink: #0b7a5c;
-  --success-soft: rgba(23, 184, 137, 0.12);
-  --warning: #f39b49; /* Amber */
+  --success: #048568; /* 原型 .green 文字色 */
+  --success-ink: #046151;
+  --success-soft: #e2f8f0;
+  --warning: #ba6711; /* 原型 .amber 文字色 */
   --warning-ink: #96551a;
-  --warning-soft: rgba(243, 155, 73, 0.14);
-  --danger: #de6376; /* Rose */
+  --warning-soft: #fff1dc;
+  --danger: #d6424d; /* 原型 dangerLink / .pink 深色 */
   --danger-ink: #b3324a;
-  --danger-soft: rgba(222, 99, 118, 0.12);
-  --purple: #9877ed;
-  --purple-ink: #6a4bc4;
-  --purple-soft: rgba(152, 119, 237, 0.13);
-  --unknown: #617896;
-  --unknown-soft: rgba(97, 120, 150, 0.12);
+  --danger-soft: #ffebef; /* 原型 .pink 底 */
+  --purple: #7856d4; /* 原型 .purple 文字色 */
+  --purple-ink: #5f3fb8;
+  --purple-soft: #eeeaff;
+  --sky: #1784bc; /* 原型 .sky */
+  --sky-soft: #dcf4ff;
+  --unknown: #71819a; /* 原型 .grey */
+  --unknown-soft: #f0f3f8;
 
-  /* ---- 世界英雄区（静态贴图，无 GPU） ---- */
-  --world-glow: rgba(23, 110, 242, 0.18);
-  --world-glow-clear: rgba(23, 110, 242, 0);
+  /* ---- 世界英雄区（静态贴图，无 GPU；本轮不动首页地球） ---- */
+  --world-glow: rgba(21, 97, 237, 0.16);
+  --world-glow-clear: rgba(21, 97, 237, 0);
   --world-frame: #ffffff;
 
-  /* ---- 层级：白底 + 1px 边框 + 极轻阴影 ---- */
-  --shadow: 0 20px 48px rgba(23, 110, 242, 0.12);
-  --shadow-soft: 0 6px 18px rgba(23, 110, 242, 0.08);
-  --shadow-card: 0 1px 2px rgba(17, 38, 70, 0.04);
+  /* ---- 层级：原型面板阴影（极轻、无边框） ---- */
+  --shadow: 0 3px 14px rgba(35, 64, 110, 0.025), 0 1px 3px rgba(35, 65, 107, 0.02);
+  --shadow-soft: 0 6px 21px rgba(16, 55, 117, 0.07);
+  --shadow-card: 0 1px 3px rgba(17, 38, 70, 0.05);
+  --shadow-cta: 0 4px 12px rgba(21, 97, 237, 0.16);
 
-  /* ---- 几何 ---- */
+  /* ---- 几何（原型：panel 20 / cta 15 / field 13 / tag 8） ---- */
   --radius-xl: 20px;
-  --radius-lg: 16px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
+  --radius-lg: 20px;
+  --radius-md: 13px;
+  --radius-sm: 9px;
   --pill: 999px;
   --rail: 188px;
   --context: 320px;
   --topbar: 59px;
-  --bottom-nav: 64px;
-  --page-max: 1120px;
+  --bottom-nav: 62px;
+  --page-max: 760px;
 
-  /* ---- 排版 ---- */
+  /* ---- 排版（原型 14px 基准） ---- */
   --font:
     ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
     'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --mono: ui-monospace, SFMono-Regular, 'Cascadia Mono', Menlo, monospace;
   --fs-greeting: 23px;
-  --fs-page-title: 23px;
-  --fs-major-number: 20px;
+  --fs-page-title: 21px;
+  --fs-major-number: 27px;
   --fs-section: 15px;
-  --fs-body: 15px;
+  --fs-body: 14px;
   --fs-secondary: 13px;
-  --fs-meta: 11px;
+  --fs-meta: 12px;
   --fs-label: 13px;
-  --fs-micro: 10px;
+  --fs-micro: 11px;
 
   /* ---- 间距（4pt 标度） ---- */
   --sp-xs: 4px;

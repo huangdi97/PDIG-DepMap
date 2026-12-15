@@ -1,3 +1,45 @@
+> **2026-12-15 · Web 实验室（号卡实验室试用面）**　按 `spec/ui-vnext/INVENTORY_LAB.md`
+> 的隔离原则把实验室能力接到 Web：`web/src/lab/`（model/store/LabPages），「我 → 实验室」显式开关
+> （默认关，`?lab=1` 可开启）+ `#/lab/billing|agenda|trash` 三个路由。订阅与费用（周/月/季/半年/年
+> 推算、月底取当月末、按原币分位聚合、不折算）、日程与提醒（月历 + 手工日期 + 续费推算 + 试用到期 +
+> 匿名 ICS 按天导出）、回收站（订阅移入/恢复 + 维护登记 + 清空）、对象详情实验室区（卡面外观 5 色
+> presentation-only、充值登记/完成保号写实验室日程）。**边界**：示例数据只存本机浏览器
+> `pdig.web.lab.v1`（未加密），不写入加密 vault、不产生提案、不参与 Impact 判定；每页有实验室横幅；
+> 关闭时不渲染任何实验室内容；首页「近期日程（实验室）」仅开关开启时出现。未改 Core/Schema/协议；
+> vault 与实验室数据零共享。验证：web `npm run check` 全绿（typecheck/lint/unit 41——新增 lab-model
+> 10 条：锚点/月底/年度/跨年/分币种/ICS 去重与匿名/validDate 往返）；playwright chromium **59/59**
+> （56 原有 + E2E-L1~L3：默认关闭不渲染、订阅页种子与月份切换、日程/回收站）；build:web 重生成
+> SW 预缓存。对象-订阅关联、提醒提前量/锁屏预览、系统通知接线与多语言预设目录随实验室后续接入；
+> 鸿蒙/iOS 试用页与 Android 实验包状态见上条与 NATIVE_PARITY_MATRIX。
+> **2026-12-15 · Web 呈现层对齐手机原型**　呈现层重做：`web/` 的设计令牌与组件语言改为
+> prototype/ 手机交互稿（R10 浅色消费端）方向——纸面 #f4f7fb、主蓝 #1561ed、白卡 20px 无边框极轻阴影、
+> 41px 字形块、软色标签、白色胶囊筛选、整宽 CTA、深色 toast；顶栏改为「返回 / 页面标题（首页附当天日期）/
+> 遮蔽 / 搜索 / 蓝色加号」的上下文头部，底部五项导航改白玻璃 + 蓝色激活；首页地球（WorldHero）与
+> earth.css 未动。基础设施页新增「全球资产」入口卡；对象详情新增 CSS 渐变卡面/号码面（遮蔽感知）；
+> 计划行与计划页加进度条；「快速添加」入口进顶栏（复用既有 NodeCreateDialog，命令与 fence 不变）。
+> 未改 Core、Schema、协议、导入与提案语义；ContextPanel 暂退（单列版式），组件文件保留。
+> 原型中的订阅与费用 / 日历 / 提醒 / 卡面皮肤 / 充值保号属号卡实验室范围，未在 Web 产品面伪造。
+> 验证：web `npm run check` 全绿（format / lint / typecheck / unit 31 / boundary / remote-assets）；
+> playwright chromium **56/56**（`PW_CHANNEL=chrome` 本机 Chrome）；states + visual 截图证据已更新
+> （`artifacts/web-states/local` 11 张、`web/artifacts/visual` 21 张 + visual-matrix.json）；
+> layout audit 6 档视口全过；core `npm run check` 全绿（网络原语 0 / 生产密钥 0 / UI gate PASS）。
+> 教训：web 构建必须走 `npm run build:web`（重生成 SW 预缓存清单 + 同步地球纹理）——裸 `vite build`
+> 会让离线用例失败，本轮已复现并修复。Firefox / WebKit 本机未跑（未下载 Playwright 浏览器，CI 覆盖）；
+> 新呈现的人眼视觉验收 NOT_RUN（截图材料已就位）。
+> **2026-12-15 · 完整体验交互原型**　[prototype/](../../prototype/README.md) 是独立浏览器演示，沿用 R10 浅色方向与五入口。按[风险分级](../CHANGE_RISK_POLICY.md)与[完成定义](../DEFINITION_OF_DONE.md)分开记录示例验证和原生验收。只用虚构资料和内存状态，刷新即重置。日历可下载匿名样例，导入、通知、锁定和备份只展示流程。未更改原生端、生产数据库、Impact 内核或协议。核心 npm run check 通过 531/531，架构循环 0，网络门禁与密钥扫描通过。手机模板 28 个受保护文件校验通过，构建、4 项投影用例和 4 项静态服务测试通过。浏览器检查覆盖卡片、支付关系、单卡与多项失效、验证清单、换号预览、订阅、日期、导入核对、卡面、记录、遮蔽、排序与回收站。选用 2026-12-15 固定样例日期。Vite 提示单个 JS 包超过 500 kB，离线 HTML 含内嵌图片约 8 MB。
+
+> **2026-12-15 · 号卡实验室**　用户仅授权在独立测试版本提前试用新增能力。分支 `codex/inventory-tools`，基线 `0029f80b`。见[构建和使用说明](../../spec/ui-vnext/INVENTORY_LAB.md)及[平台矩阵](../goals/NATIVE_PARITY_MATRIX.md)。按[风险分级](../CHANGE_RISK_POLICY.md)对提醒的本地密钥存储按 HIGH 复核，并对照[工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md)、[质量门禁](../quality/QUALITY_GATES_V1.md)和[失败处理](../FAIL_CLOSED_AUDIT.md)。未改正式 Schema、加密容器、Impact 传播、关系注册表和确认规则。仅使用合成资料。
+>
+> Android 在 SQLCipher 节点字段的 `inventory_v1` 保存手工资料。写入时核对原记录、挂载对象、引用、槽位与别名，事务保留其他资料字段，冲突拒写。模拟只读，恢复对照逐个去掉一个能力键后重算。用途不自动建边，批量绑定按用户逐项勾选创建 unknown 关系，已存在的关系不降级。路径查看设置深度与分支上限，循环或共享设备不推断独立。跨来源别名只提示用户再次选择，不存账单行。设备、槽位、过期归档和回收站只作用于实验资料。
+>
+> 提醒默认关闭，使用独立 Keystore AES-GCM 密钥保护无对象标识的日期集合。广播接收器不导出、不打开个人库。到期日通知无对象、金额或账号。导出匿名 ICS 需用户确认，只写日期和通用标题。调试包签名 v2 已验证，确认无网络或短信权限。关闭实验开关后重新合并普通 Manifest，包名为 `com.pdig.app`，没有通知权限、重启权限和实验接收器。Android API 36 专用模拟器确认与 `com.pdig.app` 并装。第一轮费用断言发现默认每周会产生多次扣费，改为每月并加严周期与金额断言后，两项新测试及七项相关回归通过。覆盖加密日期存取、重新调度与取消、订阅保存、移除和恢复、费用、逐条绑定、节点跳转和模拟。没有做真实重启送达或第三方日历导入验收。
+>
+> Android 应用单测 304/304，仓库 22/22，Android conformance 161/161。HarmonyOS DevEco 主机 228/228，新加三项，含 159 个可执行一致性用例。鸿蒙实验包已编译未签名，修复了首次构建的预设解码弃用警告并重新打包。复查了 APK 与 HAP 内置的资源字节和包名。iOS 本轮没有 macOS 和 Xcode，未编译，非支付模拟拒绝执行。跨端汇总 `node tools/conformance/run.mjs` 为 FAIL，现有 iOS 报告缺 33 个结果，未将缺失算作实测错误。Oracle 128 项逐字节复现。三端目录规范化后 7 种表单及 201 条预设一致。
+>
+> 本地文件 SHA-256，Android `f247cd60798ffca0f78ee0809e134c7d2e58792b27a0ffaf6a0f3c31d52096ab`，HarmonyOS `4256260e0cbb03548288eb077b486083d4c012e1f2420b273844d2543ccd2a00`。二进制与本机报告不加入 Git，不变更正式发布。核心 `npm run check` 与 `npm run check:full` 均通过，46 个文件 531 项，循环依赖 0、网络原语 0、生产密钥 0。数据库完整性 6/6，覆盖率复跑 531/531，行覆盖率 92.96%，性能 16/16，依赖门禁通过。
+
+> **2026-12-15 · README 使用指引**　文档低风险变更。[首页](../../README.md) 以一张卡的直扣与钱包扣款为例说明如何手录、反查、模拟注销和验证，补充号码与导入流程。明确 Web 示例、Android 两种调试包与源码的区别。构建 vNext 时需同时传入两个 Gradle 参数，省略时会进入旧界面。未更改应用、规范或发布配置。核对了 30 个仓库内链接、5 张图片、Web 演示与 APK 下载入口，检查了 390 和 1280 像素宽的本地预览。`core/ npm run check` 通过，46 个文件共 531 项测试，密钥扫描发现 0 项。未新增平台验收结论。
+
 > **2026-12-15 · Android 号卡盘点实现**　基于 `origin/main@d17920be`，使用 Kotlin / Compose production vNext。按 [变更风险](../CHANGE_RISK_POLICY.md) 中的仓库与导入流程要求复核，另覆盖提案、关系与隐私边界。遵循 [工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md) 和 [质量门禁](../quality/QUALITY_GATES_V1.md)。未更改 Schema、协议、指纹、影响规则和关系注册表。
 >
 > 使用入口见 [号卡盘点契约](../../spec/ui-vnext/CARD_INVENTORY.md)。现在页新增号码与卡片入口、按日期和类型查看维护日程。记一条可按账户或服务批量建立昵称，继续逐条记录关系。详情可双向查已确认的扣款路径，卡片支持换卡、到期、模拟注销及恢复进行中的计划。来源和核对清单不再截断。

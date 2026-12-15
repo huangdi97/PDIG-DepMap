@@ -27,16 +27,9 @@ export function FindingsView(): ReactNode {
 
   return (
     <div className="stack" data-testid="findings-view">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">发现</p>
-          <h1>已确认关系派生出的边界</h1>
-          <p className="page-lede">
-            这些条目全部来自 Core 的 InfrastructureFindings
-            规则；未记录的信息保持未知，不会被补成结论。
-          </p>
-        </div>
-      </header>
+      <p className="page-lede">
+        这些条目全部来自 Core 的 InfrastructureFindings 规则；未记录的信息保持未知，不会被补成结论。
+      </p>
 
       {data.findings.length === 0 ? (
         <EmptyState

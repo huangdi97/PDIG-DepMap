@@ -11,6 +11,9 @@ export type Route =
   | { name: 'records' }
   | { name: 'import' }
   | { name: 'me' }
+  | { name: 'lab-billing' }
+  | { name: 'lab-agenda' }
+  | { name: 'lab-trash' }
 
 export const PRIMARY_ROUTES = ['now', 'infrastructure', 'change', 'records', 'me'] as const
 
@@ -32,6 +35,12 @@ export function parseHash(hash: string): Route {
       return { name: 'me' }
     case 'findings':
       return { name: 'findings' }
+    case 'lab': {
+      const page = second ?? 'billing'
+      if (page === 'agenda') return { name: 'lab-agenda' }
+      if (page === 'trash') return { name: 'lab-trash' }
+      return { name: 'lab-billing' }
+    }
     default:
       return { name: 'now' }
   }
@@ -68,6 +77,10 @@ export function primaryKeyOf(route: Route): (typeof PRIMARY_ROUTES)[number] {
     case 'records':
       return 'records'
     case 'me':
+      return 'me'
+    case 'lab-billing':
+    case 'lab-agenda':
+    case 'lab-trash':
       return 'me'
     case 'now':
     case 'findings':

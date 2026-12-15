@@ -1,180 +1,139 @@
-# PDIG / DepMap — 个人数字依赖图
+# PDIG · 个人数字依赖图
 
-> 换卡、换号、换邮箱、注销账户之前，先看清三件事：哪些账户与支付路径会受影响、哪些关系还没被确认、应该先处理什么。
+**注销这张卡前，哪些扣款得先改？停用副号后，哪些账户可能找不回来？**
 
-这个仓库不是记账软件，也不是密码管理器。它只做一件事：把你**亲手确认过**的数字依赖记下来；当你想动其中任何一环时，如实告诉你影响面——不确定的部分保持"未知"，不替你猜。
+把手机号、银行卡和关联的账户、服务记在一起，平时查绑定、看保号和续费日期。换卡或换号前，PDIG 会根据你确认过的关系列出清单，方便你逐项处理和验证。
 
-两条边界先说死：
+[**在线演示**](https://huangdi97.github.io/PDIG-DepMap/app/?demo=1) · [**下载 Android APK**](https://github.com/huangdi97/PDIG-DepMap/releases/latest/download/PDIG-Android-Production-debug.apk) · [所有版本](https://github.com/huangdi97/PDIG-DepMap/releases)
 
-- 不会从账单里"推断"出你必须处理什么。机器只能提出可能性，判断权在你。
-- 默认不联网、不需要账号、没有遥测；**唯一出站**是你自己选择并填写的 WebDAV 端点，且只发送已加密的备份文件（见「隐私与网络」）。
+无需注册 PDIG 账户。数据默认保存在本机，无广告、无遥测。**不用导入账单，也可以从一张卡开始。**
 
----
+## 先试一次模拟销卡
 
-## 装上或打开就能看
+假设你的云盘和音乐会员都用「日常卡」续费。云盘直接扣卡，音乐会员通过微信扣款。销卡前，分别去哪里改？
 
-| 入口                                                         | 是什么                                                                 | 现在能到什么程度                   |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------- | ---------------------------------- |
-| [Releases] → `PDIG-Android-vNext-Production-Debug-<sha>.apk` | **真实产品面**：本地加密库、真实导入 → 提案 → 确认、真实变更计划与验证 | debug 签名，可自装；未做真机验收   |
-| 同一个 Releases 页 → `…Preview-<sha>.apk`                    | 视觉 / 触感评审包，合成参考数据，不连接也不写入你的数据                | 每个 HEAD 唯一包名，可与上一版并存 |
-| <https://huangdi97.github.io/PDIG-DepMap/>                   | 浏览器参照实现：同一套语义在 Web 上跑一遍                              | 由 `main` 上的构建自动发布         |
-| `spec/`                                                      | Canonical 真相源（Domain / Schema / 影响语义 / UI 契约）               | 三端实现不得自行改变语义           |
+| 你确认过的付款路径              | 先去哪里核对                                       |
+| ------------------------------- | -------------------------------------------------- |
+| 日常卡 → 云盘                   | 打开云盘的续费设置，查看绑定的银行卡。             |
+| 日常卡 → 微信 · 个人 → 音乐会员 | 查看微信账户的付款来源，再核对音乐会员的扣款约定。 |
 
-两个 APK 的 applicationId 不同（`com.pdig.app` / `com.pdig.app.preview.p<sha>`），可以同时装在手机上。两者都是 debug 签名产物，**不是商店发布包**。
+在 Android 新版界面（vNext）里，用这张「日常卡」试一遍。
 
-[Releases]: https://github.com/huangdi97/PDIG-DepMap/releases
+1. **添加卡片、账户和服务。** 在「现在 → 记一条」选择「支付工具」，添加「日常卡」。再添加一个账户「微信 · 个人」和两个服务「云盘」「音乐会员」。账户和服务支持批量盘点，每行一个名称。
+2. **记录关系。** 在「我的卡片 → 日常卡 → 添加关系」中，把日常卡记为微信的「资金来源」，再记录日常卡与云盘的「商户 / 扣款约定」。最后打开微信账户详情，添加它与音乐会员的扣款约定。拿不准是否必需，就保留「未知」。
+3. **查看扣款路径。** 回到卡片详情，展开「查绑定与付款路径」。也可以从音乐会员详情反查，看看它经过哪个账户、关联哪张卡。
+4. **模拟变更。** 在卡片详情的「变更」下选择「注销银行卡」。也可以选择「更换支付卡」或「银行卡到期检查」。在对应服务里实际处理后，回到计划记录完成情况，核实生效后再标为已验证。
 
-### 直接下载（不用管 tag）
+> Android 默认遮蔽敏感信息。若无法辨认卡片或选择对象，可在「我 → 隐私与偏好」检查遮蔽设置。PDIG 不会代你解绑、扣款或销卡。**即使清单为空，也可能有尚未记录的绑定。**
 
-[**下载 production APK**](https://github.com/huangdi97/PDIG-DepMap/releases/latest/download/PDIG-Android-Production-debug.apk) —— 这条链接固定不变，永远指向最新一版。
+## 号码和卡片多了，怎么整理？
 
-> 需要说明的是：GitHub 的 `latest` **只解析非 prerelease 的 release**（早先标的 `--prerelease`，所以这条链接一度是 404）。
-> 现在 release 标记为 latest 仅仅是为了让直链稳定；版本本身仍是 debug 签名的评估包，未做真机验收，也不是 `STORE_READY`。
+- **查副号。** 从「现在 → 我的号码」打开号码详情，查看哪些账户用它登录或找回密码。银行留过这个号码，也可能只是用来接收通知。
+- **看日程。** 在「现在」展开「号卡日程」，按日期查看已记录的保号、套餐续费和用卡事项。若已记录日程却看不到，请检查「我 → 隐私与偏好 → 显示即将到来」。
+- **区分同平台账户。** 批量盘点时用「微信 · 个人」「微信 · 工作」这样的昵称区分。批量新建只保存对象，绑定关系逐条确认。
 
-> 为什么 release 页面的 URL 里一定有 tag：GitHub 的 Release 必须绑定一个 tag，tag 是版本锚点，历史版本靠它定位，所以每个 release 都在 `/releases/tag/<tag>` 下。
-> 但 `releases/latest/download/<固定文件名>` 由 GitHub 解析到最新的、既非 draft 也非 prerelease 的 release；文件名固定，因此可以不写 tag 而长期有效 —— 上面那条就是。
-> 每版 release 里同时保留带 sha 的文件名，便于核对具体是哪一版。
+## 已有账单，怎么减少手工录入？
 
-### 界面上是什么样
+在 Android 打开「我 → 建立基础设施 → 文件导入」。选择文件后，按提示重新验证身份即可预览。支持微信、支付宝账单、通用 CSV 和 OFX/QFX。通用 CSV 需核对列映射。
 
-> 以下截图来自 `?demo=1` 的示例现实，不是任何人的真实数据。
+1. **核对卡片和服务。** 不同账单里的「甲行储蓄卡」和「甲行（0427）」可以指向同一张手录卡。两张卡尾号相同也不会自动合并。无法辨认的条目先选「暂缓」，以后可以重新导入。
+2. **核对付款路径。** 每批选择直接付款或经一个已有账户付款。多个钱包分批处理。确认导入后，到「我 → 待复核」分别核对付款来源和商户扣款约定。
+3. **只确认仍然成立的关系。** 一次消费只能说明曾经付过款。只有你能确认当前依赖并将其标为「必需」，系统不会凭单笔消费生成「必须处理」的结论。
 
-| 变更中心                                                         | 导入与提案                                                             |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![变更中心：已分析的计划、影响与待验证项](docs/media/change.jpg) | ![导入：文件只在本地解析，产出等待你确认的提案](docs/media/import.jpg) |
-| ![现在：地球、地区胶囊与「需要处理」](docs/media/now.jpg)        | ![地区视角：只收敛已确认的对象](docs/media/region.jpg)                 |
+![账单产生待复核的建议，用户确认关系后才能用于影响分析，完成与验证分别记录](docs/media/flow.svg)
 
----
+## 选哪个版本？
 
-## 它回答的问题长什么样
+| 入口                                                                                                                             | 适合做什么                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [Web 示例](https://huangdi97.github.io/PDIG-DepMap/app/?demo=1)                                                                  | 免安装，用示例数据了解变更计划和待复核流程。下方截图来自 Web 示例。                     |
+| [Android Production 调试包](https://github.com/huangdi97/PDIG-DepMap/releases/latest/download/PDIG-Android-Production-debug.apk) | 在本机建档、导入、确认关系和建立计划。包名为 `com.pdig.app`。                           |
+| [Android Preview 包](https://github.com/huangdi97/PDIG-DepMap/releases)                                                          | 在发布附件中选择文件名带 `Preview` 的 APK。只使用合成数据，可与 Production 包同时安装。 |
 
-以"这张卡要换了"为例，完整链路是这样的：
+两个 APK 都是调试签名的评估包，要求 Android 8.0 或更高版本，尚未完成真机和商店验收。下载链接指向最近发布的版本，可能还不包含 `main` 上的新功能。可在发布页核对 `build source` 和 `SHA256SUMS.txt`。
 
-1. **建立基础设施** —— 导入一份账单（CSV + 显式列映射）。系统只产出**提案**：它认为这一行可能意味着什么。
-2. **你逐条确认** —— 只有你点过的东西才成为依赖；机器永远不能把任何一条标成"必需"。
-3. **建一个变更计划** —— 选择"更换 / 注销这张卡"，系统沿已确认的关系做影响模拟。
-4. **看影响面** —— 哪些账户的支付路径会断、哪些只是"未知"、哪些需要先解绑再换。
-5. **执行并验证** —— 计划里每一步可以被标记完成，但"完成"不等于"已验证"，两者永远分开记账。
+上述号卡盘点流程以 Android vNext 为准。Web、iOS、HarmonyOS 的功能和界面各有差异，具体见[平台对照表](docs/goals/NATIVE_PARITY_MATRIX.md)和[原生端验证记录](docs/goals/NATIVE_MIGRATION_STATUS.md)。
 
-![数据流：账单 → 观测 → 提案 →（你确认）→ 依赖事实 → 影响面 → 执行；完成 ≠ 已验证](docs/media/flow.svg)
+| Web · 变更中心                                           | Web · 导入与复核                                 |
+| -------------------------------------------------------- | ------------------------------------------------ |
+| ![查看变更计划、影响和待验证事项](docs/media/change.jpg) | ![导入文件后核对关系建议](docs/media/import.jpg) |
 
-这张图就是产品的边界：左边是机器能看见的，中间那道蓝色虚线只有你能过，右边才是现实。`required`、"必须处理"永远长在右边。
+<details>
+<summary>查看 Web 首页和地区视图</summary>
 
----
+| 现在                                              | 地区视图                                         |
+| ------------------------------------------------- | ------------------------------------------------ |
+| ![首页的地球视图与待处理事项](docs/media/now.jpg) | ![从地区查看已确认的对象](docs/media/region.jpg) |
 
-## 四条不变量（是系统约束，不是口号）
+</details>
 
-1. **Observation ≠ Dependency** —— 账单里出现过一次，不等于你现在依赖它。
-2. **Proposal ≠ Reality** —— 机器只能提出"可能意味着什么"，只有人能把它变成事实。
-3. **记录缺失 ≠ 现实中不存在** —— 没记录的部分保持未知，系统不补、不猜、不吓唬你。
-4. **done ≠ verified**；且 **`required` 只能由人确认** —— 任何"必须处理"的结论都必须能追溯到已确认的现实状态，置信度、模糊商户匹配、单笔观测都不能直接产生它。
+### 号卡实验室（独立测试版）
 
----
+在 `codex/inventory-tools` 分支单独构建。Android 包名 `com.pdig.app.inventory`，可和上面的版本并装，首次启动是空库。实验功能还没有并入正式版。请先用虚构资料试用。
 
-## 跑起来
+1. 打开「现在 → 号卡实验室」。默认遮蔽时，先在「我 → 隐私与偏好」确认是否关闭遮蔽。通过「录入对象」添加号码、银行卡和服务。
+2. 在「资料」给号码添加实体 SIM 或 eSIM，记录设备昵称、槽位、激活期限、用途、套餐和保号记录。需要到期归档时主动选择「是」。不要输入激活码、卡片密钥或完整银行卡号。
+3. 给银行卡添加订阅，填入**首次扣费日**和周期。到「费用」切换月份，查看每张卡按原币汇总的预计扣费。试用结束单独显示。金额来自手工登记。
+4. 在「批量绑定」逐项勾选已经核实的关系。到「关系图」点选节点查看上下游，再到「模拟」同时选择多个对象及能力，比较单独恢复其中一项后的结果。账单别名只会在导入时提示候选。
+5. 「提醒」可开启匿名通知，或将未来一年的日期导出为 `.ics`。日历文件可由其他应用读取，只含日期和通用标题。「回收站」只恢复实验资料，移除实验资料不会解绑账户。
 
-### Web（最快看到东西）
+[构建步骤、通知限制和各端范围](spec/ui-vnext/INVENTORY_LAB.md) · Android 为加密本机试用，鸿蒙和 iOS 试用页只在内存保存数据。
+
+## 数据和备份
+
+- Android 将个人资料保存在本地加密数据库中。导入时在内存中解析账单，不长期保存逐笔流水。保留用于去重的指纹、证据摘要、导入与复核状态，以及你确认的对象和关系。
+- 备份采用加密的 [`.depmap` 格式](spec/security/depmap-container-v1.json)。更换设备或卸载应用前，请先备份并妥善保管备份口令。
+- 如需把备份放到自己的服务器，可在「我 → 隐私与偏好 → 我的 WebDAV」配置[自备端点](spec/sync/webdav-v1.md)。只有你主动操作时才会传输加密备份，不在后台同步。服务器仍能看到连接 IP、传输时间和文件大小。
+- 提交问题时请使用合成示例，勿附真实账单、完整卡号、验证码或备份口令。参见[安全说明](SECURITY.md)和[隐私政策草案](docs/legal/PRIVACY_POLICY_DRAFT.md)。
+
+## 本地运行
+
+以下命令分别从仓库根目录执行。Web 和核心检查需要 Node.js 22.5+ 和 npm，Android 需要 JDK 21 和 Android SDK 36。
+
+### Android vNext
+
+```bash
+cd android
+sh gradlew -PpdigProductionUiGeneration=vnext -PpdigProductionVNextCutoverApproved=true :app:testProductionDebugUnitTest :app:assembleProductionDebug
+```
+
+Windows PowerShell 下将 `sh gradlew` 换成 `.\gradlew.bat`。省略两个 `-P` 参数会使用旧版生产界面。构建后查找 `app-production-debug.apk`，输出目录规则见 [Android 工程配置](android/settings.gradle.kts)。
+
+### Web
 
 ```bash
 cd web
 npm ci
-npm run dev        # http://localhost:5173/?demo=1   （?demo=1 载入示例现实，不写生产库）
-npm run check      # format + lint + typecheck + vitest + boundary + remote-asset 门禁
-npm run e2e:chromium
-npm run build:web  # 生成 website/app，即 gh-pages 上那份静态产物
+npm run dev
 ```
 
-Web 端刻意没有 GPU / WebGL：地球是一张离线烘焙好的球体图（由 Android 着色器移植生成），地区连线用 SVG 画。
+在终端显示的本地地址后加 `?demo=1` 即可进入示例。另开终端在 `web/` 下执行 `npm run check` 检查代码，或执行 `npm run build:web` 生成 `website/app/`。
 
-### Android（产出可安装 APK）
+### 核心检查与跨端一致性
 
 ```bash
-cd android
-./gradlew :app:testDebugUnitTest :app:assembleDebug     # 前置：JDK 21 + Android SDK 36
-./gradlew :app:assembleProductionDebug                  # 真实产品面（production flavor）
+cd core
+npm ci
+npm run check
+cd ..
+node tools/codegen/generate.mjs --check
+node tools/conformance/run.mjs
 ```
 
-也可以直接从 [Releases] 下载现成包。
+一致性工具读取 `conformance/reports/` 中各端已有的报告。缺少报告的端显示 `NOT_RUN`。要生成 Android 报告，先在 `android/` 下运行 `sh gradlew :core:test :conformance:run`。
 
-### 一致性与门禁
+## 代码与文档
 
-```bash
-node tools/codegen/generate.mjs --check   # spec → Kotlin/Swift/ArkTS 枚举是否与 spec 一致
-node tools/conformance/run.mjs            # 三端 conformance；结果写到 conformance/reports/*.json（不入库）
-cd core && npm run check                  # legacy TS 参照实现的完整门禁
-```
+| 你想了解           | 从这里开始                                                                                                                                          |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 产品设计与使用场景 | [设计母版](docs/design/CANONICAL_DESIGN.md) · [号卡盘点契约](spec/ui-vnext/CARD_INVENTORY.md) · [后续方向](docs/ops/FUTURE.md)                      |
+| 代码结构           | [Android](android/) · [iOS](ios/) · [HarmonyOS](harmony/) · [Web](web/) · [桌面参考端](desktop/) · [平台安全层](platforms/)                         |
+| 共享规则与测试     | [规范](spec/README.md) · [测试样例](fixtures/) · [一致性清单](conformance/CONFORMANCE_MANIFEST.json) · [质量检查](docs/quality/QUALITY_GATES_V1.md) |
+| 进展与限制         | [开发状态](docs/status/WORK_STATUS.md) · [外部阻塞](docs/status/BLOCKERS.md) · [历史文档](docs/HISTORY.md)                                          |
+| 参与开发           | [贡献指南](CONTRIBUTING.md) · [工程约定](AGENTS.md) · [工程标准](docs/ENGINEERING_STANDARDS.md) · [完成定义](docs/DEFINITION_OF_DONE.md)            |
 
-`conformance/reports/` 每次运行重新生成，所以仓库里不保存它——历史结果请查对应 CI run。
-
----
-
-## 当前状态（照 CI 说，不照愿望说）
-
-| 端                          | 代码     | 构建                      | 自动化测试                                     | 真机 / 设备                                         |
-| --------------------------- | -------- | ------------------------- | ---------------------------------------------- | --------------------------------------------------- |
-| Android（Kotlin / Compose） | 有       | CI `assembleDebug`        | JVM 单测 + conformance；模拟器像素证据 4 组    | 未做真机验收                                        |
-| iOS（Swift / SwiftUI）      | 有       | CI 内 macOS 构建          | Swift 测试；模拟器 XCUITest（iPhone + iPad）   | 未做真机验收                                        |
-| HarmonyOS（ArkTS / ArkUI）  | 有       | CI 只做静态校验（无 SDK） | 容器 golden 向量 / 语义镜像 / 第三方哈希       | CI 未构建、未运行；历史本机构建见 `docs/HISTORY.md` |
-| Web（React / TypeScript）   | 有       | `npm run build`           | vitest + Playwright（chromium）                | 浏览器，不是设备                                    |
-| `core/`（旧 TS 域）         | 冻结参照 | —                         | 全量门禁（含 property / mutation / db 完整性） | 只作行为 Oracle，不再前进                           |
-
-状态词表：`IMPLEMENTED` → `COMPILED` → `TESTED` → `DEVICE_VERIFIED` → `STORE_RELEASE`，不得越级，也不得把"理论支持"写成"已验证"。**目前没有任何一端达到 `STORE_RELEASE`。**
-
----
-
-## 仓库结构
-
-| 路径             | 角色                                                                                                                              |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `spec/`          | **Canonical 真相源**：domain / schema / security / 影响语义 / UI 契约                                                             |
-| `fixtures/`      | 三端共享的 golden fixtures                                                                                                        |
-| `conformance/`   | 一致性清单；`reports/` 由 runner 生成，不入库                                                                                     |
-| `tools/`         | `codegen`（spec → 三端枚举）与 conformance runner                                                                                 |
-| `android/`       | Kotlin + Compose 应用（`app/` UI、`core/` 领域、`repos/` 适配）                                                                   |
-| `platforms/`     | 平台安全层：Android AAR（crypto / SQLCipher）、iOS `Package.swift`、Harmony ArkTS                                                 |
-| `ios/`           | Swift + SwiftUI 应用与 XCUITest                                                                                                   |
-| `harmony/`       | ArkTS + ArkUI 应用（DevEco Stage 模型）                                                                                           |
-| `web/`           | 浏览器参照实现，同一套语义在 Web Worker 里跑                                                                                      |
-| `desktop/`       | Compose Desktop 参考端                                                                                                            |
-| `core/`          | **LEGACY_REFERENCE**：旧 TypeScript 域实现 + 全量门禁，作行为 Oracle                                                              |
-| `app/`           | **LEGACY_REFERENCE**：旧 uni-app x 版本，只作行为对照，不随生产演进                                                               |
-| `store/`         | 商店文案与隐私披露矩阵                                                                                                            |
-| `website/`       | gh-pages 发布产物（由 `web` 构建生成）                                                                                            |
-| `local_private/` | 只放了一个 README —— 真实账单永不入库                                                                                             |
-| `docs/`          | 分主题材料：`design/` `goals/` `status/` `quality/` `platform/` `legal/` `ops/`；轮次报告不入库，见 [HISTORY.md](docs/HISTORY.md) |
-
-**变更顺序强制**：改 `spec/` → 重新生成 `fixtures/` 与 conformance 期望 → 改三端实现 → 跑 conformance → 更新 parity matrix。任何一端都不得先改行为再补规范。
-
----
-
-## 隐私与网络
-
-- **默认无后端、无账号、无遥测、无广告、无云同步**（`AGENTS.md` §16）。
-- **唯一的出站**：你可以选填一个**自己的** WebDAV 地址（坚果云、Nextcloud、群晖等），把**已加密的 `.depmap`** 传上去或取回来。它必须满足 `spec/sync/webdav-v1.md`：只发密文、只在点击时发生、端点只由你填写、冲突不自动解决、凭据进系统密钥库。要不要用、用哪个都是你的决定，随时可以不用。
-- 端点方能看到的是密文大小、传输时间和你当时的 IP —— 它解不开内容（口令不出设备），但它确实知道"发生过一次传输"。这一点不打算含糊。
-- 数据只在设备本地：Android / iOS 用 SQLCipher + Keystore / Keychain，Harmony 用 ArkData 加密 + HUKS。
-- 导入的账单只存在于内存会话，结束即销毁；持久化的只有指纹、证据摘要和你确认过的图实体。
-- 日志里不出现原始账单行、来源流水号、密钥材料、解密后的容器内容。
-- `.depmap` 容器：Argon2id v19 → 32 字节密钥 → AES-256-GCM，AAD 用 RFC 8785 JCS；V1 不允许静默变更。
-- 浏览器端只写你自己的浏览器存储；`?demo=1` 的示例现实与真实库完全隔离。
-
----
-
-## 文档
-
-仓库只保留长期有效的东西：治理规则、产品语义、当前目标与状态、仍然生效的契约与运行手册。轮次报告、审计快照、交接文档**不进仓库**（`AGENTS.md` §26）——想追溯用 git 历史，或看 [docs/HISTORY.md](docs/HISTORY.md) 里已移除文档的索引与取回命令。
-
-- [AGENTS.md](AGENTS.md) —— 给 AI / 贡献者的长期工程约束（**先读它**）
-- [CANONICAL_DESIGN.md](docs/design/CANONICAL_DESIGN.md) —— 产品与语义的权威定义（技术栈部分已被 AGENTS §24.5 覆盖）
-- [GOAL_MVP01.md](docs/goals/GOAL_MVP01.md) · [GOAL_PDIG_NATIVE_MIGRATION.md](docs/goals/GOAL_PDIG_NATIVE_MIGRATION.md) —— 当前交付目标与原生迁移计划
-- [WORK_STATUS.md](docs/status/WORK_STATUS.md) —— 进展与证据（每轮更新）；[BLOCKERS.md](docs/status/BLOCKERS.md) —— 真正的外部阻塞
-- [NATIVE_MIGRATION_STATUS.md](docs/goals/NATIVE_MIGRATION_STATUS.md) · [NATIVE_PARITY_MATRIX.md](docs/goals/NATIVE_PARITY_MATRIX.md) —— 三端迁移与一致性现状
-- [QUALITY_GATES_V1.md](docs/quality/QUALITY_GATES_V1.md) —— Q0–Q19 门禁清单；[SECURITY.md](SECURITY.md) · [PRIVACY_POLICY_DRAFT.md](docs/legal/PRIVACY_POLICY_DRAFT.md)
-- [FUTURE.md](docs/ops/FUTURE.md) —— 想做但**现在不做**的事（先写这里，不要写代码）
-- [CONTRIBUTING.md](CONTRIBUTING.md) —— 提交与同步约定
-
----
+PDIG 的项目代号是 DepMap。跨端行为以 `spec/` 为准。修改时先更新规范和测试样例，再改原生实现、运行一致性检查并更新平台对照表。`core/` 和 `app/` 保留为旧版行为参照。
 
 ## 许可
 
-本项目采用 **MIT**，完整文本见 [LICENSE](LICENSE)。决策与取舍（包括"MIT 没有明示专利条款"这一点）记录在 [LICENSE_DECISION.md](docs/legal/LICENSE_DECISION.md)。第三方组件与内嵌地球纹理（NASA 公有领域影像）的来源见 [THIRD_PARTY_NOTICES.md](docs/legal/THIRD_PARTY_NOTICES.md) 与 `spec/ui-vnext/assets/ASSET_MANIFEST.json`。
+[MIT](LICENSE) · [许可说明](docs/legal/LICENSE_DECISION.md) · [第三方组件与地球纹理来源](docs/legal/THIRD_PARTY_NOTICES.md)

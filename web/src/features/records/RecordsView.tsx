@@ -98,18 +98,12 @@ export function RecordsView(): ReactNode {
 
   return (
     <div className="stack" data-testid="records-view">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">记录</p>
-          <h1>证据与判断，不是流水</h1>
-          <p className="page-lede">
-            这里记录的是 PDIG
-            保存的证据与判断（变更、完成、验证、到期、来源新鲜度），不是交易流水：没有金额、没有逐笔交易、没有对方账号。
-            三个时间彼此独立；Core
-            没有记录的发生时间会明确显示「发生时间未记录」，不会用完成时间或当前时间填充。
-          </p>
-        </div>
-      </header>
+      <p className="page-lede">
+        这里保存的是证据与判断，不是流水：PDIG
+        记录变更、完成、验证、到期、来源新鲜度这些证据（不是交易流水）：没有金额、没有逐笔交易、没有对方账号。
+        三个时间彼此独立；Core
+        没有记录的发生时间会明确显示「发生时间未记录」，不会用完成时间或当前时间填充。
+      </p>
 
       <section className="facts-row" aria-label="记录计数">
         <div className="fact">

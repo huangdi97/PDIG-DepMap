@@ -6,7 +6,9 @@ import importPipelineHostTest from './ImportPipelineHost.test';
 import coreJourneyHostTest from './CoreJourneyHost.test';
 import identityAnchorProfileHostTest from './IdentityAnchorProfileHost.test';
 import regionFactsHostTest from './RegionFactsHost.test';
+import inventoryLabHostTest from './InventoryLabHost.test';
 export default function testsuite() {
+  inventoryLabHostTest();
   conformanceHostTest();
   domainHostTest();
   persistenceHostTest();

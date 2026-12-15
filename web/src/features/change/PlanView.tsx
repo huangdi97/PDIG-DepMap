@@ -97,6 +97,13 @@ export function PlanView({ planId }: { planId: string }): ReactNode {
           </Badge>
           <Badge tone="neutral">readiness: {detail.readiness}</Badge>
         </div>
+        <span className="track" aria-hidden="true">
+          <i
+            style={{
+              width: `${summary.actionCount > 0 ? Math.round((100 * summary.doneCount) / summary.actionCount) : 0}%`,
+            }}
+          />
+        </span>
       </header>
 
       {stale ? (

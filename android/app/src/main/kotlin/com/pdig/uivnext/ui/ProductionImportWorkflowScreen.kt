@@ -141,6 +141,7 @@ internal fun ProductionImportWorkflowScreen(
     val preview = workflow.importPreview
     val choices = remember(preview, app.privacyMask) { ImportChoices() }
     val objects = session.dataSource.productionSnapshot()?.objects.orEmpty().filter { app.canIdentify(it.id) }
+    val aliases = session.labContainer?.let { inventoryExtension?.aliases(it) }.orEmpty()
     val selection = choices.selection()
     val selectedCount = remember(preview, selection) {
         preview?.observations?.count(selection::includes) ?: 0
@@ -332,6 +333,11 @@ internal fun ProductionImportWorkflowScreen(
                     }
                     items(labels.size, key = { "$kind:${labels[it]}" }) { index ->
                         val label = labels[index]
+                        val suggestion = options.singleOrNull { obj ->
+                            aliases[obj.id].orEmpty().any { it.equals(label.trim(), ignoreCase = true) }
+                        }
+                        if (suggestion != null) androidx.compose.material3.Text(
+                            "已记录别名 · 建议核对 " + suggestion.pickerLabel(app) + "，请手动选择")
                         ImportChoice(label, map[label], map.containsKey(label), options, app, !workflow.busy) { decided, id ->
                             if (decided) map[label] = id else map.remove(label)
                         }
