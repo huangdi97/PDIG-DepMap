@@ -212,9 +212,10 @@ private fun ProductionContent(
         return
     }
 
+    session.labContainer?.let { inventoryExtension?.sync(it, snapshot, app.realityRefreshVersion) }
     when (app.screen) {
         VScreen.NOW -> ProductionNow(
-            app, snapshot, inventory, findings, session.dataSource.productionRecords(), modifier,
+            session, app, snapshot, inventory, findings, session.dataSource.productionRecords(), modifier,
         )
         VScreen.INFRASTRUCTURE, VScreen.OVERVIEW ->
             ProductionInfrastructure(app, snapshot, inventory, findings, modifier)
@@ -298,6 +299,7 @@ private fun ProductionQuickRecord(onClick: () -> Unit) {
 
 @Composable
 private fun ProductionNow(
+    session: ProductionVNextSession,
     app: VAppState,
     snapshot: VNextProductionSnapshot,
     inventory: ProductionConsumerInventory,
@@ -323,6 +325,7 @@ private fun ProductionNow(
             ProductionCategoryEntry("我的卡片", inventory.counts.paymentAssets, "扣款与变更", true,
                 { app.navigate(VScreen.CARDS) }, Modifier.weight(1f))
         }
+        session.labContainer?.let { inventoryExtension?.entry(session, snapshot, it) }
         ProductionWorldContext(app, snapshot, inventory)
 
         // 记录优先：一键进入手工记录（默认「支付工具」），不必先穿过「建立基础设施」。

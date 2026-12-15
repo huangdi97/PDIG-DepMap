@@ -92,6 +92,7 @@ fun SettingsScreen(nav: NavController) {
                         try {
                             AppContainer.reset()
                             DatabaseKeyStore.clear(context)
+                            com.pdig.uivnext.ui.inventoryExtension?.clear(context)
                             // deleteDatabase 在 SQLCipher 直接打开的文件上可能静默失败
                             // （L-37 设备实测），补一层直接删文件（含 WAL/SHM/journal）。
                             context.deleteDatabase("pdig.db")

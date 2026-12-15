@@ -41,6 +41,7 @@ internal data class ProductionVNextSession(
     val appState: VAppState,
     val dataSource: VNextRuntimeDataSource,
     val authorities: ProductionVNextAuthorities? = null,
+    val labContainer: AppContainer? = null,
     val hostActions: ProductionVNextHostActions = ProductionVNextHostActions(),
 ) {
     init {
@@ -73,6 +74,7 @@ internal fun createProductionVNextSession(
             maintenance = AppContainerVNextMaintenanceActionGateway(appContainer),
             import = AppContainerVNextImportAuthority(appContainer),
         ),
+        labContainer = if (com.pdig.uivnext.ui.inventoryExtension != null) appContainer else null,
         hostActions = hostActions,
     )
 }
