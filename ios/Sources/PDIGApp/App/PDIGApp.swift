@@ -24,10 +24,21 @@ struct PDIGApp: App {
         // 导致注入被丢弃。必须在视图安装后的真实 session 上执行。
     }
 
+    private var inventoryLab: Bool {
+        #if DEBUG
+        return CommandLine.arguments.contains("--inventory-lab") &&
+            Bundle.main.bundleIdentifier == "com.pdig.depmap.inventory"
+        #else
+        return false
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
-                if CommandLine.arguments.contains("--uitest-vnext") {
+                if inventoryLab {
+                    InventoryLabView()
+                } else if CommandLine.arguments.contains("--uitest-vnext") {
                     // Simulator-only Reference Preview. This deliberately does
                     // not claim Production Reality authority or bypass the
                     // product LockGate for a production session.
@@ -38,6 +49,7 @@ struct PDIGApp: App {
                 }
             }
             .onAppear {
+                guard !inventoryLab else { return }
                 // XCUITest legacy demo mode: inject the historical N4 demo graph.
                 if CommandLine.arguments.contains("--uitest-demo") ||
                     CommandLine.arguments.contains("--uitest-production-vnext") {
