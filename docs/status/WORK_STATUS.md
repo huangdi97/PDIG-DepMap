@@ -1,3 +1,5 @@
+> **2026-12-15 · README 使用指引**　文档低风险变更。[首页](../../README.md) 以一张卡的直扣与钱包扣款为例说明如何手录、反查、模拟注销和验证，补充号码与导入流程。明确 Web 示例、Android 两种调试包与源码的区别。构建 vNext 时需同时传入两个 Gradle 参数，省略时会进入旧界面。未更改应用、规范或发布配置。核对了 30 个仓库内链接、5 张图片、Web 演示与 APK 下载入口，检查了 390 和 1280 像素宽的本地预览。`core/ npm run check` 通过，46 个文件共 531 项测试，密钥扫描发现 0 项。未新增平台验收结论。
+
 > **2026-12-15 · Android 号卡盘点实现**　基于 `origin/main@d17920be`，使用 Kotlin / Compose production vNext。按 [变更风险](../CHANGE_RISK_POLICY.md) 中的仓库与导入流程要求复核，另覆盖提案、关系与隐私边界。遵循 [工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md) 和 [质量门禁](../quality/QUALITY_GATES_V1.md)。未更改 Schema、协议、指纹、影响规则和关系注册表。
 >
 > 使用入口见 [号卡盘点契约](../../spec/ui-vnext/CARD_INVENTORY.md)。现在页新增号码与卡片入口、按日期和类型查看维护日程。记一条可按账户或服务批量建立昵称，继续逐条记录关系。详情可双向查已确认的扣款路径，卡片支持换卡、到期、模拟注销及恢复进行中的计划。来源和核对清单不再截断。
