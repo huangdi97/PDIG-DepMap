@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useRuntime } from './store.tsx'
 import { primaryKeyOf, useRoute } from './routes.ts'
 import { AppShell } from './shell/AppShell.tsx'
-import { ContextPanel } from './shell/ContextPanel.tsx'
 import { ToastHost } from './shell/ToastHost.tsx'
 import { SearchOverlay } from '../features/search/SearchOverlay.tsx'
 import { LockScreen } from '../features/lock/LockScreen.tsx'
@@ -115,7 +114,6 @@ function Workspace(): ReactNode {
           {route.name === 'import' ? <ImportView /> : null}
           {route.name === 'me' ? <MeView /> : null}
         </main>
-        <ContextPanel route={route} />
       </div>
       {status && !status.persisted && status.lifecycle === 'unlocked' ? (
         <div className="save-banner" role="status" data-testid="unsaved-banner">

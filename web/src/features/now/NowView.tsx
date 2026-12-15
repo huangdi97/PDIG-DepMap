@@ -16,15 +16,6 @@ import {
 import { Sensitive, SensitiveText } from '../../privacy/Sensitive.tsx'
 import { RegionBanner, RegionDrawer } from '../region/RegionLens.tsx'
 
-/** 问候语跟随本机时钟（Android R9 r9Greeting 的等价实现）。 */
-function greeting(hour: number): string {
-  if (hour >= 5 && hour <= 10) return '早上好'
-  if (hour >= 11 && hour <= 12) return '中午好'
-  if (hour >= 13 && hour <= 18) return '下午好'
-  if (hour >= 19) return '晚上好'
-  return '你好'
-}
-
 /**
  * 统计卡的数字只来自 Core 的 `byKind` 聚合（不新增分类、不推算）。
  * 卡片是「已确认对象的种类计数」，不是安全分。
@@ -123,18 +114,6 @@ export function NowView(): ReactNode {
 
   return (
     <div className="stack" data-testid="now-view" data-region={region ?? ''}>
-      <header className="now-greeting">
-        <div className="now-greeting-text">
-          <h1 className="now-greeting-title">{greeting(new Date().getHours())}</h1>
-          <p className="page-lede now-greeting-sub">你的数字基础设施 · 连接全球，触手可及</p>
-        </div>
-        {scopedFindings.length > 0 ? (
-          <span className="now-task-pill" data-testid="now-task-count">
-            需要处理 {scopedFindings.length}
-          </span>
-        ) : null}
-      </header>
-
       {region !== null ? (
         <RegionBanner
           code={region}
@@ -315,6 +294,13 @@ export function NowView(): ReactNode {
                     <Badge tone={plan.pendingVerificationCount > 0 ? 'warn' : 'neutral'}>
                       待验证 {plan.pendingVerificationCount}
                     </Badge>
+                  </span>
+                  <span className="track" aria-hidden="true">
+                    <i
+                      style={{
+                        width: `${plan.actionCount > 0 ? Math.round((100 * plan.doneCount) / plan.actionCount) : 0}%`,
+                      }}
+                    />
                   </span>
                 </button>
               </li>

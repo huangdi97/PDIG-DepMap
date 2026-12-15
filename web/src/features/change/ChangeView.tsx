@@ -53,14 +53,6 @@ export function ChangeView(): ReactNode {
 
   return (
     <div className="stack" data-testid="change-view">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">变更</p>
-          <h1>变更中心</h1>
-          <p className="page-lede">变更计划基于已确认现实分析影响。</p>
-        </div>
-      </header>
-
       <section className="panel">
         <SectionHeader
           title="可执行的变更模板"
@@ -125,6 +117,13 @@ export function ChangeView(): ReactNode {
                       <Badge tone="warn">待验证 {plan.pendingVerificationCount}</Badge>
                     ) : null}
                     <Badge tone="neutral">readiness: {plan.readiness}</Badge>
+                  </span>
+                  <span className="track" aria-hidden="true">
+                    <i
+                      style={{
+                        width: `${plan.actionCount > 0 ? Math.round((100 * plan.doneCount) / plan.actionCount) : 0}%`,
+                      }}
+                    />
                   </span>
                 </button>
               </li>

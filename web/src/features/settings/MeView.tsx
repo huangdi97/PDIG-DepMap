@@ -79,15 +79,9 @@ export function MeView(): ReactNode {
 
   return (
     <div className="stack" data-testid="me-view">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">我</p>
-          <h1>本地 vault 与边界</h1>
-          <p className="page-lede">
-            这里没有账号、订阅或云同步。所有数据都在这个浏览器里，并且需要一个只有你知道的密码。
-          </p>
-        </div>
-      </header>
+      <p className="page-lede">
+        这里没有账号、订阅或云同步。所有数据都在这个浏览器里，并且需要一个只有你知道的密码。
+      </p>
 
       <section className="panel">
         <SectionHeader

@@ -1,15 +1,14 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useRuntime } from '../store.tsx'
 import { navigate } from '../routes.ts'
-import { PRIMARY_ROUTES } from '../routes.ts'
+import { PRIMARY_ROUTES, useRoute } from '../routes.ts'
+import { NodeCreateDialog } from '../../features/infrastructure/InfrastructureView.tsx'
 
 /**
- * 消费端外壳（Android R17 浅色设计）：
- * - 顶栏：40px 蓝色圆角方块 + PDIG / 本机预览 + 搜索 / 我
- * - 底部五项主导航：现在 / 基础设施 / 变更 / 记录 / 我（桌面与手机同一套导航）
- * - 桌面不再有左侧工程侧栏：导航只有一处，避免两套入口互相漂移。
- *
- * 锁定入口在「我」页（立即锁定）：产品把锁定当成长动作，不放在顶栏。
+ * 消费端外壳（手机原型 PDIG-Prototype 方向）：
+ * - 上下文头部：返回 / 页面标题（首页附日期）/ 遮蔽 / 搜索 / 蓝色加号
+ * - 底部五项主导航：现在 / 基础设施 / 变更 / 记录 / 我
+ * - 单列手机版式（≤760px 主列居中）；锁定入口在「我」页。
  */
 const NAV_LABELS: Record<(typeof PRIMARY_ROUTES)[number], string> = {
   now: '现在',
@@ -92,6 +91,25 @@ const NAV_ICONS: Record<(typeof PRIMARY_ROUTES)[number], { outline: ReactNode; s
     },
   }
 
+const TITLES: Record<string, string> = {
+  now: '现在',
+  infrastructure: '基础设施',
+  node: '对象详情',
+  findings: '待核对',
+  change: '变更',
+  plan: '变更计划',
+  records: '记录',
+  import: '数据源',
+  me: '我',
+}
+
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
+
+function todayLabel(): string {
+  const now = new Date()
+  return `${now.getMonth() + 1}月${now.getDate()}日 周${WEEKDAYS[now.getDay()] ?? ''}`
+}
+
 export function AppShell({
   primary,
   onOpenSearch,
@@ -101,8 +119,23 @@ export function AppShell({
   onOpenSearch: () => void
   children: ReactNode
 }): ReactNode {
-  const { status } = useRuntime()
+  const { status, prefs, setPrefs } = useRuntime()
+  const route = useRoute()
+  const [creating, setCreating] = useState(false)
   const demo = status?.demoMode === true
+  const isHome = route.name === 'now'
+  const isRoot = ['now', 'infrastructure', 'change', 'records', 'me'].includes(route.name)
+  const title = TITLES[route.name] ?? 'PDIG'
+
+  // Esc 关闭快速添加（与对话框原生行为一致时的兜底）
+  useEffect(() => {
+    if (!creating) return
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setCreating(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [creating])
 
   return (
     <div className={`shell ${demo ? 'demo' : ''}`}>
@@ -115,14 +148,49 @@ export function AppShell({
         </div>
       ) : null}
 
-      <header className="topbar" data-testid="topbar">
-        <span className="topbar-mark" aria-hidden="true">
-          P
-        </span>
+      <header className={`topbar ${isHome ? 'home' : ''}`} data-testid="topbar">
+        {!isRoot ? (
+          <button
+            type="button"
+            className="topbar-back"
+            onClick={() => window.history.back()}
+            aria-label="返回"
+            data-testid="topbar-back"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M14.5 5.5 8 12l6.5 6.5" />
+            </svg>
+          </button>
+        ) : null}
         <div className="topbar-title">
-          <strong>PDIG</strong>
-          <small>本机预览 · {demo ? 'demo' : 'local vault'}</small>
+          <strong>{title}</strong>
+          {isHome ? (
+            <span className="topbar-date" data-testid="topbar-date">
+              {todayLabel()}
+            </span>
+          ) : null}
         </div>
+        <button
+          type="button"
+          className="topbar-icon"
+          onClick={() => setPrefs({ privacyMask: !prefs.privacyMask })}
+          aria-label="遮蔽敏感信息"
+          aria-pressed={prefs.privacyMask}
+          data-testid="topbar-mask"
+        >
+          {prefs.privacyMask ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M3 3l18 18" />
+              <path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5 0 8.6 3.6 10 7-.5 1.2-1.3 2.5-2.4 3.6M6.2 6.3C4 7.7 2.6 9.9 2 12c1.4 3.4 5 7 10 7 1.5 0 2.9-.3 4.1-.9" />
+              <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M2 12c1.4-3.4 5-7 10-7s8.6 3.6 10 7c-1.4 3.4-5 7-10 7s-8.6-3.6-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          )}
+        </button>
         <button
           type="button"
           className="topbar-icon"
@@ -138,14 +206,13 @@ export function AppShell({
         </button>
         <button
           type="button"
-          className="topbar-avatar"
-          onClick={() => navigate('/me')}
-          aria-label="我"
-          data-testid="topbar-me"
+          className="topbar-add"
+          onClick={() => setCreating(true)}
+          aria-label="快速添加对象"
+          data-testid="topbar-add"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <circle cx="12" cy="8.4" r="3.9" />
-            <path d="M4.8 20.2c.8-3.7 3.4-5.6 7.2-5.6s6.4 1.9 7.2 5.6" />
+            <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
       </header>
@@ -179,6 +246,8 @@ export function AppShell({
           )
         })}
       </nav>
+
+      {creating ? <NodeCreateDialog onClose={() => setCreating(false)} /> : null}
     </div>
   )
 }

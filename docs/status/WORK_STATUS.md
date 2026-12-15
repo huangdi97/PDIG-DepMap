@@ -1,3 +1,18 @@
+> **2026-12-15 · Web 呈现层对齐手机原型**　呈现层重做：`web/` 的设计令牌与组件语言改为
+> prototype/ 手机交互稿（R10 浅色消费端）方向——纸面 #f4f7fb、主蓝 #1561ed、白卡 20px 无边框极轻阴影、
+> 41px 字形块、软色标签、白色胶囊筛选、整宽 CTA、深色 toast；顶栏改为「返回 / 页面标题（首页附当天日期）/
+> 遮蔽 / 搜索 / 蓝色加号」的上下文头部，底部五项导航改白玻璃 + 蓝色激活；首页地球（WorldHero）与
+> earth.css 未动。基础设施页新增「全球资产」入口卡；对象详情新增 CSS 渐变卡面/号码面（遮蔽感知）；
+> 计划行与计划页加进度条；「快速添加」入口进顶栏（复用既有 NodeCreateDialog，命令与 fence 不变）。
+> 未改 Core、Schema、协议、导入与提案语义；ContextPanel 暂退（单列版式），组件文件保留。
+> 原型中的订阅与费用 / 日历 / 提醒 / 卡面皮肤 / 充值保号属号卡实验室范围，未在 Web 产品面伪造。
+> 验证：web `npm run check` 全绿（format / lint / typecheck / unit 31 / boundary / remote-assets）；
+> playwright chromium **56/56**（`PW_CHANNEL=chrome` 本机 Chrome）；states + visual 截图证据已更新
+> （`artifacts/web-states/local` 11 张、`web/artifacts/visual` 21 张 + visual-matrix.json）；
+> layout audit 6 档视口全过；core `npm run check` 全绿（网络原语 0 / 生产密钥 0 / UI gate PASS）。
+> 教训：web 构建必须走 `npm run build:web`（重生成 SW 预缓存清单 + 同步地球纹理）——裸 `vite build`
+> 会让离线用例失败，本轮已复现并修复。Firefox / WebKit 本机未跑（未下载 Playwright 浏览器，CI 覆盖）；
+> 新呈现的人眼视觉验收 NOT_RUN（截图材料已就位）。
 > **2026-12-15 · 完整体验交互原型**　[prototype/](../../prototype/README.md) 是独立浏览器演示，沿用 R10 浅色方向与五入口。按[风险分级](../CHANGE_RISK_POLICY.md)与[完成定义](../DEFINITION_OF_DONE.md)分开记录示例验证和原生验收。只用虚构资料和内存状态，刷新即重置。日历可下载匿名样例，导入、通知、锁定和备份只展示流程。未更改原生端、生产数据库、Impact 内核或协议。核心 npm run check 通过 531/531，架构循环 0，网络门禁与密钥扫描通过。手机模板 28 个受保护文件校验通过，构建、4 项投影用例和 4 项静态服务测试通过。浏览器检查覆盖卡片、支付关系、单卡与多项失效、验证清单、换号预览、订阅、日期、导入核对、卡面、记录、遮蔽、排序与回收站。选用 2026-12-15 固定样例日期。Vite 提示单个 JS 包超过 500 kB，离线 HTML 含内嵌图片约 8 MB。
 
 > **2026-12-15 · 号卡实验室**　用户仅授权在独立测试版本提前试用新增能力。分支 `codex/inventory-tools`，基线 `0029f80b`。见[构建和使用说明](../../spec/ui-vnext/INVENTORY_LAB.md)及[平台矩阵](../goals/NATIVE_PARITY_MATRIX.md)。按[风险分级](../CHANGE_RISK_POLICY.md)对提醒的本地密钥存储按 HIGH 复核，并对照[工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md)、[质量门禁](../quality/QUALITY_GATES_V1.md)和[失败处理](../FAIL_CLOSED_AUDIT.md)。未改正式 Schema、加密容器、Impact 传播、关系注册表和确认规则。仅使用合成资料。

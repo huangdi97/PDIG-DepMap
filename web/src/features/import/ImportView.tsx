@@ -163,16 +163,10 @@ export function ImportView(): ReactNode {
 
   return (
     <div className="stack" data-testid="import-view">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">导入</p>
-          <h1>数据来源与提案</h1>
-          <p className="page-lede">
-            文件只在本机读取与解析，绝不上传。导入只产生 Observation、Candidate 与
-            Proposal；不会直接改写现实依赖。
-          </p>
-        </div>
-      </header>
+      <p className="page-lede">
+        文件只在本机读取与解析，绝不上传。导入只产生 Observation、Candidate 与
+        Proposal；不会直接改写现实依赖。
+      </p>
 
       <section className="panel" data-testid="import-flow">
         <SectionHeader

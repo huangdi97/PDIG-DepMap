@@ -94,23 +94,48 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
 
   return (
     <div className="stack" data-testid="node-detail">
-      <header className="page-head">
-        <div>
-          <p className="page-kicker">基础设施 · {detail.node.kind}</p>
-          <h1>
+      {detail.node.kind === 'payment_instrument' || detail.node.kind === 'identity_anchor' ? (
+        <div className={`card-art ${detail.node.kind === 'identity_anchor' ? 'sim' : ''}`}>
+          <div className="card-art-head">
+            <b>
+              <Sensitive value={detail.node.name} />
+            </b>
+            <span className="card-art-glyph" aria-hidden="true">
+              {detail.node.kind === 'payment_instrument' ? '⌁' : '⏣'}
+            </span>
+          </div>
+          <div className="card-art-num">
+            <Sensitive
+              value={detail.node.last4 ? `••••  ••••  ••••  ${detail.node.last4}` : null}
+            />
+          </div>
+          <div className="card-art-foot">
+            <span>{detail.node.issuer ? <Sensitive value={detail.node.issuer} /> : '未记录'}</span>
+            <span>{detail.node.archived ? '已归档' : '当前'}</span>
+          </div>
+        </div>
+      ) : (
+        <div className="panel">
+          <p className="object-name">
             <Sensitive value={detail.node.name} />
-          </h1>
-          <p className="page-lede">
-            {detail.node.archived ? '该对象已归档。' : '只展示已确认的关系；未记录的部分保持未知。'}
+          </p>
+          <p className="object-meta">
+            {detail.node.kind}
+            {detail.node.archived ? ' · 已归档' : ''}
           </p>
         </div>
-        <div className="page-actions">
-          <Button onClick={() => setAdding(true)}>添加关系</Button>
-          <Button variant="ghost" onClick={() => void archive()}>
-            {detail.node.archived ? '恢复对象' : '归档对象'}
-          </Button>
-        </div>
-      </header>
+      )}
+      <p className="page-lede">
+        {detail.node.archived ? '该对象已归档。' : '只展示已确认的关系；未记录的部分保持未知。'}
+      </p>
+      <div className="page-actions">
+        <Button variant="primary" onClick={() => setAdding(true)}>
+          添加关系
+        </Button>
+        <Button variant="ghost" onClick={() => void archive()}>
+          {detail.node.archived ? '恢复对象' : '归档对象'}
+        </Button>
+      </div>
 
       <section className="panel">
         <h2>身份与生命周期</h2>
