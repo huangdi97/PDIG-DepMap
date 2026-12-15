@@ -1,5 +1,7 @@
 # NATIVE_MIGRATION_STATUS.md
 
+> **2026-12-15 · 独立实验版**　Android `com.pdig.app.inventory` 为 COMPILED / TESTED，API 36 模拟器新增 2 项、回归 7 项通过。HarmonyOS `com.pdig.depmap.inventory` 为 COMPILED，HAP 未签名，ArkTS 主机 228/228。iOS `com.pdig.depmap.inventory` 有 SwiftUI 试用入口和测试源码，构建、测试均 NOT_RUN。iOS、HarmonyOS 试用数据只在进程内保留。共享清单 161 项，Android 161 通过，鸿蒙 159 通过、2 项设备阻断，iOS 旧报告缺 33 项，因此三端汇总 FAIL。三端 DEVICE_VERIFIED 与 STORE_READY 均未达到。新试用能力不计入既有迁移 Gate。见[试用范围](../../spec/ui-vnext/INVENTORY_LAB.md)。
+
 > **2026-12-15 · 号卡盘点增量**　基线为 `origin/main@d17920be`，分支 `codex/card-inventory`。Android Kotlin / Compose production vNext 已编译调试包，使用 JVM 与专用 API 36 模拟器测试。Android 一致性 161/161。HarmonyOS 修正主机校验脚本与测试中不同的旧清单分母，并接入遗漏的 6 项地区测试。DevEco hvigor 主机 225/225，含一致性 159/161，两项原生容器用例仍需设备。iOS 本轮未构建，缺少当前清单的完整报告。新增交互仅进入 Android。复现新版界面请使用 [README 中的 Android vNext 构建命令](../../README.md#android-vnext)，默认的 productionDebug 配置仍使用旧界面。三端真机与上架均未验收，详见 [增量矩阵](NATIVE_PARITY_MATRIX.md)。
 
 > **2026-12-15 · 号卡场景评审**　仅静态对照本地 `72499a04` 和 GitHub `d17920be`。该远端提交的 [CI](https://github.com/huangdi97/PDIG-DepMap/actions/runs/49278059003) 与 [iOS](https://github.com/huangdi97/PDIG-DepMap/actions/runs/49278059171) 成功，[Android 模拟器](https://github.com/huangdi97/PDIG-DepMap/actions/runs/49278059001) 的 UI 测试有 3 项失败，另一组仪器测试通过。本轮本地三端构建、一致性复跑、真机和商店验收均为 `NOT_RUN`。未更改平台能力或迁移结论。

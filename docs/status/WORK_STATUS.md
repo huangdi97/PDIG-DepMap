@@ -1,3 +1,13 @@
+> **2026-12-15 · 号卡实验室**　用户仅授权在独立测试版本提前试用新增能力。分支 `codex/inventory-tools`，基线 `0029f80b`。见[构建和使用说明](../../spec/ui-vnext/INVENTORY_LAB.md)及[平台矩阵](../goals/NATIVE_PARITY_MATRIX.md)。按[风险分级](../CHANGE_RISK_POLICY.md)对提醒的本地密钥存储按 HIGH 复核，并对照[工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md)、[质量门禁](../quality/QUALITY_GATES_V1.md)和[失败处理](../FAIL_CLOSED_AUDIT.md)。未改正式 Schema、加密容器、Impact 传播、关系注册表和确认规则。仅使用合成资料。
+>
+> Android 在 SQLCipher 节点字段的 `inventory_v1` 保存手工资料。写入时核对原记录、挂载对象、引用、槽位与别名，事务保留其他资料字段，冲突拒写。模拟只读，恢复对照逐个去掉一个能力键后重算。用途不自动建边，批量绑定按用户逐项勾选创建 unknown 关系，已存在的关系不降级。路径查看设置深度与分支上限，循环或共享设备不推断独立。跨来源别名只提示用户再次选择，不存账单行。设备、槽位、过期归档和回收站只作用于实验资料。
+>
+> 提醒默认关闭，使用独立 Keystore AES-GCM 密钥保护无对象标识的日期集合。广播接收器不导出、不打开个人库。到期日通知无对象、金额或账号。导出匿名 ICS 需用户确认，只写日期和通用标题。调试包签名 v2 已验证，确认无网络或短信权限。关闭实验开关后重新合并普通 Manifest，包名为 `com.pdig.app`，没有通知权限、重启权限和实验接收器。Android API 36 专用模拟器确认与 `com.pdig.app` 并装。第一轮费用断言发现默认每周会产生多次扣费，改为每月并加严周期与金额断言后，两项新测试及七项相关回归通过。覆盖加密日期存取、重新调度与取消、订阅保存、移除和恢复、费用、逐条绑定、节点跳转和模拟。没有做真实重启送达或第三方日历导入验收。
+>
+> Android 应用单测 304/304，仓库 22/22，Android conformance 161/161。HarmonyOS DevEco 主机 228/228，新加三项，含 159 个可执行一致性用例。鸿蒙实验包已编译未签名，修复了首次构建的预设解码弃用警告并重新打包。复查了 APK 与 HAP 内置的资源字节和包名。iOS 本轮没有 macOS 和 Xcode，未编译，非支付模拟拒绝执行。跨端汇总 `node tools/conformance/run.mjs` 为 FAIL，现有 iOS 报告缺 33 个结果，未将缺失算作实测错误。Oracle 128 项逐字节复现。三端目录规范化后 7 种表单及 201 条预设一致。
+>
+> 本地文件 SHA-256，Android `f247cd60798ffca0f78ee0809e134c7d2e58792b27a0ffaf6a0f3c31d52096ab`，HarmonyOS `4256260e0cbb03548288eb077b486083d4c012e1f2420b273844d2543ccd2a00`。二进制与本机报告不加入 Git，不变更正式发布。核心 `npm run check` 与 `npm run check:full` 均通过，46 个文件 531 项，循环依赖 0、网络原语 0、生产密钥 0。数据库完整性 6/6，覆盖率复跑 531/531，行覆盖率 92.96%，性能 16/16，依赖门禁通过。
+
 > **2026-12-15 · README 使用指引**　文档低风险变更。[首页](../../README.md) 以一张卡的直扣与钱包扣款为例说明如何手录、反查、模拟注销和验证，补充号码与导入流程。明确 Web 示例、Android 两种调试包与源码的区别。构建 vNext 时需同时传入两个 Gradle 参数，省略时会进入旧界面。未更改应用、规范或发布配置。核对了 30 个仓库内链接、5 张图片、Web 演示与 APK 下载入口，检查了 390 和 1280 像素宽的本地预览。`core/ npm run check` 通过，46 个文件共 531 项测试，密钥扫描发现 0 项。未新增平台验收结论。
 
 > **2026-12-15 · Android 号卡盘点实现**　基于 `origin/main@d17920be`，使用 Kotlin / Compose production vNext。按 [变更风险](../CHANGE_RISK_POLICY.md) 中的仓库与导入流程要求复核，另覆盖提案、关系与隐私边界。遵循 [工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md) 和 [质量门禁](../quality/QUALITY_GATES_V1.md)。未更改 Schema、协议、指纹、影响规则和关系注册表。
