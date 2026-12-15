@@ -170,8 +170,10 @@ sealed interface ExportBackupResult {
      val sourceLabel: String,
      val instruments: List<DetectedParty>,
      val counterparties: List<DetectedParty>,
+     val resolution: ImportResolution? = null,
  ) {
-     val projectedProposalCount: Int get() = instruments.size * counterparties.size
+     val projectedProposalCount: Int get() = observations.filter { it.isPaymentEvidence() }
+         .map { it.paymentMethodRaw.trim() to it.merchantRaw.trim() }.distinct().size
  }
  
  data class ImportCommitResult(

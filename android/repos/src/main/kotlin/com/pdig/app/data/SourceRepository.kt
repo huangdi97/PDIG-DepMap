@@ -1,10 +1,7 @@
 package com.pdig.app.data
 
 import com.pdig.core.db.SqliteDriver
-import com.pdig.core.domain.dependencyLogicalKey
-import com.pdig.core.generated.Capability
 import com.pdig.core.generated.NodeKind
-import com.pdig.core.generated.Relation
 import com.pdig.core.sources.GenericCsvParser
 import com.pdig.core.sources.MappingProfile
 import com.pdig.core.sources.Observation
@@ -63,13 +60,14 @@ class SourceRepository(
         adapterId: String,
         sourceLabel: String,
     ): ImportPreview {
-        val instruments = observations.asSequence()
+        val eligible = observations.filter { it.isPaymentEvidence() }
+        val instruments = eligible.asSequence()
             .map { it.paymentMethodRaw.trim() }
             .filter { it.isNotBlank() }
             .distinct().sorted()
             .map { DetectedParty(it, NodeKind.PAYMENT_INSTRUMENT, nodeIdFor(NodeKind.PAYMENT_INSTRUMENT, it)) }
             .toList()
-        val counterparties = observations.asSequence()
+        val counterparties = eligible.asSequence()
             .map { it.merchantRaw.trim() }
             .filter { it.isNotBlank() }
             .distinct().sorted()
@@ -114,11 +112,14 @@ class SourceRepository(
         val sourceInstanceId = existingSourceId
             ?: ("src-" + sha256Hex(preview.adapterId + "|" + preview.sourceLabel).take(16))
         val sessionId = "imp-" + sha256Hex(sourceInstanceId + "|" + now).take(16)
-        val observedActions = LinkedHashSet<Pair<String, String>>()
+        val picks = preview.resolution
+        val fresh = mutableListOf<Observation>()
+        val resolved = mutableMapOf<Pair<NodeKind, String>, String>()
         var newUnique = 0
         var duplicates = 0
         var nodesCreated = 0
-        val keys = LinkedHashSet<String>()
+        val keys = linkedMapOf<String, Int>()
+        var pending = 0
 
         driver.transaction {
             if (existingSourceId == null) {
@@ -154,7 +155,22 @@ class SourceRepository(
                 sourceInstanceId, preview.adapterId,
             )
 
+            fun validate(id: String, kind: NodeKind): String {
+                val node = graph.nodeById(id)
+                require(node != null && !node.archived && node.kind == kind.wire) { "Invalid import selection" }
+                return id
+            }
+            fun resolve(kind: NodeKind, label: String, selected: String?): String =
+                resolved.getOrPut(kind to label) {
+                    if (selected != null) return@getOrPut validate(selected, kind)
+                    // Explicit new objects must not collide with an existing same-name account.
+                    val id = if (picks == null) nodeIdFor(kind, label) else java.util.UUID.randomUUID().toString()
+                    nodesCreated += graph.upsertNode(id, kind, label, now)
+                    id
+                }
+            val wallet = picks?.walletId?.let { validate(it, NodeKind.ACCOUNT) }
             for (o in preview.observations) {
+                if (picks != null && !picks.includes(o)) continue
                 val fp = observationFingerprint(preview.adapterId, o)
                 val seen = driver.prepare(
                     """
@@ -177,33 +193,29 @@ class SourceRepository(
 
                 val instrument = o.paymentMethodRaw.trim()
                 val counterparty = o.merchantRaw.trim()
-                if (instrument.isBlank() || counterparty.isBlank()) continue
-
-                observedActions.add(instrument to counterparty)
-                val instrumentId = nodeIdFor(NodeKind.PAYMENT_INSTRUMENT, instrument)
-                val counterpartyId = nodeIdFor(NodeKind.SERVICE, counterparty)
-                nodesCreated += graph.upsertNode(instrumentId, NodeKind.PAYMENT_INSTRUMENT, instrument, now)
-                nodesCreated += graph.upsertNode(counterpartyId, NodeKind.SERVICE, counterparty, now)
-
-                val key = dependencyLogicalKey(
-                    instrumentId, Relation.MERCHANT_AGREEMENT, counterpartyId, Capability.PAYMENT,
-                )
-                keys.add(key)
+                if (!o.isPaymentEvidence()) continue
+                val card = resolve(NodeKind.PAYMENT_INSTRUMENT, instrument, picks?.instruments?.get(instrument))
+                val service = resolve(NodeKind.SERVICE, counterparty, picks?.services?.get(counterparty))
+                for (key in paymentProposalKeys(card, service, wallet)) {
+                    keys[key] = (keys[key] ?: 0) + 1
+                }
+                fresh.add(o)
             }
 
-            for (key in keys) proposals.upsertProposal(key, preview.adapterId, sessionId, sourceInstanceId, now)
+            for ((key, count) in keys) {
+                if (proposals.upsertProposal(key, preview.adapterId, sessionId, sourceInstanceId, now, count)) pending++
+            }
             // 共享生成引擎（H-16/H-17）：同一事务内为 discovery_candidates / reality_drifts
             // 生成/累计 pending/open 行。只写这两张表，绝不 bump revision、绝不改 Reality。
-            discovery.generateFromObservations(preview.observations, preview.adapterId, sourceInstanceId, now)
+            discovery.generateFromObservations(fresh, preview.adapterId, sourceInstanceId, now, picks, resolved)
+            driver.prepare(
+                """
+                UPDATE import_sessions
+                   SET completed_at = ?, new_unique_count = ?, duplicate_count = ?, proposal_count = ?
+                 WHERE id = ?
+                """.trimIndent(),
+            ).run(now, newUnique, duplicates, pending, sessionId)
         }
-
-        driver.prepare(
-            """
-            UPDATE import_sessions
-               SET completed_at = ?, new_unique_count = ?, duplicate_count = ?, proposal_count = ?
-             WHERE id = ?
-            """.trimIndent(),
-        ).run(now, newUnique, duplicates, keys.size, sessionId)
 
         return ImportCommitResult(
             sourceInstanceId = sourceInstanceId,
@@ -212,7 +224,7 @@ class SourceRepository(
             newUniqueCount = newUnique,
             duplicateCount = duplicates,
             nodeCount = nodesCreated,
-            proposalCount = keys.size,
+            proposalCount = pending,
             errorCount = preview.errors.size,
         )
     }

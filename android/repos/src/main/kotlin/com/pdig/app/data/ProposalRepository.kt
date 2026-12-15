@@ -2,7 +2,6 @@ package com.pdig.app.data
 
 import com.pdig.core.db.SqliteDriver
 import com.pdig.core.generated.Capability
-import com.pdig.core.generated.Relation
 import java.time.Instant
 
 /**
@@ -17,9 +16,11 @@ class ProposalRepository(
     fun pendingProposals(): List<ProposalRow> = driver.prepare(
         """
         SELECT p.id, p.key, p.from_node, p.to_node, p.relation, p.capability,
-               p.confidence_score, p.observation_count, p.decision
+               p.confidence_score,
+               COALESCE((SELECT MAX(e.observation_count) FROM evidence e WHERE e.proposal_key = p.key),
+                        p.observation_count) AS observation_count, p.decision
           FROM dependency_proposals p WHERE p.decision = 'pending'
-         ORDER BY p.observation_count DESC
+         ORDER BY observation_count DESC, p.id
         """.trimIndent(),
     ).all().map {
         ProposalRow(
@@ -78,8 +79,8 @@ class ProposalRepository(
      * import 管道内 upsert（Proposal ≠ Reality —— spec §13）：由 SourceRepository 在导入事务内调用。
      * proposal_upsert / evidence_record 属于 GraphRevisionMachine.neverBumpsOn —— 不 bump。
      */
-    internal fun upsertProposal(key: String, adapterId: String, sessionId: String, sourceInstanceId: String, now: String) {
-        val existing = driver.prepare("SELECT id, observation_count FROM dependency_proposals WHERE key = ?").get(key)
+    internal fun upsertProposal(key: String, adapterId: String, sessionId: String, sourceInstanceId: String, now: String, count: Int): Boolean {
+        val existing = driver.prepare("SELECT id, decision FROM dependency_proposals WHERE key = ?").get(key)
         if (existing == null) {
             driver.prepare(
                 """
@@ -92,7 +93,7 @@ class ProposalRepository(
                 "prop-" + sha256Hex(key).take(16),
                 key,
                 key.split('|')[0],
-                Relation.MERCHANT_AGREEMENT.wire,
+                key.split('|')[1],
                 key.split('|')[2],
                 Capability.PAYMENT.wire,
                 com.pdig.core.generated.ProposalType.RECURRING_PAYMENT_ROUTE.wire,
@@ -116,20 +117,21 @@ class ProposalRepository(
                   (id, proposal_key, source_instance_id, adapter_id, adapter_version, evidence_kind,
                    source_type, parser_id, parser_version, last_import_session_id,
                    first_observed_at, last_observed_at, observation_count, created_at, updated_at)
-                VALUES (?, ?, ?, ?, 1, ?, ?, ?, 1, ?, ?, ?, 1, ?, ?)
+                VALUES (?, ?, ?, ?, 1, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?)
                 """.trimIndent(),
             ).run(
                 evId, key, sourceInstanceId, adapterId,
                 com.pdig.core.generated.EvidenceKind.TRANSACTION_STREAM.wire,
-                adapterId, adapterId, sessionId, now, now, now, now,
+                adapterId, adapterId, sessionId, now, now, count, now, now,
             )
         } else {
             driver.prepare(
-                "UPDATE evidence SET observation_count = observation_count + 1, last_observed_at = ?, updated_at = ? WHERE id = ?",
-            ).run(now, now, ev.str("id"))
+                "UPDATE evidence SET observation_count = observation_count + ?, last_observed_at = ?, updated_at = ?, last_import_session_id = ? WHERE id = ?",
+            ).run(count, now, now, sessionId, ev.str("id"))
         }
         driver.prepare(
             "INSERT INTO proposal_evidence_refs (proposal_key, evidence_id, position) VALUES (?, ?, 0) ON CONFLICT DO NOTHING",
         ).run(key, evId)
+        return existing == null || existing.str("decision") == "pending"
     }
 }

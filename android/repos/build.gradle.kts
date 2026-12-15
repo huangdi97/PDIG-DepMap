@@ -15,6 +15,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
 
     testImplementation(kotlin("test"))
+    testImplementation(project(":conformance")) // JVM-only SQLite driver for repository integration tests
     testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
 }
 

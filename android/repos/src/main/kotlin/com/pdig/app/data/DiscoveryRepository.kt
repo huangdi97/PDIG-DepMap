@@ -46,6 +46,8 @@ class DiscoveryRepository(private val driver: SqliteDriver) {
         adapterId: String,
         sourceInstanceId: String,
         now: String,
+        resolution: ImportResolution? = null,
+        resolved: Map<Pair<NodeKind, String>, String> = emptyMap(),
     ) {
         // DR-01: 只有"支出"型观察才是 funding 正证据；空字段保守剔除。
         val positive = observations.filter {
@@ -53,8 +55,9 @@ class DiscoveryRepository(private val driver: SqliteDriver) {
                 it.paymentMethodRaw.isNotBlank() &&
                 it.merchantRaw.isNotBlank()
         }
-        generateCandidates(positive, adapterId, sourceInstanceId, now)
-        generateDrifts(positive, adapterId, now)
+        // Explicitly identified services are no longer discovery candidates.
+        if (resolution == null) generateCandidates(positive, adapterId, sourceInstanceId, now)
+        generateDrifts(positive, adapterId, now, resolution?.walletId, resolved)
     }
 
     // ------------------------------------------------------------ Candidate
@@ -154,12 +157,15 @@ class DiscoveryRepository(private val driver: SqliteDriver) {
 
     // ------------------------------------------------------------ Drift
 
-    private fun generateDrifts(positive: List<Observation>, adapterId: String, now: String) {
+    private fun generateDrifts(
+        positive: List<Observation>, adapterId: String, now: String, walletId: String?,
+        resolved: Map<Pair<NodeKind, String>, String>,
+    ) {
         // 先解析本次会话的 (instrumentId → serviceId) 正证据集合。
         val sessions = LinkedHashMap<String, MutableList<Observation>>()
         for (o in positive) {
-            val instrumentId = nodeIdFor(NodeKind.PAYMENT_INSTRUMENT, o.paymentMethodRaw.trim())
-            val serviceId = nodeIdFor(NodeKind.SERVICE, o.merchantRaw.trim())
+            val instrumentId = resolved[NodeKind.PAYMENT_INSTRUMENT to o.paymentMethodRaw.trim()] ?: nodeIdFor(NodeKind.PAYMENT_INSTRUMENT, o.paymentMethodRaw.trim())
+            val serviceId = walletId ?: resolved[NodeKind.SERVICE to o.merchantRaw.trim()] ?: nodeIdFor(NodeKind.SERVICE, o.merchantRaw.trim())
             sessions.getOrPut(driftKey(instrumentId, serviceId)) { mutableListOf() }.add(o)
         }
         for ((key, obs) in sessions) {
