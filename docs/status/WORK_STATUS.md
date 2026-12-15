@@ -1,3 +1,15 @@
+> **2026-12-15 · PR #77 合并 + 线上部署**　`codex/inventory-tools`（12 提交：号卡实验室 →
+> 手机交互原型 → Web 呈现层对齐 → Web 实验室）经 [PR #77](https://github.com/huangdi97/PDIG-DepMap/pull/77)
+> 合入 main（merge commit `ab1f985d`）。**PR 18/18 检查全绿**：Canonical/Shared Core、Android
+> JVM+conformance+模拟器 instrumented+UI 契约子集、四条 postfreeze 取证腿、Playwright
+> chromium/firefox/webkit + 视觉矩阵、iOS core + XCUITest 闭环、Harmony 静态。过程中两起
+> **基础设施抖动**均已定性并重跑通过（未改代码、未降断言）：phone-font15 连续两次被
+> Maven Central 429 限流（同一构件 kotlin-reflect-1.9.23.pom，同 run 其余腿全过，第三次 17m7s 通过）；
+> iOS XCUITest 腿因 macOS hosted runner 容量不足未被领取（当天 main 自己的同 workflow 同样失败）。
+> 合并后 `publish-web` 从 `ab1f985` 发布 gh-pages；线上复验（github.io 与刷新后的自定义域）：
+> 新设计令牌 #1561ed/#f4f7fb/#11233d 在部署 CSS 中，实验室能力（`pdig.web.lab.v1`、订阅与费用）
+> 在部署 JS 包中。旧分支 `codex/inventory-tools`、`codex/readme-card-guide`、`codex/card-inventory`
+> 已从远端与本地清理，仓库只剩 main + gh-pages。main push 触发的常规 CI 为同一棵树的重复验证。
 > **2026-12-15 · Web 实验室（号卡实验室试用面）**　按 `spec/ui-vnext/INVENTORY_LAB.md`
 > 的隔离原则把实验室能力接到 Web：`web/src/lab/`（model/store/LabPages），「我 → 实验室」显式开关
 > （默认关，`?lab=1` 可开启）+ `#/lab/billing|agenda|trash` 三个路由。订阅与费用（周/月/季/半年/年
