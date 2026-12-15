@@ -152,8 +152,18 @@ struct InventoryLabView: View {
             (values["end"] ?? "9999") < (values["date"] ?? "") {
             error = "请检查期限"; return
         }
-        rows.append(LabItem(owner: name, type: form.id, values: values))
+        let candidate = LabItem(owner: name, type: form.id, values: values)
+        if occupied(candidate) { error = "请检查设备和槽位"; return }
+        rows.append(candidate)
         reset(spec, selected)
+    }
+
+    private func occupied(_ item: LabItem) -> Bool {
+        let today = String(Date().ISO8601Format().prefix(10))
+        guard item.type == "sim", let slot = item.values["slot"], !item.archived(today) else { return false }
+        guard let device = item.values["device"] else { return true }
+        return rows.contains { !$0.trash && $0.type == "sim" && !$0.archived(today) &&
+            $0.values["device"] == device && $0.values["slot"] == slot }
     }
 
     private func records(_ spec: LabCatalog) -> some View {
@@ -167,6 +177,8 @@ struct InventoryLabView: View {
                         Text(row.values.keys.sorted().map { (spec.fields[$0] ?? $0) + " " + (row.values[$0] ?? "") }
                             .joined(separator: " · ")).font(.caption)
                         Button(row.trash ? "恢复" : "移除") {
+                            if row.trash && occupied(row) { error = "槽位已被占用"; return }
+                            error = ""
                             rows[i].trash.toggle()
                             disabled = []; sources = []
                         }
@@ -184,6 +196,10 @@ struct InventoryLabView: View {
                 ForEach(totals.keys.sorted(), id: \.self) { key in
                     let n = totals[key] ?? 0
                     Text(key + " · " + String(n / 100) + String(format: ".%02d", Int(n % 100)))
+                }
+                if let lines = try? LabItem.timeline(rows, month) {
+                    Text("时间线").font(.headline)
+                    ForEach(lines.indices, id: \.self) { Text(lines[$0]) }
                 }
             } else { Text("请检查月份与金额") }
         }

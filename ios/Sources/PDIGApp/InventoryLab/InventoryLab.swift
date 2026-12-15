@@ -75,6 +75,35 @@ struct LabItem {
         return sums
     }
 
+    static func timeline(_ rows: [Self], _ month: String) throws -> [String] {
+        let first = try day(month + "-01")
+        guard let span = calendar.range(of: .day, in: .month, for: first) else { throw Invalid.date }
+        var lines = [String]()
+        for row in rows where !row.trash {
+            let v = row.values
+            let title = row.owner + " · " + (v["name"] ?? "")
+            let currency = v["currency"] ?? ""
+            let amount = v["amount"] ?? ""
+            for due in try row.dates(month + "-01", month + "-" + String(span.count)) {
+                lines.append(due + "  预计扣费 · " + title + " " + currency + " " + amount)
+            }
+            for (field,label) in [("trial","试用截止"),("expires","激活截止"),("next","下次保号")] {
+                if let date = v[field], date.hasPrefix(month + "-") {
+                    lines.append(date + "  " + label + " · " + title)
+                }
+            }
+            if row.type != "sub", let date = v["date"], date.hasPrefix(month + "-") {
+                var detail = "已保号"
+                if row.type == "topup" { detail = "充值 " + currency + " " + amount }
+                if row.type == "plan" {
+                    detail = "月租 " + currency + " " + (v["cost"] ?? "") + " · 余额 " + (v["balance"] ?? "")
+                }
+                lines.append(date + "  " + detail + " · " + title)
+            }
+        }
+        return lines.sorted()
+    }
+
     static func scenarios(_ graph: ImpactGraph, _ keys: [ImpactStateKey]) throws -> [ImpactResult] {
         guard keys.allSatisfy({ $0.capability == .payment }) else { throw Invalid.unsupportedCapability }
         var result = [ImpactKernel.simulateScenario(graph: graph, unavailable: keys)]

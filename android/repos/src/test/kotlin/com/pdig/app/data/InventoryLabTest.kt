@@ -5,6 +5,8 @@ import com.pdig.core.generated.*
 import com.pdig.core.domain.MaintenanceCadenceWrite
 import com.pdig.core.domain.MaintenanceScheduleWrite
 import com.pdig.core.schema.migrate
+import com.pdig.core.json.Json
+import com.pdig.core.json.JsonParser
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
@@ -15,6 +17,27 @@ class InventoryLabTest {
     private val first = LocalDate.parse("2028-01-31")
     private val base = LabRow("card", "sub", mapOf("name" to "音乐", "date" to first.toString(),
         "amount" to "9.99", "currency" to "CNY", "cycle" to "每月"))
+
+    @Test fun frozenTrialVectorMatchesTheNativeProjection() {
+        val fixture = JsonParser.parse(File("../../fixtures/inventory-lab-v1.json").readText()) as Json.Obj
+        fun Json.rawText() = (this as Json.Str).value
+        fun day(key: String) = LocalDate.parse(fixture.require(key).rawText())
+        val anchor = day("first")
+        val monthly = (fixture.require("month") as Json.Arr).items.map { it.rawText() }
+        val subscription = base.copy(values = base.values + ("date" to anchor.toString()))
+        assertEquals(monthly,subscription.dates(anchor.plusDays(1),anchor.plusMonths(2)).map { it.toString() })
+        val weekly = subscription.copy(values = subscription.values + ("cycle" to "每周"))
+        assertEquals(listOf(day("weekly")),weekly.dates(anchor.plusDays(1),anchor.plusWeeks(1)))
+        val sim = LabRow("p","sim",mapOf("auto" to "是","expires" to day("dailyLimit").toString()))
+        assertFalse(sim.archived(day("dailyLimit")))
+        assertTrue(sim.archived(day("archiveFrom")))
+        val rows = (fixture.require("amounts") as Json.Arr).items.map { item ->
+            val (card,currency,amount) = (item as Json.Arr).items.map { it.rawText() }
+            subscription.copy(owner = card,values = subscription.values + mapOf("currency" to currency,"amount" to amount))
+        }
+        val expected = (fixture.require("totals") as Json.Obj).fields.associate { it.first to it.second.rawText() }
+        assertEquals(expected,labTotals(rows,YearMonth.from(anchor.plusMonths(1))))
+    }
 
     @Test fun sharedBranchesAndLoopsNeverProveIndependence() {
         val tree = mapOf("s" to listOf("a","b"), "a" to listOf("c"), "b" to listOf("d"))

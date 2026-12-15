@@ -41,7 +41,7 @@ struct InventoryLab {
   aboutToAppear(): void {
     try {
       const data = getContext(this).resourceManager.getRawFileContentSync('inventory.json');
-      this.catalog = JSON.parse(util.TextDecoder.create('utf-8').decodeWithStream(data)) as Catalog;
+      this.catalog = JSON.parse(new util.TextDecoder().decodeToString(data)) as Catalog;
       this.choose(0);
     } catch {
       this.status = '预设读取失败';
@@ -96,7 +96,15 @@ struct InventoryLab {
       this.status = '请检查期限';
       return;
     }
-    this.rows = this.rows.concat([new LabItem(this.owner.trim(),form.id,this.values)]);
+    const today = new Date().toISOString().slice(0,10);
+    const item = new LabItem(this.owner.trim(),form.id,this.values);
+    if (form.id === 'sim' && this.values['slot'] && (!this.values['device'] || (!item.archived(today) &&
+        this.rows.some((r: LabItem) => !r.trash && r.type === 'sim' && !r.archived(today) &&
+          r.values['slot'] === this.values['slot'] && r.values['device'] === this.values['device'])))) {
+      this.status = '请检查设备昵称与槽位占用情况';
+      return;
+    }
+    this.rows = this.rows.concat([item]);
     this.choose(this.active);
     this.status = '已添加测试资料';
   }
@@ -105,7 +113,32 @@ struct InventoryLab {
     try {
       const lines: string[] = [];
       labTotals(this.rows,this.month).forEach((sum: string, key: string) => lines.push(key + '  ' + sum));
-      return lines.join('\n') || '当月无订阅';
+      if (!lines.length) lines.push('当月无订阅');
+      const events: string[] = [];
+      const start = new Date(this.month + '-01T00:00:00Z');
+      const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0)).toISOString().slice(0,10);
+      for (const row of this.rows) {
+        if (row.trash) continue;
+        const v = row.values;
+        const currency = v['currency'] ?? '';
+        const amount = v['amount'] ?? '';
+        const title = row.owner + ' · ' + (v['name'] ?? '');
+        for (const due of row.dates(this.month + '-01',end)) {
+          events.push(due + '  预计扣费 · ' + title + ' ' + currency + ' ' + amount);
+        }
+        for (const k of ['trial','expires','next']) {
+          if (v[k] && v[k].startsWith(this.month + '-')) {
+            events.push(v[k] + '  ' + this.catalog.fields[k] + ' · ' + title);
+          }
+        }
+        if (v['date'] && v['date'].startsWith(this.month + '-') && row.type !== 'sub') {
+          const detail = row.type === 'keep' ? '已保号' :
+            row.type === 'topup' ? '充值 ' + currency + ' ' + amount :
+            '月租 ' + currency + ' ' + v['cost'] + ' · 余额 ' + v['balance'];
+          events.push(v['date'] + '  ' + detail + ' · ' + title);
+        }
+      }
+      return lines.join('\n') + '\n\n时间线\n' + (events.sort().join('\n') || '本月暂无日程');
     } catch {
       return '请核对月份和金额';
     }
@@ -233,6 +266,13 @@ struct InventoryLab {
               Text(row.owner + (row.archived(new Date().toISOString().slice(0,10)) ? ' · 已归档' : ''))
               Text(Object.values(row.values).join(' · '))
               Button(row.trash ? '恢复' : '移除').onClick(() => {
+                if (row.trash && row.type === 'sim' && row.values['slot'] && !row.archived(new Date().toISOString().slice(0,10)) &&
+                  this.rows.some((other: LabItem) => !other.trash && other.type === 'sim' &&
+                    !other.archived(new Date().toISOString().slice(0,10)) && other.values['slot'] === row.values['slot'] &&
+                    other.values['device'] === row.values['device'])) {
+                  this.status = '该槽位已被使用，无法恢复';
+                  return;
+                }
                 this.rows[index].trash = !row.trash;
                 this.rows = this.rows.slice();
                 this.selected = [];
