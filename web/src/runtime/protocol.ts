@@ -494,6 +494,7 @@ export type WebCommand =
       criticality: Criticality
     }
   | { type: 'retire_dependency'; id: string }
+  | { type: 'update_criticality'; id: string; criticality: Criticality }
   | {
       type: 'create_group'
       targetNodeId: string
@@ -566,6 +567,7 @@ export interface CommandResultMap {
   archive_node: { id: string }
   confirm_dependency: { id: string; reactivated: boolean; verified: boolean }
   retire_dependency: { id: string }
+  update_criticality: { id: string }
   create_group: { id: string; reactivated: boolean }
   retire_group: { id: string }
   accept_proposal: { id: string; created: boolean }
