@@ -1,3 +1,16 @@
+> **2026-12-16 · 自动锁定：陈旧链修复 + E2E-L13（PR #91）**　锁定旅程中唯一无 E2E 的面。代码探针发现
+> 两个真实缺陷：① **`visibilitychange` 监听泄漏**——effect 依赖 `[status, prefs.autoLockMinutes, lock]`，
+> 每次命令后的 refresh 都重建检查链，cleanup 只移除 pointerdown/keydown/focus，匿名 visibilitychange
+> 闭包永不移除、长会话持续累积；② **陈旧链提前锁定**——泄漏闭包持旧 prefs 的 deadlineMs，改长超时后
+> 累计空闲超过旧值时一次标签页切回即按旧值锁定，多条陈旧链还会并发触发 lock()（重复 terminate/重建
+> worker）。修法：**代际号守卫**（autoLockGenerationRef，check() 只在最新一代行动）+ cleanup 补齐
+> visibilitychange。E2E-L13（此前零覆盖）：UI 选项最小 5 分钟不可真实等待，用 prefs 读取契约
+> （localStorage pdig.web.prefs.v1 接受任意正数）播种 0.05 分钟驱动真实 timer→lock()→锁定屏→解锁恢复
+> 全链路；a=到期锁定→解锁恢复，b=真实 UI 选项「0=不自动锁定」，c=demo 数据豁免。验证：chromium
+> **71/71**（68+3）、firefox/webkit 新用例 6/6、web check 全绿（含产物门禁）、core check 全绿。
+> PR #91 15/15 全绿（一次通过）。合并 `f6ff72a7`，publish-web 成功，线上实测新 bundle
+> index-BrO_6QgA.js（「自动锁定」/prefs key 标记在；代际守卫为局部变量 minify 后不可见，行为由
+> CI E2E-L13 实测）。
 > **2026-12-16 · 组合提案到达用户（PR #90）**　旅程探针发现逻辑断点：Core 的 GroupProposal 生命周期
 > （detect/accept/reject，§10/§11）在 web worker 三条命令与 state 投影俱全，但 **UI 从未渲染、
 > 侦测从未触发**——机器的备用组合提案永远不可见，用户只能凭手工组构建器自己想到。修法（web-only，
