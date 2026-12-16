@@ -1,3 +1,16 @@
+> **2026-12-16 · criticality 决策更新（PR #93）**　旅程探针发现又一个「Core 有、UI 无」断点：Core 仓库
+> 早有 `DependencyRepository.updateCriticality`（§9：值真正变化才 bump graphRevision），但 web 协议/UI
+> 均未暴露——criticality 只能在确认那一刻选择，之后无法修正；用户默认 unknown 确认后意识到
+> 「这条路径必须保留」只能**销毁重录**（丢 confirmedAt/evidence/origin），Now 页
+> 「关键性未知的关系」注意项因此没有天然解决路径。**定性：无需 Canonical 变更**——criticality 是
+> 用户对自身已确认关系的 asserted 强度，更新 = 用户对自己数据的决策修正；§9（机器永不产生 required）
+> 与 INV12（unknown 只 needs_review）不变式完全不受影响。实现：协议新增 `update_criticality` 命令
+> （worker 直调 deps.updateCriticality 原子 commit）+ 对象详情入/出边行「关键性改为 required / unknown」
+> 按钮（仅活跃边）。E2E-L15：unknown → Now 注意项 = 1 → 升级 required → 归零 → 第二条 required 降级
+> unknown（双向可用）→ 切走切回持久。chromium **73/73**、firefox/webkit 新用例通过、web check 全绿
+> （含产物门禁）、core check 全绿。PR #93 15/15 全绿（一次通过）。合并 `84d45b8a`，publish-web 成功，
+> 线上实测 bundle index-CWKxEL8i.js 含「关键性改为」/update_criticality 标记。治理注：Android 同样
+> 未暴露 criticality 更新（与 PR #87 同款 parity 注记，后续如需对齐随 Android 轮处理）。
 > **2026-12-16 · 双标签页写者围栏旅程钉住（PR #92）**　旅程覆盖盘点发现：单写者保证（§19/B2）此前
 > 只有 unit（lease.test.ts 状态机断言），真实浏览器两标签页旅程从未实测。新增 E2E-L14 钉住四步：
 > Tab B 打开同一份 Reality → **显式阻断屏**（lease-blocked，非静默降级）；A 心跳续期期间点
