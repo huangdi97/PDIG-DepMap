@@ -74,6 +74,7 @@ import type {
   DiagnosticsProjection,
   FindingView,
   FindingsProjection,
+  GroupProposalView,
   GroupView,
   ImportStateProjection,
   InfrastructureProjection,
@@ -292,12 +293,14 @@ export class CoreAuthority {
           capability: command.capability,
           criticality: command.criticality,
         })
+        this.confirmations.detectGroupProposals()
         await this.commit()
         return { id: result.id, reactivated: false, verified: false }
       }
       case 'retire_dependency': {
         this.assertMakeBeforeBreak(command.id)
         const dependency = this.confirmations.retireDependency(command.id)
+        this.confirmations.detectGroupProposals()
         await this.commit()
         return { id: dependency.id }
       }
@@ -332,16 +335,19 @@ export class CoreAuthority {
           ),
         )
         for (const edge of members) this.deps.setGroupId(edge.id, result.group.id)
+        this.confirmations.detectGroupProposals()
         await this.commit()
         return { id: result.group.id, reactivated: result.reactivated }
       }
       case 'retire_group': {
         const group = this.groups.retire(command.id)
+        this.confirmations.detectGroupProposals()
         await this.commit()
         return { id: group.id }
       }
       case 'accept_proposal': {
         const result = this.confirmations.acceptProposal(command.key, command.criticality)
+        this.confirmations.detectGroupProposals()
         await this.commit()
         return { id: result.dependency.id, created: result.created }
       }
@@ -1556,6 +1562,9 @@ export class CoreAuthority {
         facets: [...REGION_FACETS],
         territories: [...ISO_3166_ALPHA2_TERRITORY_CODES],
       },
+      groupProposals: this.displayableGroupProposals().filter(
+        (proposal) => proposal.targetNodeId === id,
+      ),
     }
   }
 
@@ -1710,6 +1719,50 @@ export class CoreAuthority {
     return { records }
   }
 
+  /** 组合提案视图：worker 侧解析成员 logical key → 名称与活跃态（UI 不解析 key 格式）。 */
+  private groupProposalViews(): GroupProposalView[] {
+    return this.groupProposals.listAll().map((proposal) => {
+      const members = proposal.memberDependencyKeys.flatMap((key) => {
+        const parts = key.split('|')
+        if (parts.length !== 4) return []
+        const [from, relation, to, capability] = parts
+        if (!from || !relation || !to || !capability) return []
+        const edge = this.deps.findByLogicalKey(from, relation, to, capability)
+        return [
+          {
+            key,
+            fromName: this.nodes.getById(from)?.name ?? null,
+            relation: relation as GroupProposalView['members'][number]['relation'],
+            capability: capability as GroupProposalView['members'][number]['capability'],
+            active: edge?.state === 'active',
+          },
+        ]
+      })
+      return {
+        ...proposal,
+        targetName: this.nodes.getById(proposal.targetNodeId)?.name ?? null,
+        members,
+      }
+    })
+  }
+
+  /**
+   * 可呈现的组合提案（Proposal ≠ Reality，只提议不确认）：
+   * pending 且仍有 ≥2 条活跃成员边，且目标未被活跃组覆盖 —— 其余情形对用户不可行动，
+   * 继续展示只会误导（成员已退役的提案由下次 detect 依 §11 生命周期处理）。
+   */
+  private displayableGroupProposals(): GroupProposalView[] {
+    const activeGroups = this.groups.listAllActive()
+    return this.groupProposalViews().filter((proposal) => {
+      if (proposal.decision !== 'pending') return false
+      if (proposal.members.filter((member) => member.active).length < 2) return false
+      return !activeGroups.some(
+        (group) =>
+          group.targetNodeId === proposal.targetNodeId && group.capability === proposal.capability,
+      )
+    })
+  }
+
   private importState(): ImportStateProjection {
     const sources = this.sources.listAll()
     const candidates = this.candidates.listAll()
@@ -1718,7 +1771,7 @@ export class CoreAuthority {
       fromName: this.nodeName(proposal.from),
       toName: this.nodeName(proposal.to),
     }))
-    const groupProposals = this.groupProposals.listAll()
+    const groupProposals = this.displayableGroupProposals()
     const drifts = this.drifts.listAll().map((drift) => ({
       ...drift,
       targetName: this.nodeName(drift.targetNodeId),

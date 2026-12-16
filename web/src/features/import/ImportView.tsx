@@ -430,6 +430,58 @@ export function ImportView(): ReactNode {
         )}
       </section>
 
+      {state.groupProposals.length > 0 ? (
+        <section className="panel">
+          <SectionHeader
+            title="备用组合候选（未进入 Reality）"
+            detail="同一目标的多条支付路径可能构成备用组合；只有你确认后才会参与影响分析。"
+          />
+          <MaskedGovernanceNote reason={maskedReason} />
+          <ul className="proposal-list">
+            {state.groupProposals.map((proposal) => {
+              const names = proposal.members
+                .filter((member) => member.active)
+                .map((member) => member.fromName ?? '（未知对象）')
+              return (
+                <li key={proposal.id} className="proposal-row" data-testid="group-proposal">
+                  <span>
+                    <Sensitive value={proposal.targetName ?? '（未知目标）'} />
+                  </span>
+                  <span className="proposal-meta">
+                    <Badge>{proposal.capability}</Badge>
+                    <Badge>{proposal.mode}</Badge>
+                    <span className="proposal-count">
+                      <Sensitive value={names.join(' + ')} />
+                    </span>
+                  </span>
+                  <span className="proposal-actions">
+                    <Button
+                      variant="primary"
+                      disabled={maskedForGovernance}
+                      title={maskedReason ?? undefined}
+                      onClick={() =>
+                        void runCommand({ type: 'accept_group_proposal', key: proposal.key })
+                      }
+                    >
+                      确认组合（{proposal.mode}）
+                    </Button>
+                    <Button
+                      disabled={maskedForGovernance}
+                      title={maskedReason ?? undefined}
+                      onClick={() =>
+                        void runCommand({ type: 'reject_group_proposal', key: proposal.key })
+                      }
+                    >
+                      拒绝
+                    </Button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ) : null}
+
       <section className="panel">
         <SectionHeader title="发现候选" detail="Candidate 不参与影响分析。" />
         <MaskedGovernanceNote reason={maskedReason} />

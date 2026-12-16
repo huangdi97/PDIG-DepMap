@@ -110,6 +110,13 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
     }
   }
 
+  /** 组合提案决定：接受 → DependencyGroup（Reality）；拒绝 → §11，有显著新证据才会重提。 */
+  const decideGroupProposal = async (key: string, accept: boolean): Promise<void> => {
+    await runCommand(
+      accept ? { type: 'accept_group_proposal', key } : { type: 'reject_group_proposal', key },
+    )
+  }
+
   return (
     <div className="stack" data-testid="node-detail">
       {detail.node.kind === 'payment_instrument' || detail.node.kind === 'identity_anchor' ? (
@@ -294,6 +301,48 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
             ))}
           </ul>
         )}
+
+        {detail.groupProposals.length > 0 ? (
+          <div className="group-builder" data-testid="group-proposals">
+            <h3>系统检测的备用组合候选</h3>
+            <p className="form-note">
+              同一目标的多条支付路径可能构成备用组合。这只是机器的提议（Proposal）——
+              只有你确认后才会成为现实、参与影响分析；拒绝不是永久为假。
+            </p>
+            <MaskedGovernanceNote reason={maskedReason} />
+            {detail.groupProposals.map((proposal) => {
+              const names = proposal.members
+                .filter((member) => member.active)
+                .map((member) => member.fromName ?? '（未知对象）')
+              return (
+                <div key={proposal.id} className="group-proposal" data-testid="group-proposal">
+                  <p>
+                    <Sensitive value={names.join(' + ')} /> → <Sensitive value={detail.node.name} />{' '}
+                    <Badge>{proposal.capability}</Badge>
+                    <Badge>{proposal.mode}</Badge>
+                  </p>
+                  <span className="proposal-actions">
+                    <Button
+                      variant="primary"
+                      disabled={maskedForGovernance}
+                      title={maskedReason ?? undefined}
+                      onClick={() => void decideGroupProposal(proposal.key, true)}
+                    >
+                      确认为备用组合（{proposal.mode}）
+                    </Button>
+                    <Button
+                      disabled={maskedForGovernance}
+                      title={maskedReason ?? undefined}
+                      onClick={() => void decideGroupProposal(proposal.key, false)}
+                    >
+                      拒绝候选
+                    </Button>
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+        ) : null}
 
         {activeIncoming.length >= 2 ? (
           <div className="group-builder">
