@@ -9,6 +9,7 @@ import {
   EmptyState,
   Field,
   Loading,
+  SectionHeader,
   Select,
 } from '../../components/primitives/index.tsx'
 import { MaskedGovernanceNote, Sensitive, useMaskedGovernance } from '../../privacy/Sensitive.tsx'
@@ -16,6 +17,16 @@ import { MaintenancePanel } from './MaintenancePanel.tsx'
 import { skinFilter, LAB_SKIN_TONES, localToday, addDays, validDate } from '../../lab/model.ts'
 import { useLab } from '../../lab/store.tsx'
 import { CostDialog } from '../../lab/LabPages.tsx'
+
+/** facet 展示词表（presentation only；可选值以 Core 投影 regionEditor 为准）。 */
+const FACET_LABEL: Record<string, string> = {
+  issuance_jurisdiction: '签发地区',
+  numbering_territory: '号码归属地',
+  provider_jurisdiction: '服务商辖区',
+  service_market: '服务市场',
+  physical_location: '常用所在地',
+  user_confirmed_context: '用户确认背景',
+}
 
 const RELATION_OPTIONS = [
   { value: 'funding_source', label: 'funding_source（支付资金来源）' },
@@ -40,6 +51,7 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
   const [loading, setLoading] = useState(true)
   const lab = useLab()
   const [adding, setAdding] = useState(false)
+  const [regionOpen, setRegionOpen] = useState(false)
   const [groupMode, setGroupMode] = useState<'ANY' | 'ALL'>('ANY')
   const [selectedEdges, setSelectedEdges] = useState<string[]>([])
 
@@ -215,6 +227,35 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
         </dl>
       </section>
 
+      <section className="panel" data-testid="region-section">
+        <SectionHeader
+          title="地区"
+          detail="已确认的地区事实驱动地球地区胶囊与地区视角；只记录你亲自确认的，不由号码/币种推断。"
+        />
+        {detail.regionFacts.length === 0 ? (
+          <p className="form-note" data-testid="region-empty">
+            未记录地区事实。确认后该对象会出现在地球对应地区的胶囊里。
+          </p>
+        ) : (
+          <ul className="material-list">
+            {detail.regionFacts.map((fact) => (
+              <li key={fact.id}>
+                <div className="material-row">
+                  <span className="object-name">{FACET_LABEL[fact.facet] ?? fact.facet}</span>
+                  <span className="object-meta">
+                    {fact.territoryCode} · 确认于 {fact.confirmedAt.slice(0, 10)}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="inline-actions">
+          <Button variant="secondary" onClick={() => setRegionOpen(true)}>
+            确认地区
+          </Button>
+        </div>
+      </section>
       <section className="panel">
         <h2>已确认关系（指向此对象）</h2>
         {detail.incoming.length === 0 ? (
@@ -465,6 +506,15 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
           </Button>
         </section>
       )}
+
+      {regionOpen ? (
+        <RegionDialog
+          nodeId={detail.node.id}
+          facets={detail.regionEditor.facets}
+          territories={detail.regionEditor.territories}
+          onClose={() => setRegionOpen(false)}
+        />
+      ) : null}
 
       {adding ? (
         <AddRelationDialog nodeId={detail.node.id} onClose={() => setAdding(false)} />
@@ -836,5 +886,83 @@ function KeepSection({
       ) : null}
       <span className="object-meta">今天：{today}</span>
     </div>
+  )
+}
+
+/** 确认地区：facet + territory 全部来自 Core 投影词表；写入走 set_region_fact（写后复验）。 */
+function RegionDialog({
+  nodeId,
+  facets,
+  territories,
+  onClose,
+}: {
+  nodeId: string
+  facets: string[]
+  territories: string[]
+  onClose: () => void
+}): ReactNode {
+  const { runCommand, notify } = useRuntime()
+  const [facet, setFacet] = useState(facets[0] ?? 'user_confirmed_context')
+  const [territory, setTerritory] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (): Promise<void> => {
+    if (territory === '') {
+      notify('请选择地区', 'error')
+      return
+    }
+    setBusy(true)
+    const result = await runCommand({
+      type: 'set_region_fact',
+      nodeId,
+      facet,
+      territoryCode: territory,
+    })
+    setBusy(false)
+    if (result) {
+      notify('已确认地区事实', 'success')
+      onClose()
+    }
+  }
+
+  return (
+    <Dialog
+      title="确认地区（受治理事实）"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            取消
+          </Button>
+          <Button
+            variant="primary"
+            onClick={() => void submit()}
+            disabled={busy || territory === ''}
+          >
+            {busy ? '正在写入…' : '确认为已核实'}
+          </Button>
+        </>
+      }
+    >
+      <p className="form-note form-note-strong">
+        只在你亲自核实后确认；同一 facet 确认新地区时，旧事实会如实标记为已退休（历史保留）。
+      </p>
+      <Select
+        label="地区侧面（facet）"
+        value={facet}
+        onChange={setFacet}
+        options={facets.map((value) => ({ value, label: FACET_LABEL[value] ?? value }))}
+      />
+      <Select
+        label="地区（ISO 3166）"
+        value={territory}
+        onChange={setTerritory}
+        options={[
+          { value: '', label: '请选择' },
+          ...territories.map((value) => ({ value, label: value })),
+        ]}
+        hint="两位国家/地区码，来自 Canonical 地区词表。"
+      />
+    </Dialog>
   )
 }

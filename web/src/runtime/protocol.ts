@@ -359,6 +359,8 @@ export interface NodeDetailProjection {
     /** Canonical 值类型词表；UI 不手写枚举副本。 */
     valueTypes: string[]
   }
+  /** Canonical 地区词表（facet + ISO 3166 alpha-2），由 Core 投影，UI 不手写副本。 */
+  regionEditor: { facets: string[]; territories: string[] }
 }
 
 export interface FindingsProjection {
@@ -516,6 +518,7 @@ export type WebCommand =
       valueType: string
       value: string
     }
+  | { type: 'set_region_fact'; nodeId: string; facet: string; territoryCode: string }
   | { type: 'complete_maintenance'; nodeId: string; scheduleId: string }
   | { type: 'set_presentation'; globePaused: boolean }
 
@@ -555,6 +558,7 @@ export interface CommandResultMap {
   transition_plan: { id: string; state: ChangePlanWorkflowState }
   complete_action: { id: string }
   verify_action: { id: string }
+  set_region_fact: { nodeId: string; facet: string; territoryCode: string }
   import_file: {
     sessionId: string
     rawCount: number
