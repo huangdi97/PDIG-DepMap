@@ -14,12 +14,14 @@ import {
   decodeRegionFacts,
   MAINTENANCE_FACT_KINDS,
   MAINTENANCE_VALUE_TYPES,
+  REGION_FACETS,
   regionLens,
   regionLensConflictTerritories,
   type IdentityAnchorProfile,
   type RegionFacet,
   type RegionFact,
 } from '@core/domain/canonical-profiles.ts'
+import { ISO_3166_ALPHA2_TERRITORY_CODES } from '@core/domain/canonical-territories.ts'
 import type { SqliteDriver } from '@core/db/driver.ts'
 import { LATEST_SCHEMA_VERSION, currentSchemaVersion, migrate } from '@core/schema/migrations.ts'
 import { checkGraphIntegrity, exportGraph, importGraph } from '@core/services/graph-serialize.ts'
@@ -474,6 +476,15 @@ export class CoreAuthority {
         await this.commit()
         return { nodeId: command.nodeId, kind: command.kind }
       }
+      case 'set_region_fact': {
+        this.setRegionFact(command.nodeId, command.facet as RegionFacet, command.territoryCode)
+        await this.commit()
+        return {
+          nodeId: command.nodeId,
+          facet: command.facet,
+          territoryCode: command.territoryCode,
+        }
+      }
       case 'complete_maintenance': {
         this.completeMaintenance(command.nodeId, command.scheduleId)
         await this.commit()
@@ -587,6 +598,67 @@ export class CoreAuthority {
     if (valueType === 'integer') return Number.parseInt(value, 10)
     if (valueType === 'boolean') return value === 'true'
     return value
+  }
+
+  /**
+   * 确认一条地区事实（governed region_facts v1，写后复验）。
+   * - 同一 facet 的旧 confirmed 事实先置 retired（一个 facet 一个当前地区，不静默并存）；
+   * - 新事实一律 state=confirmed + user_confirmed，由 Core decoder fail-closed 复验后才落盘。
+   */
+  private setRegionFact(nodeId: string, facet: RegionFacet, territoryCode: string): void {
+    const node = this.nodes.getById(nodeId)
+    if (!node) throw new AuthorityError('NOT_FOUND', `对象不存在: ${nodeId}`)
+    if (!(REGION_FACETS as readonly string[]).includes(facet)) {
+      throw new AuthorityError('VALIDATION', `unsupported region facet: ${facet}`)
+    }
+    if (!(ISO_3166_ALPHA2_TERRITORY_CODES as readonly string[]).includes(territoryCode)) {
+      throw new AuthorityError('VALIDATION', `unsupported territory code: ${territoryCode}`)
+    }
+    const fields = isRecord(node.fields) ? { ...node.fields } : {}
+    const decoded = decodeRegionFacts(fields)
+    const existing: Array<Record<string, unknown>> = decoded.facts.map((fact) => ({
+      id: fact.id,
+      facet: fact.facet,
+      territory_code: fact.territoryCode,
+      state: fact.state,
+      verification_basis_type: fact.verificationBasisType,
+      confirmed_at: fact.confirmedAt,
+      evidence_refs: [...fact.evidenceRefs],
+      ...(fact.subdivisionCode !== null ? { subdivision_code: fact.subdivisionCode } : {}),
+      ...(fact.validFrom !== null ? { valid_from: fact.validFrom } : {}),
+      ...(fact.validUntil !== null ? { valid_until: fact.validUntil } : {}),
+      ...(fact.retiredAt !== null ? { retired_at: fact.retiredAt } : {}),
+    }))
+    const now = this.now()
+    for (const item of existing) {
+      if (item['facet'] === facet && item['state'] === 'confirmed') {
+        item['state'] = 'retired'
+        item['retired_at'] = now
+      }
+    }
+    existing.push({
+      id: `region:${facet}:${territoryCode}`,
+      facet,
+      territory_code: territoryCode,
+      state: 'confirmed',
+      verification_basis_type: 'user_confirmed',
+      confirmed_at: now,
+      evidence_refs: ['web:manual-region'],
+    })
+    fields['region_facts'] = { version: 1, items: existing }
+    // 写后复验：decoder 不认可的结构一律不落盘（宁可漏报，不写不确定）。
+    const probe = decodeRegionFacts(fields)
+    if (
+      !probe.facts.some(
+        (fact) =>
+          fact.facet === facet &&
+          fact.territoryCode === territoryCode &&
+          fact.state === 'confirmed',
+      )
+    ) {
+      throw new AuthorityError('VALIDATION', `地区事实无效: ${facet}/${territoryCode}`)
+    }
+    this.nodes.update(nodeId, { fields })
   }
 
   /**
@@ -1467,6 +1539,10 @@ export class CoreAuthority {
       maintenanceEditor: {
         factKinds: [...MAINTENANCE_FACT_KINDS],
         valueTypes: [...MAINTENANCE_VALUE_TYPES],
+      },
+      regionEditor: {
+        facets: [...REGION_FACETS],
+        territories: [...ISO_3166_ALPHA2_TERRITORY_CODES],
       },
     }
   }
