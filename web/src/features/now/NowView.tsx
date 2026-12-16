@@ -374,12 +374,16 @@ function LabAgendaPeek(): ReactNode {
         <ul className="material-list">
           {items.map((event) => (
             <li key={event.id}>
-              <div className="material-row">
+              <button
+                type="button"
+                className="material-row"
+                onClick={() => navigate('/lab/agenda')}
+              >
                 <span className="object-name">{event.title}</span>
                 <span className="object-meta">
                   {event.owner} · {event.date}
                 </span>
-              </div>
+              </button>
             </li>
           ))}
         </ul>

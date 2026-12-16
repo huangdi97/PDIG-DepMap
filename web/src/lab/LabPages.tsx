@@ -42,6 +42,33 @@ export function LabBanner(): ReactNode {
   )
 }
 
+/** 实验室页内导航：三个试用面互相直达，不必绕回「我」。 */
+export function LabTabs({ current }: { current: 'billing' | 'agenda' | 'trash' }): ReactNode {
+  const items: Array<{ key: 'billing' | 'agenda' | 'trash'; label: string; route: string }> = [
+    { key: 'billing', label: '订阅与费用', route: '/lab/billing' },
+    { key: 'agenda', label: '日程与提醒', route: '/lab/agenda' },
+    { key: 'trash', label: '回收站', route: '/lab/trash' },
+  ]
+  return (
+    <nav className="lab-tabs" aria-label="实验室页面">
+      {items.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          className={`lab-tab ${item.key === current ? 'active' : ''}`}
+          aria-current={item.key === current ? 'page' : undefined}
+          data-testid={`lab-tab-${item.key}`}
+          onClick={() => {
+            if (item.key !== current) navigate(item.route)
+          }}
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  )
+}
+
 /** 从 Runtime 读一次已确认支付工具（对象关联下拉与分组展示共用）。 */
 function usePaymentNodes(): Array<{ id: string; name: string }> {
   const { runQuery, revision } = useRuntime()
@@ -313,6 +340,7 @@ export function LabBillingView(): ReactNode {
   return (
     <div className="stack" data-testid="lab-billing-view">
       <LabBanner />
+      <LabTabs current="billing" />
       <MonthControl month={month} offset={offset} setOffset={setOffset} />
       <section className="callout">
         <span className="callout-kicker">当月预计订阅 · 按原币</span>
@@ -500,16 +528,22 @@ function AgendaDialog({ onClose }: { onClose: () => void }): ReactNode {
   )
 }
 
-/** 事件详情：标记已核对 / 号码保号可登记 / 关联对象可查看。 */
-function EventDialog({ event, onClose }: { event: LabAgendaItem; onClose: () => void }): ReactNode {
+/** 事件详情：当天全部事件逐条展示，可核对；号码保号可登记；关联对象可查看。 */
+function EventDialog({
+  events,
+  onClose,
+}: {
+  events: LabAgendaItem[]
+  onClose: () => void
+}): ReactNode {
   const { markDone, registerKeep } = useLab()
   const today = localToday()
-  const [keeping, setKeeping] = useState(false)
+  const [keepingId, setKeepingId] = useState<string | null>(null)
   const [nextDate, setNextDate] = useState(addDays(today, 30))
   const [error, setError] = useState<string | null>(null)
   return (
     <Dialog
-      title="日程详情"
+      title={events.length > 1 ? `日程详情 · ${events.length} 项` : '日程详情'}
       onClose={onClose}
       footer={
         <Button variant="ghost" onClick={onClose}>
@@ -517,68 +551,74 @@ function EventDialog({ event, onClose }: { event: LabAgendaItem; onClose: () => 
         </Button>
       }
     >
-      <div className="callout">
-        <span className="callout-kicker">{event.date}</span>
-        <h2>{event.title}</h2>
-        <p>
-          {event.nodeId !== undefined ? <Sensitive value={event.owner} /> : event.owner}
-          {event.kindHint !== undefined ? ` · ${event.kindHint}` : ''}
-        </p>
-      </div>
-      {event.nodeId !== undefined ? (
-        <Button variant="secondary" onClick={() => navigate(`/infrastructure/${event.nodeId}`)}>
-          查看对象 →
-        </Button>
-      ) : null}
-      {keeping ? (
-        <>
-          <Field
-            label="下次保号日"
-            value={nextDate}
-            placeholder="YYYY-MM-DD"
-            onChange={(e) => setNextDate(e.target.value)}
-          />
-          {error !== null ? (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          <Button
-            variant="primary"
-            onClick={() => {
-              if (!validDate(nextDate) || nextDate <= today) {
-                setError('请选择未来的日期')
-                return
-              }
-              registerKeep(event.owner, nextDate, event.nodeId)
-              onClose()
-            }}
-          >
-            确认登记
-          </Button>
-        </>
-      ) : (
-        <>
-          {event.title === '号码保号' ? (
-            <Button variant="primary" onClick={() => setKeeping(true)}>
-              登记保号
+      {events.map((event) => (
+        <div key={event.id} className="reason-panel" style={{ marginBottom: 10 }}>
+          <span className="callout-kicker">{event.date}</span>
+          <h2 style={{ margin: '6px 0 4px', fontSize: 17 }}>{event.title}</h2>
+          <p>
+            {event.nodeId !== undefined ? <Sensitive value={event.owner} /> : event.owner}
+            {event.kindHint !== undefined ? ` · ${event.kindHint}` : ''}
+          </p>
+          <div className="inline-actions">
+            {event.nodeId !== undefined ? (
+              <Button
+                variant="secondary"
+                onClick={() => navigate(`/infrastructure/${event.nodeId}`)}
+              >
+                查看对象 →
+              </Button>
+            ) : null}
+            {event.title === '号码保号' ? (
+              <Button
+                variant="primary"
+                onClick={() => setKeepingId(keepingId === event.id ? null : event.id)}
+              >
+                登记保号
+              </Button>
+            ) : null}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                markDone(event.id)
+                onClose()
+              }}
+            >
+              标记已核对
             </Button>
+          </div>
+          {keepingId === event.id ? (
+            <>
+              <Field
+                label="下次保号日"
+                value={nextDate}
+                placeholder="YYYY-MM-DD"
+                onChange={(e) => setNextDate(e.target.value)}
+              />
+              {error !== null ? (
+                <p className="form-error" role="alert">
+                  {error}
+                </p>
+              ) : null}
+              <Button
+                variant="primary"
+                onClick={() => {
+                  if (!validDate(nextDate) || nextDate <= today) {
+                    setError('请选择未来的日期')
+                    return
+                  }
+                  registerKeep(event.owner, nextDate, event.nodeId)
+                  onClose()
+                }}
+              >
+                确认登记
+              </Button>
+            </>
           ) : null}
-          <Button
-            variant="secondary"
-            onClick={() => {
-              markDone(event.id)
-              onClose()
-            }}
-          >
-            标记已核对
-          </Button>
-        </>
-      )}
+        </div>
+      ))}
     </Dialog>
   )
 }
-
 function EventLine({
   event,
   today,
@@ -611,7 +651,7 @@ export function LabAgendaView(): ReactNode {
   const { notify } = useRuntime()
   const [offset, setOffset] = useState(0)
   const [adding, setAdding] = useState(false)
-  const [openEvent, setOpenEvent] = useState<LabAgendaItem | null>(null)
+  const [openEvents, setOpenEvents] = useState<LabAgendaItem[] | null>(null)
   const today = localToday()
   const month = monthAt(offset, today)
   const agenda = useMemo(() => agendaOf(state, today), [state, today])
@@ -663,6 +703,7 @@ export function LabAgendaView(): ReactNode {
   return (
     <div className="stack" data-testid="lab-agenda-view">
       <LabBanner />
+      <LabTabs current="agenda" />
       <MonthControl month={month} offset={offset} setOffset={setOffset} />
 
       <section className="panel panel-flush">
@@ -683,7 +724,7 @@ export function LabAgendaView(): ReactNode {
                 key={date}
                 type="button"
                 className={`calendar-day due ${day === todayDay ? 'now' : ''}`}
-                onClick={() => setOpenEvent(dayEvents[0] ?? null)}
+                onClick={() => setOpenEvents(dayEvents)}
                 aria-label={`${rest} 月 ${day} 日 · ${dayEvents.length} 项日程`}
               >
                 {day}
@@ -713,7 +754,7 @@ export function LabAgendaView(): ReactNode {
           <ul className="material-list">
             {inMonth.map((event) => (
               <li key={event.id}>
-                <EventLine event={event} today={today} onOpen={() => setOpenEvent(event)} />
+                <EventLine event={event} today={today} onOpen={() => setOpenEvents([event])} />
               </li>
             ))}
           </ul>
@@ -779,6 +820,30 @@ export function LabAgendaView(): ReactNode {
         </label>
       </section>
 
+      <section className="panel" data-testid="lab-maintenance-records">
+        <SectionHeader
+          title="维护登记"
+          detail="充值与保号在对象详情页的实验室区登记；这里只读展示。"
+        />
+        {state.records.length === 0 ? (
+          <EmptyState title="还没有登记" detail="在手机号对象的实验室区登记充值或完成保号。" />
+        ) : (
+          <ul className="material-list">
+            {state.records.map((record) => (
+              <li key={record.id}>
+                <div className="material-row">
+                  <span className="object-name">
+                    {record.kind === 'charge' ? '充值登记' : '完成保号'} · {record.label}
+                  </span>
+                  <span className="object-meta">
+                    {record.detail} · {record.at}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <div className="inline-actions">
         <Button variant="secondary" onClick={() => navigate('/records')}>
           查看正式记录
@@ -790,8 +855,8 @@ export function LabAgendaView(): ReactNode {
       <p className="form-note">导出的 .ics 按天合并为匿名全天事件，不含对象名称与金额。</p>
 
       {adding ? <AgendaDialog onClose={() => setAdding(false)} /> : null}
-      {openEvent !== null ? (
-        <EventDialog event={openEvent} onClose={() => setOpenEvent(null)} />
+      {openEvents !== null ? (
+        <EventDialog events={openEvents} onClose={() => setOpenEvents(null)} />
       ) : null}
     </div>
   )
@@ -803,6 +868,7 @@ export function LabTrashView(): ReactNode {
   return (
     <div className="stack" data-testid="lab-trash-view">
       <LabBanner />
+      <LabTabs current="trash" />
       <p className="page-lede">
         对象的归档/恢复走正式能力（对象详情 → 归档对象）；这里只管实验室订阅。
       </p>
@@ -828,27 +894,7 @@ export function LabTrashView(): ReactNode {
           </ul>
         )}
       </section>
-      <section className="panel">
-        <SectionHeader title="维护登记（示例）" />
-        {state.records.length === 0 ? (
-          <EmptyState title="还没有登记" detail="充值与保号登记在对象详情页的实验室区。" />
-        ) : (
-          <ul className="material-list">
-            {state.records.map((record) => (
-              <li key={record.id}>
-                <div className="material-row">
-                  <span className="object-name">
-                    {record.kind === 'charge' ? '充值登记' : '完成保号'} · {record.label}
-                  </span>
-                  <span className="object-meta">
-                    {record.detail} · {record.at}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+
       <section className="panel panel-danger">
         <SectionHeader
           title="清空实验室数据"

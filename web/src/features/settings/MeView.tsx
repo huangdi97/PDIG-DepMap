@@ -402,7 +402,22 @@ function formatBytes(value: number | null): string {
  * - 数据只存本机浏览器，不写入加密 vault，不参与影响判定（每页有边界横幅）。
  */
 function LabSection(): ReactNode {
-  const { state, setEnabled } = useLab()
+  const { state, setEnabled, linkSeedCosts } = useLab()
+  const { runQuery } = useRuntime()
+
+  const toggle = async (wanted: boolean): Promise<void> => {
+    setEnabled(wanted)
+    if (!wanted) return
+    // 首次启用：把种子订阅按序挂到已确认支付工具，让「关联」逻辑一眼可见。
+    const result = await runQuery({ type: 'get_infrastructure' })
+    if (result) {
+      const nodes = result.nodes
+        .filter((node) => node.kind === 'payment_instrument' && !node.archived)
+        .map((node) => ({ id: node.id, name: node.name }))
+      if (nodes.length > 0) linkSeedCosts(nodes)
+    }
+  }
+
   return (
     <section className="panel" data-testid="lab-section">
       <SectionHeader
@@ -413,7 +428,7 @@ function LabSection(): ReactNode {
         <input
           type="checkbox"
           checked={state.enabled}
-          onChange={(event) => setEnabled(event.target.checked)}
+          onChange={(event) => void toggle(event.target.checked)}
           data-testid="lab-enabled"
         />
         启用实验室（本机示例数据）
