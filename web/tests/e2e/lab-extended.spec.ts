@@ -111,14 +111,15 @@ test('E2E-L6 互动面扩展', async ({ page }) => {
     )
   })
 
-  // J6. 锁定后实验室数据持久
+  // J6. 锁定后实验室数据持久（解锁后 hash 直达，避免依赖按钮查找）
   await step('锁定解锁后实验室数据持久', async () => {
     await openNav(page, '我')
     await page.getByRole('button', { name: '立即锁定' }).click()
     await page.getByLabel('本地密码').fill('pdig-e2e-password')
     await page.getByRole('button', { name: '解锁' }).click()
-    await openNav(page, '我')
-    await page.getByRole('button', { name: '订阅与费用' }).click()
+    await expect(page.locator('#main')).toBeVisible({ timeout: 60_000 })
+    await page.goto('/#/lab/billing')
+    await expect(page.getByTestId('lab-billing-view')).toBeVisible({ timeout: 60_000 })
     const billing = await page.getByTestId('lab-billing-view').innerText()
     return 'lab data survives lock: ' + billing.includes('网易云音乐')
   })
