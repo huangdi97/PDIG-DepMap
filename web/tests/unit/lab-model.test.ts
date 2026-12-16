@@ -41,6 +41,54 @@ describe('lab schedule（订阅推算是纯函数）', () => {
     expect(otherMonths).toEqual([])
   })
 
+  test('每周：按 7 天锚点对齐', () => {
+    const cost: LabCost = {
+      id: 'w1',
+      name: '周付',
+      card: '卡',
+      price: '5',
+      currency: 'CNY',
+      cycle: '每周',
+      start: '2026-12-01', // 周二
+    }
+    const hits = schedule(cost, '2026-12')
+    // 12-01、12-08、12-15、12-22、12-29
+    expect(hits).toEqual(['2026-12-01', '2026-12-08', '2026-12-15', '2026-12-22', '2026-12-29'])
+  })
+
+  test('每季：只在锚点月的季倍数月扣费', () => {
+    const cost: LabCost = {
+      id: 'q1',
+      name: '季付',
+      card: '卡',
+      price: '90',
+      currency: 'CNY',
+      cycle: '每季',
+      start: '2026-01-10',
+    }
+    expect(schedule(cost, '2026-01')).toEqual(['2026-01-10'])
+    expect(schedule(cost, '2026-02')).toEqual([])
+    expect(schedule(cost, '2026-04')).toEqual(['2026-04-10'])
+    expect(schedule(cost, '2026-07')).toEqual(['2026-07-10'])
+    expect(schedule(cost, '2026-10')).toEqual(['2026-10-10'])
+  })
+
+  test('每半年：锚点月与 +6 个月', () => {
+    const cost: LabCost = {
+      id: 's1',
+      name: '半年付',
+      card: '卡',
+      price: '300',
+      currency: 'CNY',
+      cycle: '每半年',
+      start: '2026-03-20',
+    }
+    expect(schedule(cost, '2026-03')).toEqual(['2026-03-20'])
+    expect(schedule(cost, '2026-09')).toEqual(['2026-09-20'])
+    expect(schedule(cost, '2026-06')).toEqual([])
+    expect(schedule(cost, '2027-03')).toEqual(['2027-03-20'])
+  })
+
   test('首次扣费日之前与订阅截止之后不推算', () => {
     const base = seedState(TODAY).costs[0]
     if (base === undefined) throw new Error('seed missing monthly cost')

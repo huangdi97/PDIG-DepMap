@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react'
 import {
+  agendaOf,
+  dueWithin,
   localToday,
   seedState,
   type LabCost,
@@ -214,6 +216,34 @@ export function LabProvider({ children }: { children: ReactNode }): ReactNode {
     }),
     [state, update],
   )
+
+  // 提醒接线：应用打开期间检查（挂载时 + 每 30 分钟），每天至多一条匿名合并通知。
+  // 放在 Provider 层而不是日程页 —— 用户停在任意页面都能收到；关闭页面即停止。
+  useEffect(() => {
+    if (!state.enabled || !state.settings.notify) return
+    if (typeof window.Notification === 'undefined') return
+    if (window.Notification.permission !== 'granted') return
+    const check = (): void => {
+      const today = localToday()
+      if (state.settings.lastNotifiedOn === today) return
+      const dueNow = dueWithin(agendaOf(state, today), state.settings.lead, today)
+      if (dueNow.length === 0) return
+      try {
+        new window.Notification('个人维护提醒', {
+          body: `你有 ${dueNow.length} 项日程即将到期，请解锁查看。`,
+        })
+        update((current) => ({
+          ...current,
+          settings: { ...current.settings, lastNotifiedOn: today },
+        }))
+      } catch {
+        // 通知失败不打扰用户（浏览器策略可能拦截非前台通知）。
+      }
+    }
+    check()
+    const timer = window.setInterval(check, 30 * 60_000)
+    return () => window.clearInterval(timer)
+  }, [state, update])
 
   return <LabContext.Provider value={value}>{children}</LabContext.Provider>
 }
