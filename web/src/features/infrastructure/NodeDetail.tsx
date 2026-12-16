@@ -51,6 +51,7 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
   const [loading, setLoading] = useState(true)
   const lab = useLab()
   const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
   const [groupMode, setGroupMode] = useState<'ANY' | 'ALL'>('ANY')
   const [selectedEdges, setSelectedEdges] = useState<string[]>([])
@@ -151,6 +152,9 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
       <div className="page-actions">
         <Button variant="primary" onClick={() => setAdding(true)}>
           添加关系
+        </Button>
+        <Button variant="secondary" onClick={() => setEditing(true)}>
+          编辑资料
         </Button>
         <Button variant="ghost" onClick={() => void archive()}>
           {detail.node.archived ? '恢复对象' : '归档对象'}
@@ -506,6 +510,8 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
           </Button>
         </section>
       )}
+
+      {editing ? <NodeEditDialog node={detail.node} onClose={() => setEditing(false)} /> : null}
 
       {regionOpen ? (
         <RegionDialog
@@ -963,6 +969,91 @@ function RegionDialog({
         ]}
         hint="两位国家/地区码，来自 Canonical 地区词表。"
       />
+    </Dialog>
+  )
+}
+
+/** 编辑资料：name 必填；issuer/last4 仅支付工具（governed 词表外的字段不在此改）。 */
+function NodeEditDialog({
+  node,
+  onClose,
+}: {
+  node: { id: string; name: string; kind: string; issuer: string | null; last4: string | null }
+  onClose: () => void
+}): ReactNode {
+  const { runCommand, notify } = useRuntime()
+  const isCard = node.kind === 'payment_instrument'
+  const [name, setName] = useState(node.name)
+  const [issuer, setIssuer] = useState(node.issuer ?? '')
+  const [last4, setLast4] = useState(node.last4 ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (): Promise<void> => {
+    if (name.trim() === '') {
+      setError('名称不能为空')
+      return
+    }
+    if (isCard && last4.trim() !== '' && !/^\d{4}$/.test(last4.trim())) {
+      setError('卡号后四位应为 4 位数字')
+      return
+    }
+    setBusy(true)
+    const patch: {
+      name: string
+      issuer?: string | null
+      last4?: string | null
+    } = { name: name.trim() }
+    if (isCard) {
+      patch.issuer = issuer.trim() === '' ? null : issuer.trim()
+      patch.last4 = last4.trim() === '' ? null : last4.trim()
+    }
+    const result = await runCommand({ type: 'update_node', id: node.id, patch })
+    setBusy(false)
+    if (result) {
+      notify('已保存资料', 'success')
+      onClose()
+    }
+  }
+
+  return (
+    <Dialog
+      title="编辑资料"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            取消
+          </Button>
+          <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+            {busy ? '正在保存…' : '保存'}
+          </Button>
+        </>
+      }
+    >
+      <Field label="名称" value={name} onChange={(event) => setName(event.target.value)} />
+      {isCard ? (
+        <>
+          <Field
+            label="发卡机构（可选）"
+            value={issuer}
+            onChange={(event) => setIssuer(event.target.value)}
+          />
+          <Field
+            label="卡号后四位（可选）"
+            value={last4}
+            maxLength={4}
+            onChange={(event) => setLast4(event.target.value)}
+            hint="不要填写完整卡号；PDIG 不存储支付凭证。"
+          />
+        </>
+      ) : null}
+      {error !== null ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <p className="form-note">修改只影响这条记录的展示资料；已确认关系与地区事实不受影响。</p>
     </Dialog>
   )
 }
