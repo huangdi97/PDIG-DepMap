@@ -1,3 +1,8 @@
+> **2026-12-16 · 本地 check 并入产物同步门禁（PR #84）**　#83 的教训落地：`check:web-generated`
+> （重建 + git diff，约 4.5s）并入 web 本地 `npm run check`——产物失同步这类错误以后**本地就拦**，
+> 不再等 CI。顺带删除单列改版后无引用的死文件 `ContextPanel.tsx`。行为无变化；
+> web check 全绿（含新门禁）；chromium 实验室面 5/5。PR #84 15/15 全绿（iOS 腿两次遇 macOS
+> runner 容量未领取，第三次通过——同款基建抖动），合并 `9038aff6`。
 > **2026-12-16 · 节奏文案补齐（PR #83）**　#82 时文案行未随源码重建产物（CI `generated artifact in sync`
 > 门禁拦截：源码新、website/app 旧）。补 build:web + 文案行「应用打开期间约每 30 分钟检查一次 ·
 > 关闭页面即停止」，15/15 全绿后合并 `27c344c5`，线上已含该标记。流程教训：**改 src 后必须
