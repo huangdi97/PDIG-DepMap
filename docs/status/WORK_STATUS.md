@@ -1,4 +1,16 @@
-> **2026-12-16 · 对象资料编辑（PR #89）**　补上旅程实测暴露的「录错无法修正」缺口：对象详情新增
+> **2026-12-16 · 组合提案到达用户（PR #90）**　旅程探针发现逻辑断点：Core 的 GroupProposal 生命周期
+> （detect/accept/reject，§10/§11）在 web worker 三条命令与 state 投影俱全，但 **UI 从未渲染、
+> 侦测从未触发**——机器的备用组合提案永远不可见，用户只能凭手工组构建器自己想到。修法（web-only，
+> 不动 Canonical）：boot 解锁后 + 五个边/组变更命令（confirm_dependency、accept_proposal、
+> retire_dependency、create_group、retire_group）在同一 commit 原子追加侦测；投影新增
+> GroupProposalView（worker 解析成员 logical key → 名称/活跃态，UI 零 key 解析、零枚举副本），
+> 只下发**可行动**提案（pending + ≥2 活跃成员 + 未被活跃组覆盖）；呈现两处——对象详情组构建器上方
+> 「系统检测的备用组合候选」（接受 → DependencyGroup + SOF 消失；拒绝 → §11，无显著新证据不重提）
+> 与导入页「备用组合候选（未进入 Reality）」区。验证：E2E-L12（单边不提议 → 候选出现 → 对象详情
+> 接受 → 已确认组合；第二对在导入页拒绝 → 切走切回不重现）；chromium **68/68**、firefox/webkit
+> 新用例通过、web check 全绿（含产物门禁）、core check 全绿（circular=0 / network / secrets）。
+> PR #90 15/15 全绿（一次通过，零重跑）。合并 `3fcc5fc8`，publish-web 成功，线上实测 bundle
+> 含「系统检测的备用组合候选」/detect_group_proposals 标记。> **2026-12-16 · 对象资料编辑（PR #89）**　补上旅程实测暴露的「录错无法修正」缺口：对象详情新增
 > **「编辑资料」对话框**——名称必填；issuer / last4 仅支付工具可见（last4 限 4 位数字，明示
 > 「不要填写完整卡号；PDIG 不存储支付凭证」）。走 worker 现有 `update_node` 通路（写后复验照旧）；
 > 身份锚点受治理字段（subtype/identifier）不进对话框（改锚点需 spec）。对话框如实说明：修改只影响
