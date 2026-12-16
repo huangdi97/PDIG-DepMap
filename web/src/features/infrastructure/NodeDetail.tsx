@@ -449,7 +449,22 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
           last4={detail.node.last4}
           issuer={detail.node.issuer}
         />
-      ) : null}
+      ) : (
+        <section className="panel panel-quiet" data-testid="lab-entry">
+          <div className="section-header">
+            <div>
+              <h2>实验室（未开启）</h2>
+              <p className="section-detail">
+                开启后可在这个对象上记录示例订阅、日程与卡面外观。数据只存本机浏览器， 不写入加密
+                vault，也不参与影响判定。
+              </p>
+            </div>
+          </div>
+          <Button variant="secondary" onClick={() => lab.setEnabled(true)}>
+            在这个对象上开启实验室
+          </Button>
+        </section>
+      )}
 
       {adding ? (
         <AddRelationDialog nodeId={detail.node.id} onClose={() => setAdding(false)} />
