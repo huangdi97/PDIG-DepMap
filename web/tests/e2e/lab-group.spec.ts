@@ -55,7 +55,7 @@ test('E2E-L9 备用组', async ({ page }) => {
     return 'no SOF for 订阅账户: ' + !findings.includes('SINGLE_POINT_OF_FAILURE')
   })
 
-  // G3. 退役组内一条边 → SOF 仍被组抑制（Core 规则：组存在即抑制；成员状态在组列表可见）
+  // G3. 退役组内一条边 → 组不再提供冗余 → SOF 重新触发（Canonical findings §4.1 对齐）
   await step('退役一条组内边', async () => {
     await openNode(page, '订阅账户')
     const row = page.locator('.rel-row', { hasText: '备用卡' }).first()
@@ -63,7 +63,7 @@ test('E2E-L9 备用组', async ({ page }) => {
     await page.waitForTimeout(400)
     await page.goto('/#/findings')
     const findings = await page.getByTestId('findings-view').innerText()
-    return 'SOF suppressed by group after retire: ' + !findings.includes('SINGLE_POINT_OF_FAILURE')
+    return 'SOF returns after retire: ' + findings.includes('SINGLE_POINT_OF_FAILURE')
   })
 
   // G4. 透明度：组列表如实显示已退役成员（缓解：用户能看到组已名存实亡）

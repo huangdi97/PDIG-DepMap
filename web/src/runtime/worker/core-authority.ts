@@ -1057,8 +1057,20 @@ export class CoreAuthority {
     const nowIso = this.now()
     const activeDeps = this.deps.listActive()
     const activeGroups = this.groups.listAllActive()
+    // Canonical findings §4.1：SOF = 一条活跃路径 且 无第二条已确认活跃路径。
+    // 已确认组只有在其仍提供冗余（≥2 条活跃成员边）时才抑制 SOF；
+    // 成员退役后组名存实亡，不再豁免（与 Android 端 size==1 规则一致）。
     const coveredKeys = new Set(
-      activeGroups.map((group) => `${group.targetNodeId}|${group.capability}|${group.mode}`),
+      activeGroups
+        .filter((group) => {
+          // 成员边的当前状态由依赖仓库判定（memberEdgeIds → Dependency.state）。
+          const activeMembers = group.memberEdgeIds.filter((edgeId) => {
+            const edge = this.deps.getById(edgeId)
+            return edge !== null && edge.state === 'active'
+          })
+          return activeMembers.length >= 2
+        })
+        .map((group) => `${group.targetNodeId}|${group.capability}|${group.mode}`),
     )
     const activePlans = this.plans
       .listAll()
