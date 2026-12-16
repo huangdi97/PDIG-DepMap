@@ -304,6 +304,13 @@ export class CoreAuthority {
         await this.commit()
         return { id: dependency.id }
       }
+      case 'update_criticality': {
+        // 用户对自己已确认关系的 criticality 决策更新（§9：机器永不产生 required；
+        // INV12：unknown 只 needs_review）。值真正变化时 repository 内部 bump graphRevision。
+        const updated = this.deps.updateCriticality(command.id, command.criticality)
+        await this.commit()
+        return { id: updated.id }
+      }
       case 'create_group': {
         if (command.memberEdgeIds.length < 2) {
           throw new AuthorityError('VALIDATION', '备用路径组合至少需要两条已确认关系')

@@ -117,6 +117,17 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
     )
   }
 
+  /**
+   * criticality 决策更新：用户修正自己对已确认关系的 asserted 强度。
+   * §9 语义不变（required 只能来自用户明确选择）；unknown 只产生 needs_review（INV12）。
+   */
+  const updateCriticality = async (
+    id: string,
+    criticality: 'required' | 'unknown',
+  ): Promise<void> => {
+    await runCommand({ type: 'update_criticality', id, criticality })
+  }
+
   return (
     <div className="stack" data-testid="node-detail">
       {detail.node.kind === 'payment_instrument' || detail.node.kind === 'identity_anchor' ? (
@@ -292,9 +303,22 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
                 </span>
                 <span className="rel-actions">
                   {edge.state === 'active' ? (
-                    <Button variant="ghost" onClick={() => void retire(edge.id)}>
-                      标记为不再有效
-                    </Button>
+                    <>
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
+                          void updateCriticality(
+                            edge.id,
+                            edge.criticality === 'required' ? 'unknown' : 'required',
+                          )
+                        }
+                      >
+                        关键性改为 {edge.criticality === 'required' ? 'unknown' : 'required'}
+                      </Button>
+                      <Button variant="ghost" onClick={() => void retire(edge.id)}>
+                        标记为不再有效
+                      </Button>
+                    </>
                   ) : null}
                 </span>
               </li>
@@ -426,9 +450,22 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
                 </span>
                 <span className="rel-actions">
                   {edge.state === 'active' ? (
-                    <Button variant="ghost" onClick={() => void retire(edge.id)}>
-                      标记为不再有效
-                    </Button>
+                    <>
+                      <Button
+                        variant="ghost"
+                        onClick={() =>
+                          void updateCriticality(
+                            edge.id,
+                            edge.criticality === 'required' ? 'unknown' : 'required',
+                          )
+                        }
+                      >
+                        关键性改为 {edge.criticality === 'required' ? 'unknown' : 'required'}
+                      </Button>
+                      <Button variant="ghost" onClick={() => void retire(edge.id)}>
+                        标记为不再有效
+                      </Button>
+                    </>
                   ) : null}
                 </span>
               </li>
