@@ -12,8 +12,10 @@ export type LabCycle = '每周' | '每月' | '每季' | '每半年' | '每年'
 export interface LabCost {
   id: string
   name: string
-  /** 展示用扣款对象标签（示例数据；与 vault 对象的关联将随实验室后续接入）。 */
+  /** 展示用扣款对象标签；有关联对象时由对象名投影（遮蔽感知），无关联时为用户标签。 */
   card: string
+  /** 可选关联的已确认 payment_instrument 对象（用户选定；presentation only，不写 vault）。 */
+  nodeId?: string
   price: string
   currency: string
   cycle: LabCycle
@@ -29,6 +31,8 @@ export interface LabEvent {
   /** 展示用归属标签（示例数据）。 */
   owner: string
   date: string
+  /** 可选关联对象（如保号事件挂到手机号对象；仅展示与跳转）。 */
+  nodeId?: string
 }
 
 export interface LabRecord {
@@ -39,6 +43,26 @@ export interface LabRecord {
   at: string
 }
 
+/** 提醒提前量（本机偏好；仅页面打开时检查，无后台推送）。 */
+export type LabLead = '当天' | '提前 1 天' | '提前 3 天' | '提前 7 天'
+
+export const LAB_LEADS: LabLead[] = ['当天', '提前 1 天', '提前 3 天', '提前 7 天']
+
+export const LEAD_DAYS: Record<LabLead, number> = {
+  当天: 0,
+  '提前 1 天': 1,
+  '提前 3 天': 3,
+  '提前 7 天': 7,
+}
+
+export interface LabSettings {
+  lead: LabLead
+  /** 用户显式授权后的本页提醒开关（无系统后台；页面关闭即停止）。 */
+  notify: boolean
+  /** 每天至多一条：记录最近一次通知的本地日期。 */
+  lastNotifiedOn?: string
+}
+
 export interface LabState {
   version: 1
   enabled: boolean
@@ -47,6 +71,7 @@ export interface LabState {
   records: LabRecord[]
   skins: Record<string, number>
   done: string[]
+  settings: LabSettings
 }
 
 /** 本地日期（YYYY-MM-DD），按浏览器本地时区。 */
@@ -142,6 +167,7 @@ export function seedState(today: string): LabState {
     records: [],
     skins: {},
     done: [],
+    settings: { lead: '提前 1 天', notify: false },
   }
 }
 
@@ -214,11 +240,18 @@ export interface LabAgendaItem {
   title: string
   owner: string
   date: string
+  /** 关联对象（订阅续费来自订阅的关联；手工日期可带）。 */
+  nodeId?: string
+  /** 事件来源提示（续费推算 / 试用到期）。 */
+  kindHint?: string
 }
 
 /** 日程 = 手工登记的日期 + 订阅续费推算 + 试用到期，全部是实验室示例。 */
 export function agendaOf(state: LabState, today: string): LabAgendaItem[] {
-  const items: LabAgendaItem[] = [...state.dates]
+  const items: LabAgendaItem[] = state.dates.map((date) => ({
+    ...date,
+    ...(date.nodeId !== undefined ? { nodeId: date.nodeId } : {}),
+  }))
   for (let offset = 0; offset <= 12; offset++) {
     const month = monthAt(offset, today)
     for (const entry of costsByMonth(state.costs, month)) {
@@ -227,6 +260,8 @@ export function agendaOf(state: LabState, today: string): LabAgendaItem[] {
         title: `${entry.name}续费`,
         owner: entry.card,
         date: entry.date,
+        ...(entry.nodeId !== undefined ? { nodeId: entry.nodeId } : {}),
+        kindHint: '续费推算',
       })
     }
   }
@@ -237,6 +272,8 @@ export function agendaOf(state: LabState, today: string): LabAgendaItem[] {
         title: `${cost.name}试用到期`,
         owner: cost.card,
         date: cost.trial,
+        ...(cost.nodeId !== undefined ? { nodeId: cost.nodeId } : {}),
+        kindHint: '试用到期',
       })
     }
   }
@@ -249,6 +286,51 @@ export function agendaOf(state: LabState, today: string): LabAgendaItem[] {
       return true
     })
     .sort((a, b) => a.date.localeCompare(b.date))
+}
+
+/** 提醒预览/通知用：提前量窗口内（含今天）的日程项，按日期升序。 */
+export function dueWithin(items: LabAgendaItem[], lead: LabLead, today: string): LabAgendaItem[] {
+  const horizon = addDays(today, LEAD_DAYS[lead])
+  return items.filter((item) => item.date >= today && item.date <= horizon)
+}
+
+export interface LabCostGroup {
+  key: string
+  /** 关联对象的展示名（调用方做遮蔽投影）；未关联时为 null。 */
+  nodeId: string | null
+  label: string
+  costs: LabCost[]
+}
+
+/**
+ * 订阅按关联对象分组（纯函数，供「按扣款对象汇总」与对象详情复用）。
+ * - 有 nodeId 且在 nodes 中 → 按对象分组；
+ * - nodeId 指向已归档/已删除对象 → 归入「未关联对象（原对象不可用）」，不冒充现实；
+ * - 从未关联 → 「未关联对象」。
+ */
+export function groupByNode(
+  costs: LabCost[],
+  nodes: Array<{ id: string; name: string }>,
+): LabCostGroup[] {
+  const byId = new Map(nodes.map((node) => [node.id, node.name]))
+  const groups = new Map<string, LabCostGroup>()
+  for (const cost of costs) {
+    if (cost.trash) continue
+    const known = cost.nodeId !== undefined && byId.has(cost.nodeId)
+    const key = known ? `node:${cost.nodeId}` : 'unlinked'
+    const existing = groups.get(key)
+    if (existing) {
+      existing.costs.push(cost)
+      continue
+    }
+    groups.set(key, {
+      key,
+      nodeId: known ? (cost.nodeId as string) : null,
+      label: known ? (byId.get(cost.nodeId as string) as string) : '未关联对象',
+      costs: [cost],
+    })
+  }
+  return [...groups.values()]
 }
 
 /** 匿名日历导出：按天去重，只有日期与通用标题，无对象名、无金额。 */
