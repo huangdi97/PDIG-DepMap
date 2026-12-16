@@ -116,6 +116,16 @@ export function NowView(): ReactNode {
 
   return (
     <div className="stack" data-testid="now-view" data-region={region ?? ''}>
+      {data.regionLens.status === 'needs_review' ? (
+        <div className="alert alert-warn" role="alert" data-testid="region-conflict">
+          <strong>地区事实冲突待复核</strong>
+          <p>
+            同一侧面确认了不同地区（{data.regionLens.conflictTerritories.join(' / ')}）。
+            冲突解决前，这些对象不会出现在地区胶囊与地区视图中；请到对象详情复核地区事实。
+          </p>
+        </div>
+      ) : null}
+
       {region !== null ? (
         <RegionBanner
           code={region}
