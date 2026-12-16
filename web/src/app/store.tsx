@@ -198,6 +198,15 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
         notify(userMessageFor(error as DomainError), 'error')
       }
     }
+    // 机器提议（§10/§11）：打开即侦测备用组合候选，只产生 pending 提案、绝不确认。
+    // 失败不阻断进入（辅助提议）；此后每次边/组变更命令都会再次触发侦测。
+    if (current && current.lifecycle === 'unlocked') {
+      try {
+        await clientRef.current.command({ type: 'detect_group_proposals' })
+      } catch {
+        // 侦测失败不阻断启动；下一次边变更命令会再次触发。
+      }
+    }
     setRevision((value) => value + 1)
     setBooting(false)
   }, [notify, pushFence])

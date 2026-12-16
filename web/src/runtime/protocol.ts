@@ -145,6 +145,24 @@ export interface GroupView extends DependencyGroup {
   memberEdges: DependencyView[]
 }
 
+/** 组合提案成员视图：worker 侧把 logical key 解析成名称与活跃态，UI 不解析 key 格式。 */
+export interface GroupProposalMemberView {
+  key: string
+  fromName: string | null
+  relation: Relation
+  capability: Capability
+  active: boolean
+}
+
+/**
+ * DependencyGroupProposal 投影：附目标与成员名称。
+ * 铁律：Proposal ≠ Reality —— 只有用户确认后才会成为 DependencyGroup。
+ */
+export interface GroupProposalView extends DependencyGroupProposal {
+  targetName: string | null
+  members: GroupProposalMemberView[]
+}
+
 export interface FindingView extends InfrastructureFinding {
   relatedNodeIds: string[]
 }
@@ -361,6 +379,8 @@ export interface NodeDetailProjection {
   }
   /** Canonical 地区词表（facet + ISO 3166 alpha-2），由 Core 投影，UI 不手写副本。 */
   regionEditor: { facets: string[]; territories: string[] }
+  /** 针对该对象的待决组合提案（已按「≥2 活跃成员 + 未被活跃组覆盖」过滤）。 */
+  groupProposals: GroupProposalView[]
 }
 
 export interface FindingsProjection {
@@ -387,7 +407,7 @@ export interface ImportStateProjection {
   sources: SourceInstance[]
   candidates: DiscoveryCandidate[]
   proposals: Array<DependencyProposal & { fromName: string; toName: string }>
-  groupProposals: DependencyGroupProposal[]
+  groupProposals: GroupProposalView[]
   drifts: Array<RealityDrift & { targetName: string; fromName: string }>
   adapters: Array<{ id: string; label: string; requiresMapping: boolean }>
   lastSession: {
