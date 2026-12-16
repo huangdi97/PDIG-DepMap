@@ -99,7 +99,8 @@ for (const viewport of VIEWPORTS) {
     for (const route of ROUTES) {
       await page.goto(`/?demo=1#${route}`)
       await expect(page.locator('#main')).toBeVisible({ timeout: 60_000 })
-      await page.waitForTimeout(600)
+      // firefox/CI 上 worker 启动与首帧渲染可能慢于 600ms，稳定后再测量（断言不变）。
+      await page.waitForTimeout(1_200)
       const report = await audit(page, { includeBottomNav: true })
       expect(report, `route ${route} @ ${viewport.width}x${viewport.height}`).toEqual([])
     }
