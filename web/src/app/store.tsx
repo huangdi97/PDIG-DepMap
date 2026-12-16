@@ -277,10 +277,17 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
   // 浏览器后台会节流 timer，若只看 timer，后台标签页的实际锁定时间会被无限延长。
   // 因此每次活动都记录 wall-clock 时间戳，并同时用 timer + visibilitychange 两条路径检查。
   const lastActivityRef = useRef<number>(Date.now())
+  /**
+   * 本 effect 在每次 status / 偏好变化时重建检查链。代际号保证：只有最新一代的
+   * check() 能真正锁定 —— 旧实例的残余回调（例如尚未清理的 visibilitychange）
+   * 若仍然生效，会拿旧 prefs 的 deadline 提前锁定，或在已锁定后重复触发 lock()。
+   */
+  const autoLockGenerationRef = useRef(0)
   useEffect(() => {
     if (!status || status.lifecycle !== 'unlocked' || status.demoMode) return
     const minutes = prefs.autoLockMinutes
     if (minutes <= 0) return
+    const generation = ++autoLockGenerationRef.current
     const deadlineMs = minutes * 60_000
     lastActivityRef.current = Date.now()
     let timer: ReturnType<typeof setTimeout> | null = null
@@ -290,6 +297,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
       timer = setTimeout(() => void check(), Math.max(0, remaining))
     }
     const check = (): void => {
+      if (autoLockGenerationRef.current !== generation) return
       if (Date.now() - lastActivityRef.current >= deadlineMs) {
         void lock()
         return
@@ -300,15 +308,17 @@ export function RuntimeProvider({ children }: { children: ReactNode }): ReactNod
       lastActivityRef.current = Date.now()
       schedule()
     }
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') check()
+    }
     const events = ['pointerdown', 'keydown', 'focus'] as const
     for (const event of events) window.addEventListener(event, touch)
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') check()
-    })
+    document.addEventListener('visibilitychange', onVisible)
     schedule()
     return () => {
       if (timer !== null) clearTimeout(timer)
       for (const event of events) window.removeEventListener(event, touch)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [status, prefs.autoLockMinutes, lock])
 
