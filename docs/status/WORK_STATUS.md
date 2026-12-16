@@ -1,3 +1,17 @@
+> **2026-12-16 · 地区事实确认上 web（PR #85）**　补上**真实数据永远到不了的签名面**：地球地区胶囊 /
+> 地区视角 / 地区深链此前只有 demo 种子能填充——web 协议没有写入 RegionFact 的通路（core 有治理结构
+> `fields['region_facts']` v1 + fail-closed decoder，update_node 能写 fields，但 UI 从未暴露）。
+> 实现：Worker 新命令 **`set_region_fact`**（读原始 fields → decode → 同 facet 旧 confirmed 如实
+> retired 历史保留 → 追加 confirmed/user_confirmed → **decoder 写后复验**，照 update_maintenance_fact
+> fail-closed 先例）；NodeDetailProjection 新增 **regionEditor 词表**（REGION_FACETS 6 值 + ISO 3166
+> alpha-2 全表，来自 core/domain，UI 零手写枚举，照 maintenanceEditor 先例）；对象详情新增**「地区」区**
+> （当前事实展示 + 确认地区对话框，空态明示「不由号码/币种推断」）。facet 中文词是 presentation，
+> 可选值仍以 Core 投影为准。
+> 验证：E2E-L8（新增）——确认地区 → 详情显示签发地区/CN → **现在页地球出现真实 CN 胶囊**（非 demo）→
+> 点胶囊进地区视角含该对象；web check 全绿（含 artifact-sync）；chromium **64/64**。
+> PR #85 15/15 全绿（iOS 腿一次 runner 容量未领取，重跑通过）。合并 `0b914e3d`，publish-web 成功，
+> 线上实测新包含 set_region_fact / 确认地区标记。写入仍经 WriterFence/lease；RegionLens 只聚合
+> confirmed 事实、永不推断。
 > **2026-12-16 · 本地 check 并入产物同步门禁（PR #84）**　#83 的教训落地：`check:web-generated`
 > （重建 + git diff，约 4.5s）并入 web 本地 `npm run check`——产物失同步这类错误以后**本地就拦**，
 > 不再等 CI。顺带删除单列改版后无引用的死文件 `ContextPanel.tsx`。行为无变化；
