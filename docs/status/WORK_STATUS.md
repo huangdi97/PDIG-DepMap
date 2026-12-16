@@ -1,3 +1,12 @@
+> **2026-12-16 · 双标签页写者围栏旅程钉住（PR #92）**　旅程覆盖盘点发现：单写者保证（§19/B2）此前
+> 只有 unit（lease.test.ts 状态机断言），真实浏览器两标签页旅程从未实测。新增 E2E-L14 钉住四步：
+> Tab B 打开同一份 Reality → **显式阻断屏**（lease-blocked，非静默降级）；A 心跳续期期间点
+> 「重新检查」→ 仍被阻断；A 关闭（pagehide → release+expire）→ B 重新检查 → 接管解锁；
+> 接管后 A 的数据可见且 B 可真实写入（新 epoch 围栏写路径）。**本轮为纯钉住轮，无源码改动**——
+> 旅程闭环无断点：claim 重试窗口（TTL+2s）正确吸收 pagehide 异步释放竞态，阻断文案如实。
+> 验证：chromium **72/72**（71+1）、firefox/webkit 新用例通过、web check 全绿（产物无变化）、
+> core check 全绿。PR #92 15/15 全绿（一次通过）。合并 `c597087c`；publish-web 按路径过滤未触发
+> （无产物变化，线上应用本就未变）。
 > **2026-12-16 · 自动锁定：陈旧链修复 + E2E-L13（PR #91）**　锁定旅程中唯一无 E2E 的面。代码探针发现
 > 两个真实缺陷：① **`visibilitychange` 监听泄漏**——effect 依赖 `[status, prefs.autoLockMinutes, lock]`，
 > 每次命令后的 refresh 都重建检查链，cleanup 只移除 pointerdown/keydown/focus，匿名 visibilitychange
