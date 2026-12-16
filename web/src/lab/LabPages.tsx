@@ -69,6 +69,30 @@ export function LabTabs({ current }: { current: 'billing' | 'agenda' | 'trash' }
   )
 }
 
+/** 关闭态的统一门：深链/书签直达时不再渲染实验室内容（与「我」页承诺一致）。 */
+function LabGate(): ReactNode {
+  const { setEnabled } = useLab()
+  return (
+    <div className="stack" data-testid="lab-gate">
+      <LabBanner />
+      <section className="panel panel-quiet">
+        <div className="section-header">
+          <div>
+            <h2>实验室未开启</h2>
+            <p className="section-detail">
+              你直达了实验室页面，但实验室当前是关闭的。开启后才会渲染内容；
+              数据只存本机浏览器，不写入加密 vault，也不参与影响判定。
+            </p>
+          </div>
+        </div>
+        <Button variant="secondary" onClick={() => setEnabled(true)}>
+          开启实验室
+        </Button>
+      </section>
+    </div>
+  )
+}
+
 /** 从 Runtime 读一次已确认支付工具（对象关联下拉与分组展示共用）。 */
 function usePaymentNodes(): Array<{ id: string; name: string }> {
   const { runQuery, revision } = useRuntime()
@@ -244,6 +268,16 @@ export function CostDialog({
         options={[
           { value: '', label: '未关联对象' },
           ...nodes.map((node) => ({ value: node.id, label: node.name, sensitive: true })),
+          // 原关联对象已归档/删除时如实保留选项（否则 select 静默显示为空，误导用户）。
+          ...(form.nodeId !== undefined && !nodes.some((node) => node.id === form.nodeId)
+            ? [
+                {
+                  value: form.nodeId,
+                  label: `${form.card !== '' ? form.card : '原关联对象'}（已归档或不可用）`,
+                  sensitive: true,
+                },
+              ]
+            : []),
         ]}
         hint="关联只用于展示与提醒；不产生新的现实关系，也不参与影响判定。"
       />
@@ -336,6 +370,8 @@ export function LabBillingView(): ReactNode {
       ),
     [state.costs, nodes, month],
   )
+
+  if (!state.enabled) return <LabGate />
 
   return (
     <div className="stack" data-testid="lab-billing-view">
@@ -699,6 +735,8 @@ export function LabAgendaView(): ReactNode {
     setTimeout(() => URL.revokeObjectURL(url), 3000)
   }
 
+  if (!state.enabled) return <LabGate />
+
   return (
     <div className="stack" data-testid="lab-agenda-view">
       <LabBanner />
@@ -861,6 +899,8 @@ export function LabAgendaView(): ReactNode {
 export function LabTrashView(): ReactNode {
   const { state, restoreCost, clearAll } = useLab()
   const trashed = state.costs.filter((cost) => cost.trash === true)
+  if (!state.enabled) return <LabGate />
+
   return (
     <div className="stack" data-testid="lab-trash-view">
       <LabBanner />
