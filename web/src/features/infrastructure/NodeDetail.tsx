@@ -15,6 +15,7 @@ import { MaskedGovernanceNote, Sensitive, useMaskedGovernance } from '../../priv
 import { MaintenancePanel } from './MaintenancePanel.tsx'
 import { skinFilter, LAB_SKIN_TONES, localToday, addDays, validDate } from '../../lab/model.ts'
 import { useLab } from '../../lab/store.tsx'
+import { CostDialog } from '../../lab/LabPages.tsx'
 
 const RELATION_OPTIONS = [
   { value: 'funding_source', label: 'funding_source（支付资金来源）' },
@@ -576,6 +577,20 @@ function AddRelationDialog({
  * - 卡面/号码外观：presentation only，只存本机浏览器；
  * - 充值登记 / 完成保号：写入实验室日程与登记，不写 vault、不产生提案。
  */
+type LabCostLite = {
+  id: string
+  name: string
+  card: string
+  nodeId?: string
+  price: string
+  currency: string
+  cycle: '每周' | '每月' | '每季' | '每半年' | '每年'
+  start: string
+  trial?: string
+  end?: string
+  trash?: boolean
+}
+
 function LabNodeTools({
   nodeId,
   nodeName,
@@ -593,6 +608,7 @@ function LabNodeTools({
   const { notify } = useRuntime()
   const [skinOpen, setSkinOpen] = useState(false)
   const [chargeOpen, setChargeOpen] = useState(false)
+  const [costDialog, setCostDialog] = useState<'new' | LabCostLite | null>(null)
   const today = localToday()
   const cardLike = kind === 'payment_instrument' || kind === 'identity_anchor'
   return (
@@ -606,6 +622,29 @@ function LabNodeTools({
           <Button onClick={() => setSkinOpen(true)}>换外观</Button>
         </div>
       ) : null}
+      <SectionHeader2
+        title="订阅（实验室）"
+        detail="关联到这个对象的示例订阅；只做费用预测，付款关系仍需单独确认。"
+      />
+      <ul className="material-list">
+        {state.costs
+          .filter((cost) => cost.nodeId === nodeId && !cost.trash)
+          .map((cost) => (
+            <li key={cost.id}>
+              <button type="button" className="material-row" onClick={() => setCostDialog(cost)}>
+                <span className="object-name">{cost.name}</span>
+                <span className="object-meta">
+                  {cost.cycle} · {cost.currency} {cost.price}
+                </span>
+              </button>
+            </li>
+          ))}
+      </ul>
+      <div className="inline-actions">
+        <Button variant="secondary" onClick={() => setCostDialog('new')}>
+          添加订阅
+        </Button>
+      </div>
       {kind === 'identity_anchor' ? (
         <div className="inline-actions">
           <Button variant="secondary" onClick={() => setChargeOpen(true)}>
@@ -669,6 +708,13 @@ function LabNodeTools({
         }}
         today={today}
       />
+      {costDialog !== null ? (
+        <CostDialog
+          cost={costDialog === 'new' ? null : costDialog}
+          presetNodeId={nodeId}
+          onClose={() => setCostDialog(null)}
+        />
+      ) : null}
       <p className="form-note">
         扣款对象：{issuer !== null ? '见上方已确认信息' : '未记录'} · 尾号：
         {last4 !== null ? '见上方已确认信息' : '未记录'}（实验室不复制真实对象资料）

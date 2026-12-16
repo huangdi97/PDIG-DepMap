@@ -12,6 +12,7 @@ import {
   seedState,
   type LabCost,
   type LabEvent,
+  type LabLead,
   type LabRecord,
   type LabState,
 } from './model.ts'
@@ -34,8 +35,11 @@ interface LabContextValue {
   addDate: (event: Omit<LabEvent, 'id'>) => void
   markDone: (eventId: string) => void
   registerCharge: (label: string, detail: string) => void
-  registerKeep: (label: string, date: string) => void
+  registerKeep: (label: string, date: string, nodeId?: string) => void
   setSkin: (nodeId: string, skin: number) => void
+  setLead: (lead: LabLead) => void
+  setNotify: (notify: boolean) => void
+  markNotified: (onDate: string) => void
   clearAll: () => void
 }
 
@@ -47,6 +51,7 @@ function load(): LabState {
     if (raw !== null) {
       const parsed = JSON.parse(raw) as Partial<LabState>
       if (parsed.version === 1 && Array.isArray(parsed.costs) && Array.isArray(parsed.dates)) {
+        const settings = parsed.settings
         return {
           version: 1,
           enabled: parsed.enabled === true,
@@ -55,6 +60,10 @@ function load(): LabState {
           records: Array.isArray(parsed.records) ? (parsed.records as LabRecord[]) : [],
           skins: parsed.skins ?? {},
           done: Array.isArray(parsed.done) ? parsed.done : [],
+          settings:
+            settings !== undefined && settings !== null && typeof settings.lead === 'string'
+              ? settings
+              : { lead: '提前 1 天', notify: false },
         }
       }
     }
@@ -142,7 +151,7 @@ export function LabProvider({ children }: { children: ReactNode }): ReactNode {
             ...current.records,
           ],
         })),
-      registerKeep: (label, date) =>
+      registerKeep: (label, date, nodeId) =>
         update((current) => ({
           ...current,
           records: [
@@ -162,11 +171,21 @@ export function LabProvider({ children }: { children: ReactNode }): ReactNode {
               title: '号码保号',
               owner: label,
               date,
+              ...(nodeId !== undefined ? { nodeId } : {}),
             },
           ],
         })),
       setSkin: (nodeId, skin) =>
         update((current) => ({ ...current, skins: { ...current.skins, [nodeId]: skin } })),
+      setLead: (lead) =>
+        update((current) => ({ ...current, settings: { ...current.settings, lead } })),
+      setNotify: (notify) =>
+        update((current) => ({ ...current, settings: { ...current.settings, notify } })),
+      markNotified: (onDate) =>
+        update((current) => ({
+          ...current,
+          settings: { ...current.settings, lastNotifiedOn: onDate },
+        })),
       clearAll: () => {
         try {
           localStorage.removeItem(STORAGE_KEY)

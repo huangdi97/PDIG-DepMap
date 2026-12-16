@@ -1,4 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useRuntime } from '../app/store.tsx'
 import { navigate } from '../app/routes.ts'
 import {
   Button,
@@ -8,11 +9,15 @@ import {
   SectionHeader,
   Select,
 } from '../components/primitives/index.tsx'
+import { Sensitive } from '../privacy/Sensitive.tsx'
 import {
+  LAB_LEADS,
   addDays,
   agendaOf,
   buildAnonymousIcs,
   costsByMonth,
+  dueWithin,
+  groupByNode,
   localToday,
   monthAt,
   sumByCurrency,
@@ -20,6 +25,7 @@ import {
   type LabAgendaItem,
   type LabCost,
 } from './model.ts'
+import { LAB_CATALOG } from './catalog.generated.ts'
 import { useLab } from './store.tsx'
 
 /** 每个实验室页面的边界横幅：说清这是示例数据、不写入 vault、不参与影响判定。 */
@@ -29,10 +35,32 @@ export function LabBanner(): ReactNode {
       <strong>实验室 · 示例数据</strong>
       <p>
         订阅、日程与登记只保存在本机浏览器（未加密），不写入加密 vault，也不参与影响判定。
+        订阅可关联你已确认的支付工具（仅用于展示与提醒，不构成新的现实关系）。
         请勿输入真实敏感信息；可在「我 → 实验室」随时清空。
       </p>
     </div>
   )
+}
+
+/** 从 Runtime 读一次已确认支付工具（对象关联下拉与分组展示共用）。 */
+function usePaymentNodes(): Array<{ id: string; name: string }> {
+  const { runQuery, revision } = useRuntime()
+  const [nodes, setNodes] = useState<Array<{ id: string; name: string }>>([])
+  useEffect(() => {
+    let cancelled = false
+    void runQuery({ type: 'get_infrastructure' }).then((result) => {
+      if (cancelled || !result) return
+      setNodes(
+        result.nodes
+          .filter((node) => node.kind === 'payment_instrument' && !node.archived)
+          .map((node) => ({ id: node.id, name: node.name })),
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [runQuery, revision])
+  return nodes
 }
 
 function MonthControl({
@@ -58,7 +86,7 @@ function MonthControl({
         ‹
       </button>
       <b>
-        {year} 年 {Number(rest)} 月
+        {year} 年 {rest} 月
       </b>
       <button
         type="button"
@@ -72,14 +100,24 @@ function MonthControl({
   )
 }
 
-function CostDialog({ cost, onClose }: { cost: LabCost | null; onClose: () => void }): ReactNode {
-  const { state, saveCost, trashCost } = useLab()
+export function CostDialog({
+  cost,
+  presetNodeId,
+  onClose,
+}: {
+  cost: LabCost | null
+  presetNodeId?: string
+  onClose: () => void
+}): ReactNode {
+  const { saveCost, trashCost } = useLab()
+  const nodes = usePaymentNodes()
   const today = localToday()
   const [form, setForm] = useState<LabCost>(
     cost ?? {
       id: `lab-cost-${Math.random().toString(36).slice(2)}`,
       name: '',
-      card: state.costs[0]?.card ?? '示例卡',
+      card: '',
+      ...(presetNodeId !== undefined ? { nodeId: presetNodeId } : {}),
       price: '',
       currency: 'CNY',
       cycle: '每月',
@@ -87,6 +125,13 @@ function CostDialog({ cost, onClose }: { cost: LabCost | null; onClose: () => vo
     },
   )
   const [error, setError] = useState<string | null>(null)
+
+  const namePresets = [...new Set(LAB_CATALOG.presets.应用)]
+    .filter(
+      (name) =>
+        form.name.trim() !== '' && name.toLowerCase().includes(form.name.trim().toLowerCase()),
+    )
+    .slice(0, 8)
 
   const submit = (): void => {
     if (
@@ -134,14 +179,54 @@ function CostDialog({ cost, onClose }: { cost: LabCost | null; onClose: () => vo
       <Field
         label="订阅名称"
         value={form.name}
+        placeholder="输入名称或选择预设"
         onChange={(event) => setForm({ ...form, name: event.target.value })}
       />
-      <Field
-        label="扣款对象（示例标签）"
-        value={form.card}
-        onChange={(event) => setForm({ ...form, card: event.target.value })}
-        hint="实验室数据不关联真实对象；与 vault 的关联将随实验室后续接入。"
+      {namePresets.length > 0 ? (
+        <div className="choices">
+          {namePresets.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className="chip"
+              onClick={() => setForm({ ...form, name })}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <Select
+        label="扣款对象（已确认支付工具）"
+        value={form.nodeId ?? ''}
+        onChange={(value) =>
+          setForm((current) => {
+            const next = { ...current }
+            if (value === '') {
+              delete next.nodeId
+              next.card = ''
+            } else {
+              next.nodeId = value
+              const node = nodes.find((item) => item.id === value)
+              next.card = node?.name ?? ''
+            }
+            return next
+          })
+        }
+        disabled={false}
+        options={[
+          { value: '', label: '未关联对象' },
+          ...nodes.map((node) => ({ value: node.id, label: node.name, sensitive: true })),
+        ]}
+        hint="关联只用于展示与提醒；不产生新的现实关系，也不参与影响判定。"
       />
+      {form.nodeId === undefined ? (
+        <Field
+          label="扣款对象标签（未关联时显示）"
+          value={form.card}
+          onChange={(event) => setForm({ ...form, card: event.target.value })}
+        />
+      ) : null}
       <Field
         label="每期金额"
         value={form.price}
@@ -151,24 +236,13 @@ function CostDialog({ cost, onClose }: { cost: LabCost | null; onClose: () => vo
         label="币种"
         value={form.currency}
         onChange={(value) => setForm({ ...form, currency: value })}
-        options={[
-          { value: 'CNY', label: 'CNY 人民币' },
-          { value: 'HKD', label: 'HKD 港币' },
-          { value: 'JPY', label: 'JPY 日元' },
-          { value: 'USD', label: 'USD 美元' },
-        ]}
+        options={LAB_CATALOG.options.currency.map((value) => ({ value, label: value }))}
       />
       <Select
         label="周期"
         value={form.cycle}
         onChange={(value) => setForm({ ...form, cycle: value as LabCost['cycle'] })}
-        options={[
-          { value: '每周', label: '每周' },
-          { value: '每月', label: '每月' },
-          { value: '每季', label: '每季' },
-          { value: '每半年', label: '每半年' },
-          { value: '每年', label: '每年' },
-        ]}
+        options={LAB_CATALOG.options.cycle.map((value) => ({ value, label: value }))}
       />
       <Field
         label="首次扣费日"
@@ -220,6 +294,7 @@ function CostDialog({ cost, onClose }: { cost: LabCost | null; onClose: () => vo
 
 export function LabBillingView(): ReactNode {
   const { state } = useLab()
+  const nodes = usePaymentNodes()
   const [offset, setOffset] = useState(0)
   const [editing, setEditing] = useState<LabCost | null>(null)
   const [creating, setCreating] = useState(false)
@@ -227,7 +302,13 @@ export function LabBillingView(): ReactNode {
   const month = monthAt(offset, today)
   const inMonth = useMemo(() => costsByMonth(state.costs, month), [state.costs, month])
   const totals = sumByCurrency(inMonth)
-  const cards = [...new Set(inMonth.map((entry) => entry.card))]
+  const groups = useMemo(
+    () =>
+      groupByNode(state.costs, nodes).filter((group) =>
+        group.costs.some((cost) => costsByMonth([cost], month).length > 0),
+      ),
+    [state.costs, nodes, month],
+  )
 
   return (
     <div className="stack" data-testid="lab-billing-view">
@@ -251,19 +332,40 @@ export function LabBillingView(): ReactNode {
       </section>
 
       <section className="panel">
-        <SectionHeader title="按扣款对象汇总" detail="同一示例标签下的当月合计。" />
-        {cards.length === 0 ? (
-          <EmptyState title="本月没有预计扣费" />
+        <SectionHeader
+          title="按扣款对象汇总"
+          detail="关联对象后按已确认对象名汇总；点击可查看对象详情。"
+        />
+        {groups.length === 0 ? (
+          <EmptyState
+            title="本月没有预计扣费"
+            detail="在「所有订阅」里添加，并可关联已确认的支付工具。"
+          />
         ) : (
           <ul className="material-list">
-            {cards.map((card) => (
-              <li key={card}>
+            {groups.map((group) => (
+              <li key={group.key}>
                 <div className="material-row">
-                  <span className="object-name">{card}</span>
-                  <span className="object-count">
-                    {sumByCurrency(inMonth.filter((entry) => entry.card === card))
+                  <span className="object-name">
+                    {group.nodeId !== null ? (
+                      <Sensitive value={group.label} />
+                    ) : (
+                      <span>{group.label}</span>
+                    )}
+                  </span>
+                  <span className="object-meta">
+                    {sumByCurrency(group.costs.flatMap((cost) => costsByMonth([cost], month)))
                       .map(([currency, total]) => `${currency} ${total}`)
                       .join(' · ')}
+                    {group.nodeId !== null ? (
+                      <button
+                        type="button"
+                        className="text-btn"
+                        onClick={() => navigate(`/infrastructure/${group.nodeId}`)}
+                      >
+                        查看对象 →
+                      </button>
+                    ) : null}
                   </span>
                 </div>
               </li>
@@ -289,8 +391,9 @@ export function LabBillingView(): ReactNode {
                 >
                   <span className="object-name">{entry.name}</span>
                   <span className="object-meta">
-                    {Number(entry.date.slice(5, 7))}月{Number(entry.date.slice(8))}日 · {entry.card}{' '}
-                    · {entry.currency} {entry.price}
+                    {Number(entry.date.slice(5, 7))}月{Number(entry.date.slice(8))}日 ·{' '}
+                    {entry.nodeId !== undefined ? <Sensitive value={entry.card} /> : entry.card} ·{' '}
+                    {entry.currency} {entry.price}
                   </span>
                 </button>
               </li>
@@ -316,7 +419,8 @@ export function LabBillingView(): ReactNode {
                 <button type="button" className="material-row" onClick={() => setEditing(cost)}>
                   <span className="object-name">{cost.name}</span>
                   <span className="object-meta">
-                    {cost.card} · {cost.cycle} · {cost.currency} {cost.price}
+                    {cost.nodeId !== undefined ? <Sensitive value={cost.card} /> : cost.card} ·{' '}
+                    {cost.cycle} · {cost.currency} {cost.price}
                   </span>
                 </button>
               </li>
@@ -396,8 +500,94 @@ function AgendaDialog({ onClose }: { onClose: () => void }): ReactNode {
   )
 }
 
-function EventLine({ event, today }: { event: LabAgendaItem; today: string }): ReactNode {
-  const { markDone } = useLab()
+/** 事件详情：标记已核对 / 号码保号可登记 / 关联对象可查看。 */
+function EventDialog({ event, onClose }: { event: LabAgendaItem; onClose: () => void }): ReactNode {
+  const { markDone, registerKeep } = useLab()
+  const today = localToday()
+  const [keeping, setKeeping] = useState(false)
+  const [nextDate, setNextDate] = useState(addDays(today, 30))
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <Dialog
+      title="日程详情"
+      onClose={onClose}
+      footer={
+        <Button variant="ghost" onClick={onClose}>
+          关闭
+        </Button>
+      }
+    >
+      <div className="callout">
+        <span className="callout-kicker">{event.date}</span>
+        <h2>{event.title}</h2>
+        <p>
+          {event.nodeId !== undefined ? <Sensitive value={event.owner} /> : event.owner}
+          {event.kindHint !== undefined ? ` · ${event.kindHint}` : ''}
+        </p>
+      </div>
+      {event.nodeId !== undefined ? (
+        <Button variant="secondary" onClick={() => navigate(`/infrastructure/${event.nodeId}`)}>
+          查看对象 →
+        </Button>
+      ) : null}
+      {keeping ? (
+        <>
+          <Field
+            label="下次保号日"
+            value={nextDate}
+            placeholder="YYYY-MM-DD"
+            onChange={(e) => setNextDate(e.target.value)}
+          />
+          {error !== null ? (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <Button
+            variant="primary"
+            onClick={() => {
+              if (!validDate(nextDate) || nextDate <= today) {
+                setError('请选择未来的日期')
+                return
+              }
+              registerKeep(event.owner, nextDate, event.nodeId)
+              onClose()
+            }}
+          >
+            确认登记
+          </Button>
+        </>
+      ) : (
+        <>
+          {event.title === '号码保号' ? (
+            <Button variant="primary" onClick={() => setKeeping(true)}>
+              登记保号
+            </Button>
+          ) : null}
+          <Button
+            variant="secondary"
+            onClick={() => {
+              markDone(event.id)
+              onClose()
+            }}
+          >
+            标记已核对
+          </Button>
+        </>
+      )}
+    </Dialog>
+  )
+}
+
+function EventLine({
+  event,
+  today,
+  onOpen,
+}: {
+  event: LabAgendaItem
+  today: string
+  onOpen: () => void
+}): ReactNode {
   const delta = Math.round((Date.parse(event.date) - Date.parse(today)) / 86_400_000)
   const when =
     delta === 0
@@ -406,23 +596,22 @@ function EventLine({ event, today }: { event: LabAgendaItem; today: string }): R
         ? '明天'
         : `${Number(event.date.slice(5, 7))}月${Number(event.date.slice(8))}日`
   return (
-    <div className="material-row event-line">
+    <button type="button" className="material-row event-line" onClick={onOpen}>
       <span className="object-name">{event.title}</span>
       <span className="object-meta">
-        {event.owner}
+        {event.nodeId !== undefined ? <Sensitive value={event.owner} /> : event.owner}
         <span className={`when ${delta <= 1 ? 'urgent' : ''}`}>{when}</span>
-        <button type="button" className="text-btn" onClick={() => markDone(event.id)}>
-          标记已核对
-        </button>
       </span>
-    </div>
+    </button>
   )
 }
 
 export function LabAgendaView(): ReactNode {
-  const { state } = useLab()
+  const { state, setLead, setNotify, markNotified } = useLab()
+  const { notify } = useRuntime()
   const [offset, setOffset] = useState(0)
   const [adding, setAdding] = useState(false)
+  const [openEvent, setOpenEvent] = useState<LabAgendaItem | null>(null)
   const today = localToday()
   const month = monthAt(offset, today)
   const agenda = useMemo(() => agendaOf(state, today), [state, today])
@@ -433,6 +622,33 @@ export function LabAgendaView(): ReactNode {
   const firstWeekday = (new Date(Date.UTC(year, rest - 1, 1)).getUTCDay() + 6) % 7
   const daysInMonth = new Date(Date.UTC(year, rest, 0)).getUTCDate()
   const todayDay = month === today.slice(0, 7) ? Number(today.slice(8)) : 0
+  const due = useMemo(
+    () => dueWithin(agenda, state.settings.lead, today),
+    [agenda, state.settings.lead, today],
+  )
+  const nearest = due[0]
+
+  // 提醒接线：仅页面打开期间检查（挂载时 + 每 30 分钟），每天至多一条匿名合并通知。
+  useEffect(() => {
+    if (!state.settings.notify || typeof window.Notification === 'undefined') return
+    if (window.Notification.permission !== 'granted') return
+    const check = (): void => {
+      const dueNow = dueWithin(agendaOf(state, localToday()), state.settings.lead, localToday())
+      if (dueNow.length === 0) return
+      if (state.settings.lastNotifiedOn === localToday()) return
+      try {
+        new window.Notification('个人维护提醒', {
+          body: `你有 ${dueNow.length} 项日程即将到期，请解锁查看。`,
+        })
+        markNotified(localToday())
+      } catch {
+        // 通知失败不打扰用户（浏览器策略可能拦截非前台通知）。
+      }
+    }
+    check()
+    const timer = window.setInterval(check, 30 * 60_000)
+    return () => window.clearInterval(timer)
+  }, [state, markNotified])
 
   const exportIcs = (): void => {
     const { ics } = buildAnonymousIcs(agenda, new Date())
@@ -460,12 +676,20 @@ export function LabAgendaView(): ReactNode {
           {Array.from({ length: daysInMonth }, (_, index) => {
             const day = index + 1
             const date = `${month}-${`${day}`.padStart(2, '0')}`
-            const due = inMonth.some((event) => event.date === date)
-            return (
-              <span
+            const dayEvents = inMonth.filter((event) => event.date === date)
+            const interactive = dayEvents.length > 0
+            return interactive ? (
+              <button
                 key={date}
-                className={`calendar-day ${due ? 'due' : ''} ${day === todayDay ? 'now' : ''}`}
+                type="button"
+                className={`calendar-day due ${day === todayDay ? 'now' : ''}`}
+                onClick={() => setOpenEvent(dayEvents[0] ?? null)}
+                aria-label={`${rest} 月 ${day} 日 · ${dayEvents.length} 项日程`}
               >
+                {day}
+              </button>
+            ) : (
+              <span key={date} className={`calendar-day ${day === todayDay ? 'now' : ''}`}>
                 {day}
               </span>
             )
@@ -476,6 +700,7 @@ export function LabAgendaView(): ReactNode {
       <section className="panel">
         <SectionHeader
           title={`本月日程 · ${inMonth.length}`}
+          detail="点日期或条目查看详情、核对或登记。"
           action={
             <button type="button" className="text-btn" onClick={() => setAdding(true)}>
               ＋ 添加日程
@@ -488,23 +713,70 @@ export function LabAgendaView(): ReactNode {
           <ul className="material-list">
             {inMonth.map((event) => (
               <li key={event.id}>
-                <EventLine event={event} today={today} />
+                <EventLine event={event} today={today} onOpen={() => setOpenEvent(event)} />
               </li>
             ))}
           </ul>
         )}
       </section>
 
-      <section className="panel">
+      <section className="panel" data-testid="lab-reminder-settings">
         <SectionHeader
-          title="提醒设置（预览）"
-          detail="只展示通知形态，不请求系统权限、不发送通知。"
+          title="提醒设置"
+          detail="仅页面打开期间检查；无系统后台推送，不含对象名与金额。"
         />
-        <div className="material-row">
-          <span className="object-name">日程提醒</span>
-          <span className="object-meta">每天 09:00 合并提醒 · 你有待核对的日程，请解锁查看。</span>
+        <div className="choices" role="radiogroup" aria-label="提醒提前量">
+          {LAB_LEADS.map((lead) => (
+            <button
+              key={lead}
+              type="button"
+              role="radio"
+              aria-checked={state.settings.lead === lead}
+              className={`chip ${state.settings.lead === lead ? 'active' : ''}`}
+              onClick={() => setLead(lead)}
+            >
+              {lead}
+            </button>
+          ))}
         </div>
-        <p className="form-note">到期前提醒的提前量、锁屏预览与系统提醒的接线随实验室后续接入。</p>
+        <p className="form-note" data-testid="lab-reminder-preview">
+          {nearest === undefined
+            ? '按当前提前量：窗口内暂无到期项。'
+            : `按当前提前量：窗口内 ${due.length} 项，最近 ${
+                nearest.date === today ? '今天' : nearest.date
+              }（${nearest.title}）。`}
+        </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={state.settings.notify}
+            data-testid="lab-notify"
+            onChange={(event) => {
+              const wanted = event.target.checked
+              if (!wanted) {
+                setNotify(false)
+                return
+              }
+              if (typeof window.Notification === 'undefined') {
+                notify('此浏览器不支持通知', 'error')
+                return
+              }
+              if (window.Notification.permission === 'granted') {
+                setNotify(true)
+                return
+              }
+              void window.Notification.requestPermission().then((permission) => {
+                if (permission === 'granted') {
+                  setNotify(true)
+                  notify('已开启本页提醒（仅页面打开时检查）', 'success')
+                } else {
+                  notify('浏览器未授权通知，可在地址栏重新允许', 'error')
+                }
+              })
+            }}
+          />
+          开启本页提醒（每天至多一条匿名合并通知）
+        </label>
       </section>
 
       <div className="inline-actions">
@@ -518,6 +790,9 @@ export function LabAgendaView(): ReactNode {
       <p className="form-note">导出的 .ics 按天合并为匿名全天事件，不含对象名称与金额。</p>
 
       {adding ? <AgendaDialog onClose={() => setAdding(false)} /> : null}
+      {openEvent !== null ? (
+        <EventDialog event={openEvent} onClose={() => setOpenEvent(null)} />
+      ) : null}
     </div>
   )
 }
