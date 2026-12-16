@@ -779,7 +779,7 @@ export function LabAgendaView(): ReactNode {
       <section className="panel" data-testid="lab-reminder-settings">
         <SectionHeader
           title="提醒设置"
-          detail="仅页面打开期间检查；无系统后台推送，不含对象名与金额。"
+          detail="应用打开期间约每 30 分钟检查一次 · 关闭页面即停止；无系统后台推送，不含对象名与金额。"
         />
         <div className="choices" role="radiogroup" aria-label="提醒提前量">
           {LAB_LEADS.map((lead) => (
