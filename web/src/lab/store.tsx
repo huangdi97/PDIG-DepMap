@@ -40,6 +40,8 @@ interface LabContextValue {
   setLead: (lead: LabLead) => void
   setNotify: (notify: boolean) => void
   markNotified: (onDate: string) => void
+  /** 首次启用时把种子订阅按序挂到已确认支付工具（只动 lab-cost-* 且未关联的）。 */
+  linkSeedCosts: (nodes: Array<{ id: string; name: string }>) => void
   clearAll: () => void
 }
 
@@ -186,6 +188,21 @@ export function LabProvider({ children }: { children: ReactNode }): ReactNode {
           ...current,
           settings: { ...current.settings, lastNotifiedOn: onDate },
         })),
+      linkSeedCosts: (nodes) =>
+        update((current) => {
+          const byId = new Map(nodes.map((node) => [node.id, node.name]))
+          let index = 0
+          return {
+            ...current,
+            costs: current.costs.map((cost) => {
+              if (!cost.id.startsWith('lab-cost-') || cost.nodeId !== undefined) return cost
+              const node = nodes[index]
+              index += 1
+              if (node === undefined) return cost
+              return { ...cost, nodeId: node.id, card: byId.get(node.id) ?? cost.card }
+            }),
+          }
+        }),
       clearAll: () => {
         try {
           localStorage.removeItem(STORAGE_KEY)

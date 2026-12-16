@@ -2882,3 +2882,28 @@ a {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* 实验室页内导航（三页互通） */
+.lab-tabs {
+  display: flex;
+  gap: 7px;
+}
+
+.lab-tab {
+  flex: 1;
+  min-height: 38px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  font-weight: 550;
+  color: #455975;
+  cursor: pointer;
+}
+
+.lab-tab.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 650;
+}
