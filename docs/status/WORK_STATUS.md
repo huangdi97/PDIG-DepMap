@@ -1,3 +1,16 @@
+> **2026-12-16 · 实验室 v2：对象关联 + 互动 + 提醒接线（PR #78）**　响应「逻辑不通、互动没有」：
+> 订阅可关联**已确认支付工具对象**（受控下拉、遮蔽感知；不产生新现实关系、不参与 Impact），费用按对象
+> 汇总（隐私投影 + 「查看对象 →」跳转；未关联/对象不可用回退「未关联对象」桶）；月历**日期可点** →
+> 事件详情（标记已核对 / 号码保号登记 / 查看对象）；对象详情实验室区列出关联订阅并预填添加；提醒接线：
+> 提前量偏好（当天/1/3/7 天）+ 窗口预览 + 显式授权后的**本页**匿名合并通知（仅页面打开期间检查，
+> 每天至多一条，无后台推送）。词表收口：币种/周期/预设由 `tools/codegen/inventory-lab.mjs` 从
+> `inventory-lab.json` 生成 `web/src/lab/catalog.generated.ts`（`--verify`），UI 不再手写枚举；
+> `INVENTORY_LAB.md` 增补「Web 试用面」边界。边界不变：数据仍只存本机 `pdig.web.lab.v1`。
+> 验证：web `npm run check` 全绿；unit **46/46**（+dueWithin/groupByNode/续费携带关联对象）；
+> chromium E2E **L1–L5 全过**（新增：订阅关联真实对象→按对象汇总→跳转详情；月历可点→事件详情→核对后消失）。
+> PR #78 **15/15 检查全绿**（Android/iOS 工作流未触发属 path 过滤；Android app 腿首跑遇 Maven Central
+> 429 限流，重跑通过，与 #77 同款基础设施抖动）。合并 `d5b2cd76`，`publish-web` 成功，线上实测
+> 新包 `index-GP2WUj6l.js` 含「查看对象 / 提前 7 天 / 未关联对象」等 v2 标记。
 > **2026-12-15 · PR #77 合并 + 线上部署**　`codex/inventory-tools`（12 提交：号卡实验室 →
 > 手机交互原型 → Web 呈现层对齐 → Web 实验室）经 [PR #77](https://github.com/huangdi97/PDIG-DepMap/pull/77)
 > 合入 main（merge commit `ab1f985d`）。**PR 18/18 检查全绿**：Canonical/Shared Core、Android
