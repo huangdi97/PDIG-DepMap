@@ -1,3 +1,11 @@
+> **2026-12-16 · 备用组确认旅程（PR #86）**　旅程四实测从未验证的核心产品语义
+> **DependencyGroup**（NodeDetail 组构建器）：两条 required 资金来源 → 勾选 + ANY → 确认组合成功；
+> **SOF finding 随组确认消失**（Core 规则：组存在即抑制单点告警）；组内成员退役后 SOF 仍被抑制
+> ——**Core 语义边角如实记录**：coveredKeys 只判断组存在、不查成员状态，ANY 组名存实亡是否降级
+> 告警属 Core finding 规则，改动需 spec-first 全流程（Canonical → fixtures → 三端 conformance），
+> 不在 web 循环擅自改；现状缓解 = 组/关系列表如实显示「已终止」成员（E2E 断言）。转正
+> `lab-group.spec.ts`（E2E-L9 四步全过）。web check 全绿（含产物同步门禁）。合并 `a67d68bc`。
+> 治理提醒：后续若产品决定收紧该语义，须从 Canonical finding 规则改起，勿在端上绕过。
 > **2026-12-16 · 地区事实确认上 web（PR #85）**　补上**真实数据永远到不了的签名面**：地球地区胶囊 /
 > 地区视角 / 地区深链此前只有 demo 种子能填充——web 协议没有写入 RegionFact 的通路（core 有治理结构
 > `fields['region_facts']` v1 + fail-closed decoder，update_node 能写 fields，但 UI 从未暴露）。
