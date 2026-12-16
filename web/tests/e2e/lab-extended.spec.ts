@@ -69,18 +69,18 @@ test('E2E-L6 互动面扩展', async ({ page }) => {
     return 'download: ' + download.suggestedFilename()
   })
 
-  // J4. 提醒授权 + 每日去重落盘
-  await step('提醒授权接线', async () => {
-    const notifyToggle = page.getByTestId('lab-notify')
-    await notifyToggle.check()
-    await page.waitForTimeout(500)
+  // J4. 提醒偏好切换 + 权限状态如实展示（授权时含每日去重落盘）
+  await step('提醒接线', async () => {
+    await page.getByTestId('lab-notify').check()
+    await expect(page.getByTestId('lab-notify-status')).toBeVisible()
+    await page.waitForTimeout(800)
     const raw = await page.evaluate(() => localStorage.getItem('pdig.web.lab.v1') ?? '')
     const parsed = JSON.parse(raw) as { settings?: { notify?: boolean; lastNotifiedOn?: string } }
     return (
       'notify: ' +
       String(parsed.settings?.notify) +
       ' | lastNotifiedOn: ' +
-      String(parsed.settings?.lastNotifiedOn)
+      String(parsed.settings?.lastNotifiedOn ?? '未触发（权限未授权时属预期）')
     )
   })
 

@@ -648,7 +648,6 @@ function EventLine({
 
 export function LabAgendaView(): ReactNode {
   const { state, setLead, setNotify, markNotified } = useLab()
-  const { notify } = useRuntime()
   const [offset, setOffset] = useState(0)
   const [adding, setAdding] = useState(false)
   const [openEvents, setOpenEvents] = useState<LabAgendaItem[] | null>(null)
@@ -794,30 +793,27 @@ export function LabAgendaView(): ReactNode {
             data-testid="lab-notify"
             onChange={(event) => {
               const wanted = event.target.checked
-              if (!wanted) {
-                setNotify(false)
-                return
+              setNotify(wanted)
+              if (
+                wanted &&
+                typeof window.Notification !== 'undefined' &&
+                window.Notification.permission === 'default'
+              ) {
+                void window.Notification.requestPermission()
               }
-              if (typeof window.Notification === 'undefined') {
-                notify('此浏览器不支持通知', 'error')
-                return
-              }
-              if (window.Notification.permission === 'granted') {
-                setNotify(true)
-                return
-              }
-              void window.Notification.requestPermission().then((permission) => {
-                if (permission === 'granted') {
-                  setNotify(true)
-                  notify('已开启本页提醒（仅页面打开时检查）', 'success')
-                } else {
-                  notify('浏览器未授权通知，可在地址栏重新允许', 'error')
-                }
-              })
             }}
           />
           开启本页提醒（每天至多一条匿名合并通知）
         </label>
+        <p className="form-note" data-testid="lab-notify-status">
+          {typeof window.Notification === 'undefined'
+            ? '浏览器通知权限：此浏览器不支持通知；偏好已保存，但不会弹出通知。'
+            : window.Notification.permission === 'granted'
+              ? '浏览器通知权限：已授权。'
+              : window.Notification.permission === 'denied'
+                ? '浏览器通知权限：已被拒绝；请在浏览器设置中允许后重开本页。'
+                : '浏览器通知权限：尚未申请；重新勾选时会向浏览器申请。'}
+        </p>
       </section>
 
       <section className="panel" data-testid="lab-maintenance-records">
