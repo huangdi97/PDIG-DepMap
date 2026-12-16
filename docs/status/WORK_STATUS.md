@@ -10,7 +10,8 @@
 > 接受 → 已确认组合；第二对在导入页拒绝 → 切走切回不重现）；chromium **68/68**、firefox/webkit
 > 新用例通过、web check 全绿（含产物门禁）、core check 全绿（circular=0 / network / secrets）。
 > PR #90 15/15 全绿（一次通过，零重跑）。合并 `3fcc5fc8`，publish-web 成功，线上实测 bundle
-> 含「系统检测的备用组合候选」/detect_group_proposals 标记。> **2026-12-16 · 对象资料编辑（PR #89）**　补上旅程实测暴露的「录错无法修正」缺口：对象详情新增
+> 含「系统检测的备用组合候选」/detect_group_proposals 标记。
+> **2026-12-16 · 对象资料编辑（PR #89）**　补上旅程实测暴露的「录错无法修正」缺口：对象详情新增
 > **「编辑资料」对话框**——名称必填；issuer / last4 仅支付工具可见（last4 限 4 位数字，明示
 > 「不要填写完整卡号；PDIG 不存储支付凭证」）。走 worker 现有 `update_node` 通路（写后复验照旧）；
 > 身份锚点受治理字段（subtype/identifier）不进对话框（改锚点需 spec）。对话框如实说明：修改只影响
