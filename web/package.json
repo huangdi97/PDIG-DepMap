@@ -21,7 +21,7 @@
     "check:boundary": "node scripts/check-boundary.mjs",
     "check:remote-assets": "node scripts/check-remote-assets.mjs",
     "check:web-generated": "node scripts/check-web-generated.mjs",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run check:boundary && npm run check:remote-assets",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run check:boundary && npm run check:remote-assets && npm run check:web-generated",
     "e2e": "playwright test",
     "e2e:chromium": "playwright test --project=chromium",
     "e2e:firefox": "playwright test --project=firefox",
