@@ -1,3 +1,14 @@
+> **2026-12-16 · SOF 组豁免对齐 Canonical §4.1（PR #87）**　旅程四发现的「ANY 组名存实亡仍抑制 SOF」
+> 经三端排查**定性为 web worker 偏离 Canonical**（非 Core 语义缺口，无需走 spec/fixture 流程）：
+> Canonical findings §4.1 = 「一条活跃路径 且 无第二条已确认活跃路径」（退役边不是活跃路径）；
+> **Android** 只数活跃入边、无组豁免（一直正确）；**web worker** 的 coveredKeys 只判断组存在、
+> 不查成员状态（过度抑制）。修法：coveredKeys 豁免收紧为**组活跃成员边 ≥ 2**（成员状态由依赖
+> 仓库实时判定）。行为变化：组成员退役到只剩 1 条活跃边时 **SOF 重新触发**——这正是产品该说的
+> 话（「你确认过的备用已经没了」）。E2E-L9 G3 断言翻转为 returns: true（4 步全过）；
+> web check 全绿；chromium **65/65**；Harmony/iOS findings 各自实现随 CI 全绿。
+> PR #87 15/15 全绿（Android 两腿 Maven 429 限流重跑通过）。合并 `f10bd520`。
+> 治理注：Android 与 web 现均对齐 §4.1；Harmony/iOS 的 findings 实现各自独立，后续 parity
+> 矩阵如需覆盖 SOF×组用例，随 Canonical fixtures 扩展另行处理。
 > **2026-12-16 · 备用组确认旅程（PR #86）**　旅程四实测从未验证的核心产品语义
 > **DependencyGroup**（NodeDetail 组构建器）：两条 required 资金来源 → 勾选 + ANY → 确认组合成功；
 > **SOF finding 随组确认消失**（Core 规则：组存在即抑制单点告警）；组内成员退役后 SOF 仍被抑制
