@@ -683,7 +683,7 @@ function EventLine({
 }
 
 export function LabAgendaView(): ReactNode {
-  const { state, setLead, setNotify, markNotified } = useLab()
+  const { state, setLead, setNotify } = useLab()
   const [offset, setOffset] = useState(0)
   const [adding, setAdding] = useState(false)
   const [openEvents, setOpenEvents] = useState<LabAgendaItem[] | null>(null)
@@ -702,28 +702,6 @@ export function LabAgendaView(): ReactNode {
     [agenda, state.settings.lead, today],
   )
   const nearest = due[0]
-
-  // 提醒接线：仅页面打开期间检查（挂载时 + 每 30 分钟），每天至多一条匿名合并通知。
-  useEffect(() => {
-    if (!state.settings.notify || typeof window.Notification === 'undefined') return
-    if (window.Notification.permission !== 'granted') return
-    const check = (): void => {
-      const dueNow = dueWithin(agendaOf(state, localToday()), state.settings.lead, localToday())
-      if (dueNow.length === 0) return
-      if (state.settings.lastNotifiedOn === localToday()) return
-      try {
-        new window.Notification('个人维护提醒', {
-          body: `你有 ${dueNow.length} 项日程即将到期，请解锁查看。`,
-        })
-        markNotified(localToday())
-      } catch {
-        // 通知失败不打扰用户（浏览器策略可能拦截非前台通知）。
-      }
-    }
-    check()
-    const timer = window.setInterval(check, 30 * 60_000)
-    return () => window.clearInterval(timer)
-  }, [state, markNotified])
 
   const exportIcs = (): void => {
     const { ics } = buildAnonymousIcs(agenda, new Date())
