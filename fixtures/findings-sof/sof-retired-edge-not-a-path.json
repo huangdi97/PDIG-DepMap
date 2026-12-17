@@ -1,0 +1,61 @@
+{
+  "id": "sof-retired-edge-not-a-path",
+  "category": "findings-sof",
+  "specVersion": "1.0.0",
+  "appSchemaVersion": 3,
+  "oracle": "core (TypeScript reference) @ LEGACY_REFERENCE_MANIFEST.md",
+  "description": "retired 边不计入多重性也不豁免 → 仍 single source（§4.1 性质 1）",
+  "input": {
+    "dependencies": [
+      {
+        "id": "d1",
+        "from": "card-a",
+        "relation": "funding_source",
+        "to": "svc",
+        "capability": "payment",
+        "criticality": "required",
+        "groupId": null,
+        "state": "active",
+        "origin": "manual",
+        "confirmedAt": "2026-09-13T00:00:00.000Z",
+        "lastVerifiedAt": "2026-09-13T00:00:00.000Z",
+        "retiredAt": null,
+        "evidenceRefs": [],
+        "verificationBasis": {
+          "type": "user_confirmed",
+          "verifiedAt": "2026-09-13T00:00:00.000Z"
+        },
+        "createdAt": "2026-09-13T00:00:00.000Z",
+        "updatedAt": "2026-09-13T00:00:00.000Z"
+      },
+      {
+        "id": "d2",
+        "from": "card-b",
+        "relation": "funding_source",
+        "to": "svc",
+        "capability": "payment",
+        "criticality": "required",
+        "groupId": null,
+        "state": "retired",
+        "origin": "manual",
+        "confirmedAt": "2026-09-13T00:00:00.000Z",
+        "lastVerifiedAt": "2026-09-13T00:00:00.000Z",
+        "retiredAt": "2026-09-13T00:00:00.000Z",
+        "evidenceRefs": [],
+        "verificationBasis": {
+          "type": "user_confirmed",
+          "verifiedAt": "2026-09-13T00:00:00.000Z"
+        },
+        "createdAt": "2026-09-13T00:00:00.000Z",
+        "updatedAt": "2026-09-13T00:00:00.000Z"
+      }
+    ]
+  },
+  "expected": [
+    {
+      "nodeId": "svc",
+      "capability": "payment",
+      "sourceEdgeId": "d1"
+    }
+  ]
+}

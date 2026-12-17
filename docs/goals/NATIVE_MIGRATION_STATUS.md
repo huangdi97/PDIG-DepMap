@@ -1,3 +1,11 @@
+> **2026-12-16 · findings-sof 内核 parity（§4.1.1）**　`computeSingleSourceKeys`（SOF 路径多重性：
+> retired 非路径 / 组不豁免 / criticality 不参与 / capability 独立计数）按 spec-first 全流程进入 Canonical：
+> spec §4.1.1 冻结 → core 纯函数 + 6 单测 → conformance `findings-sof` 7 例（manifest **161 → 168**，
+> 生成器现在自动保留手工类目登记）→ 三端口径实现（Kotlin/Swift/ArkTS 各自 core domain）。
+> Android `:conformance:run` **168/168**；Harmony host conformance **166/168 执行 fail=0**（2 条如实设备桶，
+> 分母三处账目同步）；iOS evaluator 随源码提交，等 CI macOS 腿复现（本机无 macOS，如实记 IMPLEMENTED）。
+> 详见[增量矩阵](NATIVE_PARITY_MATRIX.md)。
+
 # NATIVE_MIGRATION_STATUS.md
 
 > **2026-12-15 · 手机交互稿**　[交互原型](../../prototype/README.md) 整合号卡和变更流程。iPhone 和 Pixel 10 均为浏览器预览外框。此轮仅交互设计，三端原生编译、真机、商店及迁移门禁未重跑，原结论保持。

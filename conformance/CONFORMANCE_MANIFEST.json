@@ -6,13 +6,13 @@
   "generator": "core/scripts/generate-conformance.ts",
   "oracle": {
     "kind": "frozen-typescript-reference",
-    "commit": "f7978b45702c7d1e8102a2eb793282a6cfdd17ef",
+    "commit": "64aebf81db08973e30c174741e7268eb69ee2227",
     "manifest": "LEGACY_REFERENCE_MANIFEST.md",
     "frozenTag": "v0.3.0-uniapp-reference",
     "baseline": "Test Files 43 passed, Tests 453 passed"
   },
   "counts": {
-    "cases": 161,
+    "cases": 168,
     "byCategory": {
       "impact": 13,
       "readiness": 16,
@@ -33,6 +33,7 @@
       "temporal-change": 4,
       "provider-policy": 4,
       "identity-relations": 6,
+      "findings-sof": 7,
       "identity-profile": 9,
       "region-fact": 16,
       "maintenance-profile": 8
@@ -970,25 +971,74 @@
       "description": "verifies 仍不进入 runtime registry（v0.3.0 保持）"
     },
     {
+      "id": "sof-single-active-edge",
+      "category": "findings-sof",
+      "path": "fixtures/findings-sof/sof-single-active-edge.json",
+      "sha256": "749de9594fa4d0016abac6130455e170b8ba118ef0d1826404969ba5965e6759",
+      "description": "只有一条活跃已确认入边 → singleSourceKeys 含该 (to, capability)"
+    },
+    {
+      "id": "sof-two-active-edges-no-sof",
+      "category": "findings-sof",
+      "path": "fixtures/findings-sof/sof-two-active-edges-no-sof.json",
+      "sha256": "8eee576c44dd7b294951d0d5ce9d0f303b42639b06edc6f476c4d8feb762df5f",
+      "description": "两条活跃路径 → 无 single source（§4.1 路径多重性）"
+    },
+    {
+      "id": "sof-retired-edge-not-a-path",
+      "category": "findings-sof",
+      "path": "fixtures/findings-sof/sof-retired-edge-not-a-path.json",
+      "sha256": "ac22e9b878d57a07cab428656314eea6ed0944f096de663176f5db11a8ea6fb6",
+      "description": "retired 边不计入多重性也不豁免 → 仍 single source（§4.1 性质 1）"
+    },
+    {
+      "id": "sof-group-two-active-members",
+      "category": "findings-sof",
+      "path": "fixtures/findings-sof/sof-group-two-active-members.json",
+      "sha256": "ba8608f5ccd32e0fa3cb3589cfb562689cae0ed4e838e0946656fd69abbbaddc",
+      "description": "组（2 活跃成员）→ 两条路径 → 无 SOF（§4.1 性质 2）"
+    },
+    {
+      "id": "sof-group-one-active-member-still-sof",
+      "category": "findings-sof",
+      "path": "fixtures/findings-sof/sof-group-one-active-member-still-sof.json",
+      "sha256": "42ca3257d6a9c20e3a3a5ae344a8608b957fe008cc5ed64a21f7bc65fd14649e",
+      "description": "组名存实亡（1 活跃成员）→ SOF 重新触发（§4.1 性质 2，PR #87 语义）"
+    },
+    {
+      "id": "sof-criticality-not-part-of-sof",
+      "category": "findings-sof",
+      "path": "fixtures/findings-sof/sof-criticality-not-part-of-sof.json",
+      "sha256": "4f3a0e5cf92e7f9a4bd270ffe4508df106397fd4cdabec5836da378b6bbc29ed",
+      "description": "unknown criticality 单路径 → 仍是 single source（§4.1 性质 3，§4.6 管认知）"
+    },
+    {
+      "id": "sof-capability-scoped-independently",
+      "category": "findings-sof",
+      "path": "fixtures/findings-sof/sof-capability-scoped-independently.json",
+      "sha256": "02d224729d55335bd48cefb849193dcd8f34929d10a2b5bcc740ce4ce7ade401",
+      "description": "payment 1 条 + recovery 2 条 → 仅 payment 产生 key（§4.1 性质 4）"
+    },
+    {
       "id": "identity-profile-confirmed-phone",
       "category": "identity-profile",
       "path": "fixtures/identity-profile/identity-profile-confirmed-phone.json",
       "sha256": "5e76631595ceb27d139474fb631f34f8b6ba9c84bcecab4ce5f12d53ca65feca",
-      "description": "governed profile + user_confirmed → confirmed PHONE_NUMBER"
+      "description": "confirmed phone subtype requires governed profile + user confirmation provenance"
     },
     {
       "id": "identity-profile-confirmed-email-authoritative",
       "category": "identity-profile",
       "path": "fixtures/identity-profile/identity-profile-confirmed-email-authoritative.json",
       "sha256": "34c658e3c5c7792a8a04e925a1313666c028e7f79b06eef553d8675c2d2a646e",
-      "description": "governed profile + authoritative_source → confirmed EMAIL_ADDRESS"
+      "description": "confirmed email subtype may use authoritative_source provenance"
     },
     {
       "id": "identity-profile-bare-subtype-rejected",
       "category": "identity-profile",
       "path": "fixtures/identity-profile/identity-profile-bare-subtype-rejected.json",
       "sha256": "e9c2370fd5fc55d86b7a14a13bfca9f05eb68b4035c7e2d9ed5c3484f3e334ad",
-      "description": "bare fields_json.subtype is never confirmation authority"
+      "description": "legacy/free-form fields_json.subtype is never confirmation authority"
     },
     {
       "id": "identity-profile-invalid-subtype-rejected",
@@ -1002,7 +1052,7 @@
       "category": "identity-profile",
       "path": "fixtures/identity-profile/identity-profile-nonidentity-rejected.json",
       "sha256": "017c9a3ffc537d6a4917b009c48fa26e3dbc2a910dbfbbe2a6ab823c1efe50e0",
-      "description": "profile on non-identity node is rejected"
+      "description": "identity profile attached to a non-identity node is ignored"
     },
     {
       "id": "identity-profile-confirmed-phone-identifier",

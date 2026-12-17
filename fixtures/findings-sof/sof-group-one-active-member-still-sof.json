@@ -1,0 +1,61 @@
+{
+  "id": "sof-group-one-active-member-still-sof",
+  "category": "findings-sof",
+  "specVersion": "1.0.0",
+  "appSchemaVersion": 3,
+  "oracle": "core (TypeScript reference) @ LEGACY_REFERENCE_MANIFEST.md",
+  "description": "组名存实亡（1 活跃成员）→ SOF 重新触发（§4.1 性质 2，PR #87 语义）",
+  "input": {
+    "dependencies": [
+      {
+        "id": "d1",
+        "from": "card-a",
+        "relation": "funding_source",
+        "to": "svc",
+        "capability": "payment",
+        "criticality": "required",
+        "groupId": "g1",
+        "state": "active",
+        "origin": "manual",
+        "confirmedAt": "2026-09-13T00:00:00.000Z",
+        "lastVerifiedAt": "2026-09-13T00:00:00.000Z",
+        "retiredAt": null,
+        "evidenceRefs": [],
+        "verificationBasis": {
+          "type": "user_confirmed",
+          "verifiedAt": "2026-09-13T00:00:00.000Z"
+        },
+        "createdAt": "2026-09-13T00:00:00.000Z",
+        "updatedAt": "2026-09-13T00:00:00.000Z"
+      },
+      {
+        "id": "d2",
+        "from": "card-b",
+        "relation": "funding_source",
+        "to": "svc",
+        "capability": "payment",
+        "criticality": "required",
+        "groupId": "g1",
+        "state": "retired",
+        "origin": "manual",
+        "confirmedAt": "2026-09-13T00:00:00.000Z",
+        "lastVerifiedAt": "2026-09-13T00:00:00.000Z",
+        "retiredAt": "2026-09-13T00:00:00.000Z",
+        "evidenceRefs": [],
+        "verificationBasis": {
+          "type": "user_confirmed",
+          "verifiedAt": "2026-09-13T00:00:00.000Z"
+        },
+        "createdAt": "2026-09-13T00:00:00.000Z",
+        "updatedAt": "2026-09-13T00:00:00.000Z"
+      }
+    ]
+  },
+  "expected": [
+    {
+      "nodeId": "svc",
+      "capability": "payment",
+      "sourceEdgeId": "d1"
+    }
+  ]
+}

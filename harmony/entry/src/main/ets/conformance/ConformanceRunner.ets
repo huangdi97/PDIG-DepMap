@@ -164,6 +164,7 @@ import {
   WechatParser,
 } from '../sources/Parsers';
 import { PathIndependenceInput, computePathIndependence } from '../domain/FailureDomain';
+import { computeSingleSourceKeys } from '../domain/InfrastructureFindings';
 import { HintedEdge, RecoveryCycleInput, detectRecoveryCycles } from '../impact/RecoveryCycle';
 import { ActionDagInput, DagAction, validateActionDag } from '../domain/ActionDag';
 import { MakeBeforeBreakInput, evaluateMakeBeforeBreak } from '../domain/MakeBeforeBreak';
@@ -720,6 +721,9 @@ export function computeCase(
   }
   if (category === 'region-fact') {
     return runRegionFact(jt);
+  }
+  if (category === 'findings-sof') {
+    return runFindingsSof(jt);
   }
   if (category === 'maintenance-profile') {
     return runMaintenanceProfile(jt);
@@ -1581,6 +1585,26 @@ function normalizeResult(r: RelationValidationResult): string {
  * 输出形状逐字段复刻 fixture（也是 Android RunnerV030.kt 的 serialize 顺序）：
  * 比对是逐字节的，键序不同即 FAIL。
  * ========================================================================== */
+
+function runFindingsSof(jt: JsonText): string {
+  const inputIdx = jt.findField('input');
+  if (inputIdx < 0 || jt.getSource().charAt(inputIdx) !== '{') {
+    return '';
+  }
+  const close = jt.matchBracket(inputIdx);
+  jt.setWindow(inputIdx, close);
+  const deps = parseDependencyArray(jt);
+  jt.resetWindow();
+
+  const keys = computeSingleSourceKeys(deps);
+  const objs: string[] = [];
+  for (let i = 0; i < keys.length; i++) {
+    objs.push('{"nodeId":' + jsonEscape(keys[i].nodeId) +
+      ',"capability":' + jsonEscape(keys[i].capability) +
+      ',"sourceEdgeId":' + jsonEscape(keys[i].sourceEdgeId) + '}');
+  }
+  return '[' + objs.join(',') + ']';
+}
 
 function runFailureDomain(jt: JsonText): string {
   const inputIdx = jt.findField('input');

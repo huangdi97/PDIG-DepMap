@@ -152,6 +152,7 @@ private fun compute(category: String, id: String, input: Json): Json = when (cat
     "identity-profile" -> runIdentityProfile(requireObj(input))
     "region-fact" -> runRegionFact(requireObj(input))
     "maintenance-profile" -> runMaintenanceProfile(requireObj(input))
+    "findings-sof" -> runFindingsSof(requireObj(input))
     else -> throw NotImplementedError("no runner for category $category")
 }
 

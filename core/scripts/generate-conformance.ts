@@ -40,6 +40,7 @@ import {
   GenericCsvAdapter,
   OfxQfxAdapter,
   computePathIndependence,
+  computeSingleSourceKeys,
   detectRecoveryCycles,
   validateActionDag,
   evaluateMakeBeforeBreak,
@@ -2250,6 +2251,100 @@ function insertPlan(
 }
 
 // ---------------------------------------------------------------------------
+// 22. V0.3.0 — FINDINGS SOF（§4.1.1 governed kernel computeSingleSourceKeys）
+// ---------------------------------------------------------------------------
+
+{
+  function sofDep(
+    id: string,
+    from: string,
+    to: string,
+    capability: Capability = 'payment',
+    state: 'active' | 'retired' = 'active',
+    criticality: Criticality = 'required',
+    groupId: string | null = null,
+  ): Dependency {
+    const T0 = '2026-09-13T00:00:00.000Z'
+    return {
+      id,
+      from,
+      relation: 'funding_source',
+      to,
+      capability,
+      criticality,
+      groupId,
+      state,
+      origin: 'manual',
+      confirmedAt: T0,
+      lastVerifiedAt: T0,
+      retiredAt: state === 'retired' ? T0 : null,
+      evidenceRefs: [],
+      verificationBasis: { type: 'user_confirmed', verifiedAt: T0 },
+      createdAt: T0,
+      updatedAt: T0,
+    }
+  }
+
+  function sofRun(id: string, description: string, deps: Dependency[]) {
+    add(id, 'findings-sof', description, { dependencies: deps }, computeSingleSourceKeys(deps))
+  }
+
+  // SOF-01 单条活跃路径 → single source
+  sofRun(
+    'sof-single-active-edge',
+    '只有一条活跃已确认入边 → singleSourceKeys 含该 (to, capability)',
+    [sofDep('d1', 'card-a', 'svc')],
+  )
+
+  // SOF-02 两条活跃路径 → 无 SOF
+  sofRun('sof-two-active-edges-no-sof', '两条活跃路径 → 无 single source（§4.1 路径多重性）', [
+    sofDep('d1', 'card-a', 'svc'),
+    sofDep('d2', 'card-b', 'svc'),
+  ])
+
+  // SOF-03 retired 边不是活跃路径：1 活跃 + 1 retired → SOF
+  sofRun(
+    'sof-retired-edge-not-a-path',
+    'retired 边不计入多重性也不豁免 → 仍 single source（§4.1 性质 1）',
+    [sofDep('d1', 'card-a', 'svc'), sofDep('d2', 'card-b', 'svc', 'payment', 'retired')],
+  )
+
+  // SOF-04 组内 2 活跃成员 → 无 SOF（组是组合不是路径）
+  sofRun('sof-group-two-active-members', '组（2 活跃成员）→ 两条路径 → 无 SOF（§4.1 性质 2）', [
+    sofDep('d1', 'card-a', 'svc', 'payment', 'active', 'required', 'g1'),
+    sofDep('d2', 'card-b', 'svc', 'payment', 'active', 'required', 'g1'),
+  ])
+
+  // SOF-05 组内 1 活跃成员（另 1 retired）→ SOF（「组存在即豁免」是 §4.1 违规）
+  sofRun(
+    'sof-group-one-active-member-still-sof',
+    '组名存实亡（1 活跃成员）→ SOF 重新触发（§4.1 性质 2，PR #87 语义）',
+    [
+      sofDep('d1', 'card-a', 'svc', 'payment', 'active', 'required', 'g1'),
+      sofDep('d2', 'card-b', 'svc', 'payment', 'retired', 'required', 'g1'),
+    ],
+  )
+
+  // SOF-06 criticality 不属于 §4.1：unknown 单路径同样产生 key
+  sofRun(
+    'sof-criticality-not-part-of-sof',
+    'unknown criticality 单路径 → 仍是 single source（§4.1 性质 3，§4.6 管认知）',
+    [sofDep('d1', 'card-a', 'svc', 'payment', 'active', 'unknown')],
+  )
+
+  // SOF-07 capability 逐 (to, capability) 独立计数
+  sofRun(
+    'sof-capability-scoped-independently',
+    'payment 1 条 + recovery 2 条 → 仅 payment 产生 key（§4.1 性质 4）',
+    [
+      sofDep('d1', 'card-a', 'svc', 'payment'),
+      sofDep('d2', 'phone-a', 'svc', 'recovery'),
+      sofDep('d3', 'phone-b', 'svc', 'recovery'),
+    ],
+  )
+}
+
+// ---------------------------------------------------------------------------
 // write fixtures
 // ---------------------------------------------------------------------------
 
@@ -2274,6 +2369,7 @@ const GENERATED_CATEGORIES = [
   'temporal-change',
   'provider-policy',
   'identity-relations',
+  'findings-sof',
 ]
 
 if (verifyMode) {
@@ -2363,8 +2459,44 @@ try {
   /* git unavailable */
 }
 
+// 手工维护的 fixture 类目（identity-profile / region-fact / maintenance-profile 等）
+// 不在本脚本生成范围内，但必须在 manifest 中保留登记 —— 否则 fixture integrity 与
+// 平台报告的逐用例 diff 会静默丢掉这些用例。这里从既有 manifest 原样合并。
+const MANIFEST_PATH = join(ROOT, 'conformance', 'CONFORMANCE_MANIFEST.json')
+const handEntries: Array<{
+  id: string
+  category: string
+  path: string
+  sha256: string
+  description: string
+}> = []
+if (existsSync(MANIFEST_PATH)) {
+  try {
+    const previous = JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as {
+      fixtures?: Array<{ id: string; category: string; path?: string }>
+    }
+    for (const entry of previous.fixtures ?? []) {
+      if (GENERATED_CATEGORIES.includes(entry.category)) continue
+      const p = join(ROOT, entry.path ?? '')
+      if (!existsSync(p)) continue
+      const fileText = readFileSync(p, 'utf8')
+      const parsed = JSON.parse(fileText) as { id: string; category: string; description?: string }
+      handEntries.push({
+        id: parsed.id,
+        category: parsed.category,
+        path: `fixtures/${parsed.category}/${parsed.id}.json`,
+        sha256: createHash('sha256').update(fileText).digest('hex'),
+        description: parsed.description ?? '',
+      })
+    }
+  } catch {
+    // 既有 manifest 不可读时按无手工条目处理（fixture integrity gate 会如实报缺失）。
+  }
+}
+
+const allEntries = [...written, ...handEntries]
 const byCategory: Record<string, number> = {}
-for (const w of written) byCategory[w.category] = (byCategory[w.category] ?? 0) + 1
+for (const w of allEntries) byCategory[w.category] = (byCategory[w.category] ?? 0) + 1
 
 const manifest = {
   $comment:
@@ -2380,13 +2512,13 @@ const manifest = {
     frozenTag: 'v0.3.0-uniapp-reference',
     baseline: 'Test Files 43 passed, Tests 453 passed',
   },
-  counts: { cases: written.length, byCategory },
+  counts: { cases: allEntries.length, byCategory },
   importFixtures: {
     directory: 'fixtures/import/',
     count: Object.keys(importHashes).length,
     sha256: importHashes,
   },
-  fixtures: written,
+  fixtures: allEntries,
 }
 
 mkdirSync(CONF, { recursive: true })
@@ -2396,6 +2528,8 @@ writeFileSync(
   'utf8',
 )
 
-console.log(`conformance fixtures: ${written.length} cases written`)
+console.log(
+  `conformance fixtures: ${allEntries.length} cases (${written.length} generated + ${handEntries.length} hand-maintained)`,
+)
 console.log(`import fixtures: ${Object.keys(importHashes).length} files copied`)
 console.log(`manifest: conformance/CONFORMANCE_MANIFEST.json (oracle ${oracleCommit})`)
