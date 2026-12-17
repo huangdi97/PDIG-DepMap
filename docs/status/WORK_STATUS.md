@@ -1,26 +1,40 @@
-> **2026-12-17 · 标识值补录 add path（PR #98，spec §22 spec-first）**　收尾 §21 显式留白：创建锚点时
-> identifier 可选（留空 = 暂未记录），但此后**没有任何补录入口**，只能退役重建。本轮走 spec-first：
-> identity-anchor-subtype-v1.md 新增 **§22 Identifier confirmation (add path)**——五道 gate（kind /
-> profile 已确认 / **当前 identifier == null（否则 REJECT）** / subtype ∈ phone|email（other_identity
-> 不携带 identifier，decoder 规则）/ value 非空）→ 写 identifier 块（user_confirmed + now，profile
-> 其余字段原样保留）→ 写后 fail-closed 复验 → graphRevision 恰好一次。永久性质：**已确认 identifier
-> 不可变**（§21 out-of-scope 维持：改值 = 退役重建，永不就地改值）。实现：worker 新命令
-> `set_identity_identifier` + 对象详情「补录标识值」对话框（一次性动作，补录后按钮消失）。顺带修复
-> 规则违规：建库对话框手写的 subtype 联合类型副本 → InfrastructureProjection.identityEditor 词表
-> 投影（对话框打开时自取，AppShell 快速添加入口同样受益）。验证：E2E-L17——phone 无号码 → 补录 →
-> 详情显示标识值 → 按钮消失 → 持久；chromium/firefox/webkit 全过；chromium 全量 **75/75**；
-> web/core check 全绿。PR #98 15/15 全绿（一次通过）。合并 `62a69dd3`，publish-web 成功，线上实测
-> bundle index-CvLV4KSU.js 含「补录标识值」/set_identity_identifier 标记。至此身份锚点治理旅程完整：
-> 创建（§17）→ 分类修正（§21）→ 标识补录（§22）；唯一不变式：已确认 identifier 永不就地改值。
-> **2026-12-17 · 身份类型重确认（PR #97，spec §21 spec-first）**　收尾身份锚点旅程缺口：spec §17 冻结了
-> 创建事务，但**分类修正**无治理写路径——误选 other_identity 的锚点永远是 other_identity，更换手机号
-> 模板被 §6 subtype gate 永久挡住。本轮走 spec-first：identity-anchor-subtype-v1.md 新增 **§21
-> Subtype re-confirmation**（kind gate → 词表 gate → 写 profile v1 + user_confirmed + now →
-> **identifier 原样保留**（§14 独立确认值，UI 如实披露；保守替代 = 退役重建）→ 写后 fail-closed
-> 复验 → graphRevision 恰好一次；机器永不推断 §3 不变；out of scope：已确认 identifier 的补录/改值，
-> 换号由退役重建/变更计划建模）。实现（set_region_fact 同款纪律）：worker 新命令 `set_identity_subtype`
+> **2026-12-17 · Android 身份治理写路径对齐（PR #99，spec §21/§22）**　web 落地 §21/§22 后的 Android
+> 对齐轮（跨端恢复使 web 创建的 identifier-less / 分类修正过的锚点在 Android 真实可达）。实现与 web
+> worker 同款纪律：**GraphRepository.setIdentitySubtype**（§21：kind/词表 gate → identifier 原样保留
+> raw 保真——跨 subtype 翻转往返不丢值 → 写后 confirmedIdentityAnchorProfile re-decode fail-closed →
+> UPDATE + bumpRevision 同事务）；**GraphRepository.setIdentityIdentifier**（§22 add path：五道 gate，
+> 已确认 identifier 不可变 REJECT）；AppContainer 转发；生产 UI（NodeDetail 六问屏）新增「身份锚点」卡
+> （当前类型如实展示 + 其余 subtype 显式修正按钮 + §22 一次性补录输入与不可变警示）。验证：JVM
+> `:repos:test` BUILD SUCCESSFUL——DependencyIdentityProfileTest 3 例（§21 identifier 保真 + 往返 +
+> revision 恰好一次；§22 模拟 web 创建的 subtype-only 锚点跨端恢复 → 补录生效 → 再补录 REJECT
+> immutable 不落盘不 bump；fail-closed + kind gate）；生产 UI `:app:compileProductionDebugKotlin`
+> 编译通过（**COMPILED**，Compose 行为的模拟器/真机证据属后续 UI 证据轮）；`:app:assembleDebug`
 >
-> - NodeDetailProjection 新增 identityEditor 词表（IDENTITY_ANCHOR_SUBTYPES，UI 零手写副本）+
+> - 模拟器 instrumented/UI contract 腿随 CI 全绿。PR #99 15/15 全绿（一次通过）。合并 `251f8353`。
+>   状态如实：repo 写路径 **TESTED（JVM）**；生产 UI **COMPILED**（待 UI 证据轮）。
+>   **2026-12-17 · 标识值补录 add path（PR #98，spec §22 spec-first）**　收尾 §21 显式留白：创建锚点时
+>   identifier 可选（留空 = 暂未记录），但此后**没有任何补录入口**，只能退役重建。本轮走 spec-first：
+>   identity-anchor-subtype-v1.md 新增 **§22 Identifier confirmation (add path)**——五道 gate（kind /
+>   profile 已确认 / **当前 identifier == null（否则 REJECT）** / subtype ∈ phone|email（other_identity
+>   不携带 identifier，decoder 规则）/ value 非空）→ 写 identifier 块（user_confirmed + now，profile
+>   其余字段原样保留）→ 写后 fail-closed 复验 → graphRevision 恰好一次。永久性质：**已确认 identifier
+>   不可变**（§21 out-of-scope 维持：改值 = 退役重建，永不就地改值）。实现：worker 新命令
+>   `set_identity_identifier` + 对象详情「补录标识值」对话框（一次性动作，补录后按钮消失）。顺带修复
+>   规则违规：建库对话框手写的 subtype 联合类型副本 → InfrastructureProjection.identityEditor 词表
+>   投影（对话框打开时自取，AppShell 快速添加入口同样受益）。验证：E2E-L17——phone 无号码 → 补录 →
+>   详情显示标识值 → 按钮消失 → 持久；chromium/firefox/webkit 全过；chromium 全量 **75/75**；
+>   web/core check 全绿。PR #98 15/15 全绿（一次通过）。合并 `62a69dd3`，publish-web 成功，线上实测
+>   bundle index-CvLV4KSU.js 含「补录标识值」/set_identity_identifier 标记。至此身份锚点治理旅程完整：
+>   创建（§17）→ 分类修正（§21）→ 标识补录（§22）；唯一不变式：已确认 identifier 永不就地改值。
+>   **2026-12-17 · 身份类型重确认（PR #97，spec §21 spec-first）**　收尾身份锚点旅程缺口：spec §17 冻结了
+>   创建事务，但**分类修正**无治理写路径——误选 other_identity 的锚点永远是 other_identity，更换手机号
+>   模板被 §6 subtype gate 永久挡住。本轮走 spec-first：identity-anchor-subtype-v1.md 新增 **§21
+>   Subtype re-confirmation**（kind gate → 词表 gate → 写 profile v1 + user_confirmed + now →
+>   **identifier 原样保留**（§14 独立确认值，UI 如实披露；保守替代 = 退役重建）→ 写后 fail-closed
+>   复验 → graphRevision 恰好一次；机器永不推断 §3 不变；out of scope：已确认 identifier 的补录/改值，
+>   换号由退役重建/变更计划建模）。实现（set_region_fact 同款纪律）：worker 新命令 `set_identity_subtype`
+>
+> * NodeDetailProjection 新增 identityEditor 词表（IDENTITY_ANCHOR_SUBTYPES，UI 零手写副本）+
 >   对象详情「修正身份类型」对话框。验证：E2E-L16——误选 other_identity → 修正 phone_number →
 >   详情如实更新 → **更换手机号模板随 gate 解锁** → 切走切回持久；chromium/firefox/webkit 全过；
 >   chromium 全量 **74/74**；web/core check 全绿。PR #97 15/15 全绿（一次通过）。合并 `765c3f40`，
@@ -49,7 +63,7 @@
 >   变更顺序走全流程：spec（infrastructure-findings-vnext.md **§4.1.1 冻结** `computeSingleSourceKeys`，
 >   四性质：retired 非路径 / 组不豁免 / criticality 不参与 §4.1 / capability 独立计数）→ core 纯函数
 >
-> * 6 单测 → conformance `findings-sof` **7 例**（manifest **161 → 168**）→ 三端口径实现
+> - 6 单测 → conformance `findings-sof` **7 例**（manifest **161 → 168**）→ 三端口径实现
 >   （Kotlin/Swift/ArkTS 各自 core domain + runner 端口）。验证：Android `:conformance:run` **168/168**
 >   （本机 JDK17 实跑）；**Harmony host conformance PASS**（166/168 执行 fail=0，2 条如实设备桶，
 >   三处账目分母同步）；**iOS macOS CI 腿复现 PASS**；core check 全绿；PR #94 全绿（Android 两腿
