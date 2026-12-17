@@ -39,6 +39,12 @@ import {
   validatePayload,
 } from '../data/PayloadCodec';
 import { migrateIfNeeded } from '../data/PayloadMigration';
+import { confirmedIdentityAnchorProfile } from '../domain/IdentityAnchorProfile';
+import {
+  IdentityAnchorSubtype,
+  NodeKind,
+  identityAnchorSubtypeFromWire,
+} from '../generated/CanonicalEnums';
 import {
   META_KEY_GRAPH_REVISION,
   META_KEY_SCHEMA_VERSION,
@@ -283,6 +289,132 @@ export class GraphRepository {
       updated['criticality'] = criticality;
       updated['updated_at'] = NOW;
       this.store.dependencies.set(id, updated);
+      this.bumpRevision();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // 身份锚点治理写路径（spec identity-anchor-subtype-v1 §21/§22，与 web/Android 同款纪律）
+  // ---------------------------------------------------------------------------
+
+  /** §21/§22 共用：取身份锚点 fields_json；缺失/非锚点拒绝。 */
+  private identityAnchorFieldsJson(nodeId: string): string {
+    const row = this.store.nodes.get(nodeId);
+    if (row === undefined) {
+      throw new Error(`node not found: ${nodeId}`);
+    }
+    if (String(row['kind']) !== 'identity_anchor') {
+      throw new Error('identity governance write paths apply to identity anchors only');
+    }
+    const raw = row['fields_json'];
+    return (raw === undefined || raw === null) ? '{}' : String(raw);
+  }
+
+  /**
+   * §21 subtype 重确认：分类修正，机器永不推断；identifier 是独立确认值（§14）——
+   * 原样保留（raw 保真，跨 subtype 翻转往返不丢值）；写后 fail-closed 复验；
+   * revision 恰好 bump 一次（同一事务）。
+   */
+  setIdentitySubtype(nodeId: string, subtypeWire: string): void {
+    const fieldsJson = this.identityAnchorFieldsJson(nodeId);
+    const subtype = identityAnchorSubtypeFromWire(subtypeWire);
+    if (subtype === undefined) {
+      throw new Error(`unknown identity subtype: ${subtypeWire}`);
+    }
+    const current = confirmedIdentityAnchorProfile(NodeKind.IDENTITY_ANCHOR, fieldsJson);
+    const profile: Record<string, Object> = {};
+    profile['version'] = 1;
+    profile['subtype'] = String(subtype);
+    profile['verification_basis_type'] = 'user_confirmed';
+    profile['confirmed_at'] = NOW;
+    profile['evidence_refs'] = ['android-harmony:subtype-reconfirm'];
+    // §21 性质 1：identifier 独立确认、原样保留。
+    if (current !== undefined && current.identifier !== undefined) {
+      const identifier: Record<string, Object> = {};
+      identifier['value'] = current.identifier.value;
+      identifier['verification_basis_type'] = String(current.identifier.verificationBasisType);
+      identifier['confirmed_at'] = current.identifier.confirmedAt;
+      identifier['evidence_refs'] = current.identifier.evidenceRefs.slice();
+      profile['identifier'] = identifier;
+    }
+    const newFieldsJson = replaceIdentityProfileJson(fieldsJson, profile);
+    // 写后复验：decoder 不认可的结构一律不落盘（宁可漏报，不写不确定）。
+    const probe = confirmedIdentityAnchorProfile(NodeKind.IDENTITY_ANCHOR, newFieldsJson);
+    if (probe === undefined || probe.subtype !== subtype) {
+      throw new Error('identity profile rejected by governed decoder; nothing persisted');
+    }
+    this.withTransaction(() => {
+      const row = this.store.nodes.get(nodeId);
+      if (row === undefined) {
+        throw new Error(`node not found: ${nodeId}`);
+      }
+      const updated = cloneRow(row);
+      updated['fields_json'] = newFieldsJson;
+      updated['updated_at'] = NOW;
+      this.store.nodes.set(nodeId, updated);
+      this.bumpRevision();
+    });
+  }
+
+  /**
+   * §22 identifier 补录 add path：五道 gate；已确认 identifier 不可变（改值 = 退役重建）；
+   * 写后 fail-closed 复验；revision 恰好 bump 一次。
+   */
+  setIdentityIdentifier(nodeId: string, value: string): void {
+    const fieldsJson = this.identityAnchorFieldsJson(nodeId);
+    const current = confirmedIdentityAnchorProfile(NodeKind.IDENTITY_ANCHOR, fieldsJson);
+    if (current === undefined) {
+      throw new Error('identity subtype is not confirmed; confirm subtype before adding identifier');
+    }
+    if (current.identifier !== undefined) {
+      throw new Error(
+        'confirmed identifier is immutable; retire the anchor and create a new one to change it',
+      );
+    }
+    if (current.subtype !== IdentityAnchorSubtype.PHONE_NUMBER &&
+      current.subtype !== IdentityAnchorSubtype.EMAIL_ADDRESS) {
+      throw new Error(`subtype '${String(current.subtype)}' carries no identifier`);
+    }
+    const trimmed = value.trim();
+    if (trimmed.length === 0) {
+      throw new Error('identifier value must not be blank');
+    }
+    if (trimmed.length > 320) {
+      throw new Error('identifier value is too long');
+    }
+    for (let i = 0; i < trimmed.length; i++) {
+      const code = trimmed.charCodeAt(i);
+      if (code < 0x20 || code === 0x7f) {
+        throw new Error('identifier value contains control characters');
+      }
+    }
+    const profile: Record<string, Object> = {};
+    profile['version'] = 1;
+    profile['subtype'] = String(current.subtype);
+    profile['verification_basis_type'] = String(current.verificationBasisType);
+    profile['confirmed_at'] = current.confirmedAt;
+    profile['evidence_refs'] = current.evidenceRefs.slice();
+    const identifier: Record<string, Object> = {};
+    identifier['value'] = trimmed;
+    identifier['verification_basis_type'] = 'user_confirmed';
+    identifier['confirmed_at'] = NOW;
+    identifier['evidence_refs'] = ['android-harmony:identifier-add'];
+    profile['identifier'] = identifier;
+    const newFieldsJson = replaceIdentityProfileJson(fieldsJson, profile);
+    // 写后复验：decoder 不认可的结构一律不落盘（宁可漏报，不写不确定）。
+    const probe = confirmedIdentityAnchorProfile(NodeKind.IDENTITY_ANCHOR, newFieldsJson);
+    if (probe === undefined || probe.identifier === undefined || probe.identifier.value !== trimmed) {
+      throw new Error('identity profile rejected by governed decoder; nothing persisted');
+    }
+    this.withTransaction(() => {
+      const row = this.store.nodes.get(nodeId);
+      if (row === undefined) {
+        throw new Error(`node not found: ${nodeId}`);
+      }
+      const updated = cloneRow(row);
+      updated['fields_json'] = newFieldsJson;
+      updated['updated_at'] = NOW;
+      this.store.nodes.set(nodeId, updated);
       this.bumpRevision();
     });
   }
@@ -614,6 +746,22 @@ function cloneRow(row: Record<string, Object>): Record<string, Object> {
     }
   }
   return out;
+}
+/** 用新 identity_anchor_profile 替换 fields_json 中同名键（其余键原样保留）。 */
+function replaceIdentityProfileJson(
+  fieldsJson: string,
+  profile: Record<string, Object>,
+): string {
+  const parsed = JSON.parse(fieldsJson) as Record<string, Object>;
+  const fields: Record<string, Object> = {};
+  const keys = Object.keys(parsed);
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i] !== 'identity_anchor_profile') {
+      fields[keys[i]] = parsed[keys[i]];
+    }
+  }
+  fields['identity_anchor_profile'] = profile;
+  return JSON.stringify(fields);
 }
 
 function mergeEvidenceRefs(row: Record<string, Object>, incoming: string[]): string {

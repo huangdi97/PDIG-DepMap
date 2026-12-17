@@ -53,6 +53,30 @@ function expectThrows(fn: () => void, fragment: string): void {
   expect(msg.indexOf(fragment) >= 0).assertTrue();
 }
 
+// ---- 身份锚点治理写路径（spec §21/§22）测试助手（模块级：ArkTS 禁嵌套函数）----
+
+function seedAnchor(repo: GraphRepository, id: string, withIdentifier: boolean): void {
+  repo.createNode(id, 'identity_anchor', '主号码');
+  const store = repo.storeRef();
+  const row = store.nodes.get(id) as Record<string, Object>;
+  let fieldsJson = '{"identity_anchor_profile":{"version":1,"subtype":"phone_number",';
+  fieldsJson += '"verification_basis_type":"user_confirmed",';
+  fieldsJson += '"confirmed_at":"2026-01-01T00:00:00.000Z","evidence_refs":["web:manual-entry"]';
+  if (withIdentifier) {
+    fieldsJson += ',"identifier":{"value":"13900000000",';
+    fieldsJson += '"verification_basis_type":"user_confirmed",';
+    fieldsJson += '"confirmed_at":"2026-01-01T00:00:00.000Z","evidence_refs":["web:manual-entry"]}';
+  }
+  fieldsJson += '}}';
+  row['fields_json'] = fieldsJson;
+}
+
+function profileJson(repo: GraphRepository, id: string): string {
+  const store = repo.storeRef();
+  const row = store.nodes.get(id) as Record<string, Object>;
+  return asStr(row['fields_json']);
+}
+
 export default function repositoryHostTest() {
   describe('repositoryHost', () => {
     it('repository-node-create-bumps-revision', 0, () => {
@@ -304,6 +328,72 @@ export default function repositoryHostTest() {
       // v1→v2 的推进与 legacy 注入必须一并回滚（同事务）
       expect(repo.getSchemaVersion()).assertEqual(1);
       expect(repo.storeRef().sourceInstances.size).assertEqual(0);
+    });
+
+    // ---- 身份锚点治理写路径（spec identity-anchor-subtype-v1 §21/§22）----
+
+    it('repository-identity-subtype-reconfirm-preserves-identifier', 0, () => {
+      const repo = freshRepo();
+      seedAnchor(repo, 'n1', true);
+      const baseline = repo.getRevision();
+      // §21：分类修正 phone → email；identifier 原样保留（raw 保真）
+      repo.setIdentitySubtype('n1', 'email_address');
+      let fields = profileJson(repo, 'n1');
+      expect(fields.indexOf('"subtype":"email_address"') >= 0).assertTrue();
+      expect(fields.indexOf('"value":"13900000000"') >= 0).assertTrue();
+      expect(fields.indexOf('"confirmed_at":"2026-01-01T00:00:00.000Z","evidence_refs":["web:manual-entry"]}') >= 0)
+        .assertTrue();
+      expect(repo.getRevision()).assertEqual(baseline + 1);
+      // 跨 subtype 翻转往返（email → phone）：identifier 不丢
+      repo.setIdentitySubtype('n1', 'phone_number');
+      fields = profileJson(repo, 'n1');
+      expect(fields.indexOf('"subtype":"phone_number"') >= 0).assertTrue();
+      expect(fields.indexOf('"value":"13900000000"') >= 0).assertTrue();
+      expect(repo.getRevision()).assertEqual(baseline + 2);
+    });
+
+    it('repository-identity-subtype-reconfirm-rejects-unknown-subtype', 0, () => {
+      const repo = freshRepo();
+      seedAnchor(repo, 'n1', true);
+      const baseline = repo.getRevision();
+      expectThrows(() => repo.setIdentitySubtype('n1', 'not_a_subtype'), 'unknown identity subtype');
+      // 拒绝不落盘：fields 与 revision 都不变
+      expect(profileJson(repo, 'n1').indexOf('"subtype":"phone_number"') >= 0).assertTrue();
+      expect(repo.getRevision()).assertEqual(baseline);
+    });
+
+    it('repository-identity-identifier-add-once-then-immutable', 0, () => {
+      const repo = freshRepo();
+      // 模拟 web 创建的 subtype-only 锚点（跨端恢复可达）：无 identifier 块
+      seedAnchor(repo, 'n1', false);
+      const baseline = repo.getRevision();
+      // §22 add path：null → confirmed，trim 生效 + revision 恰好一次
+      repo.setIdentityIdentifier('n1', ' 13900000000 ');
+      let fields = profileJson(repo, 'n1');
+      expect(fields.indexOf('"value":"13900000000"') >= 0).assertTrue();
+      expect(repo.getRevision()).assertEqual(baseline + 1);
+      // §22 性质 1：已确认 identifier 不可变 —— 再次补录被拒绝且不落盘不 bump
+      expectThrows(
+        () => repo.setIdentityIdentifier('n1', '13911111111'),
+        'confirmed identifier is immutable',
+      );
+      fields = profileJson(repo, 'n1');
+      expect(fields.indexOf('"value":"13900000000"') >= 0).assertTrue();
+      expect(fields.indexOf('"value":"13911111111"') >= 0).assertFalse();
+      expect(repo.getRevision()).assertEqual(baseline + 1);
+    });
+
+    it('repository-identity-writes-kind-gated', 0, () => {
+      const repo = freshRepo();
+      repo.createNode('card', 'payment_instrument', '普通卡');
+      expectThrows(
+        () => repo.setIdentitySubtype('card', 'phone_number'),
+        'identity anchors only',
+      );
+      expectThrows(
+        () => repo.setIdentityIdentifier('card', '13900000000'),
+        'identity anchors only',
+      );
     });
   });
 }
