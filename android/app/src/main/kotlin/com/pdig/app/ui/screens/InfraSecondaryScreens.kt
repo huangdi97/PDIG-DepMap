@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,9 @@ import com.pdig.app.ui.components.LoadingState
 import com.pdig.app.ui.components.PdigCard
 import com.pdig.app.ui.components.PdigTopBar
 import com.pdig.app.ui.components.SectionHeader
+import com.pdig.core.domain.confirmedIdentityAnchorProfile
+import com.pdig.core.generated.IdentityAnchorSubtype
+import com.pdig.core.generated.NodeKind
 import com.pdig.app.ui.theme.PdigTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -126,6 +130,90 @@ fun NodeDetailScreen(nav: NavController, nodeId: String) {
                     // NodeDetail 六问：① 这是什么 ② 确认了什么（③ 相关依赖见下）
                     NodeIdentityCard(node?.kind ?: "")
                     ConfirmedCard(node?.name ?: "", node?.kind ?: "", deps.size)
+
+                    // 身份锚点治理写路径（spec identity-anchor-subtype-v1 §21/§22）：
+                    // 分类修正（机器永不推断，用户显式选择）+ 标识值一次性补录。
+                    if (node?.kind == "identity_anchor") {
+                        val currentNode = node
+                        val profile = confirmedIdentityAnchorProfile(
+                            NodeKind.IDENTITY_ANCHOR,
+                            currentNode?.fieldsJson ?: "{}",
+                        )
+                        PdigCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(PdigTokens.SpaceXs)) {
+                                Text("身份锚点", style = PdigTokens.BodyStrong)
+                                Text(
+                                    when (profile?.subtype?.wire) {
+                                        "phone_number" -> "身份类型：手机号"
+                                        "email_address" -> "身份类型：邮箱"
+                                        "other_identity" -> "身份类型：其他身份"
+                                        else -> "身份类型：尚未确认"
+                                    },
+                                    style = PdigTokens.Label,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (profile != null) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(PdigTokens.SpaceXs)) {
+                                        listOf(
+                                            "phone_number" to "改为手机号",
+                                            "email_address" to "改为邮箱",
+                                            "other_identity" to "改为其他身份",
+                                        )
+                                            .filter { it.first != profile.subtype.wire }
+                                            .forEach { (wire, label) ->
+                                                Button(onClick = {
+                                                    scope.launch {
+                                                        withContext(Dispatchers.IO) {
+                                                            container.setIdentitySubtype(nodeId, wire)
+                                                        }
+                                                        refresh += 1
+                                                    }
+                                                }) {
+                                                    Text(label, style = PdigTokens.Label)
+                                                }
+                                            }
+                                    }
+                                }
+                                if (profile != null && profile.identifier == null &&
+                                    (
+                                        profile.subtype == IdentityAnchorSubtype.PHONE_NUMBER ||
+                                            profile.subtype == IdentityAnchorSubtype.EMAIL_ADDRESS
+                                        )
+                                ) {
+                                    var identifierValue by remember { mutableStateOf("") }
+                                    OutlinedTextField(
+                                        value = identifierValue,
+                                        onValueChange = { identifierValue = it },
+                                        label = {
+                                            Text(
+                                                if (profile.subtype == IdentityAnchorSubtype.EMAIL_ADDRESS) {
+                                                    "邮箱"
+                                                } else {
+                                                    "号码"
+                                                },
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                    Button(onClick = {
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) {
+                                                container.setIdentityIdentifier(nodeId, identifierValue)
+                                            }
+                                            refresh += 1
+                                        }
+                                    }) {
+                                        Text("确认补录", style = PdigTokens.Label)
+                                    }
+                                    Text(
+                                        "确认后标识值不可就地修改；如需更正，请退役此锚点并重建。",
+                                        style = PdigTokens.Caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
 
                     SectionHeader("相关依赖")
                     if (deps.isEmpty()) {
