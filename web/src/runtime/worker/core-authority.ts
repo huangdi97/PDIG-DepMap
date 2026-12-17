@@ -50,7 +50,10 @@ import { RealityDriftService } from '@core/services/reality-drift-service.ts'
 import { ImportCoordinator } from '@core/services/import-coordinator.ts'
 import { buildTimeline } from '@core/services/timeline.ts'
 import { instantiateScenario, listActiveTemplates } from '@core/scenarios/registry.ts'
-import { generateInfrastructureFindings } from '@core/domain/infrastructure-findings.ts'
+import {
+  computeSingleSourceKeys,
+  generateInfrastructureFindings,
+} from '@core/domain/infrastructure-findings.ts'
 import { detectRecoveryCycles } from '@core/impact/recovery-cycle.ts'
 import { validateActionDag } from '@core/domain/action-dag.ts'
 import { evaluateMakeBeforeBreak } from '@core/domain/make-before-break.ts'
@@ -1069,39 +1072,18 @@ export class CoreAuthority {
   private findings(): FindingsProjection {
     const nowIso = this.now()
     const activeDeps = this.deps.listActive()
-    const activeGroups = this.groups.listAllActive()
-    // Canonical findings §4.1：SOF = 一条活跃路径 且 无第二条已确认活跃路径。
-    // 已确认组只有在其仍提供冗余（≥2 条活跃成员边）时才抑制 SOF；
-    // 成员退役后组名存实亡，不再豁免（与 Android 端 size==1 规则一致）。
-    const coveredKeys = new Set(
-      activeGroups
-        .filter((group) => {
-          // 成员边的当前状态由依赖仓库判定（memberEdgeIds → Dependency.state）。
-          const activeMembers = group.memberEdgeIds.filter((edgeId) => {
-            const edge = this.deps.getById(edgeId)
-            return edge !== null && edge.state === 'active'
-          })
-          return activeMembers.length >= 2
-        })
-        .map((group) => `${group.targetNodeId}|${group.capability}|${group.mode}`),
-    )
+    // §4.1.1 governed kernel（PR #94 冻结）：路径多重性由 Canonical 内核统一计算 ——
+    // retired 非路径 / 组不豁免 / capability 独立计数，web 不再手写第二份实现。
+    // 本调用方的 lens（产品范围）：只对 required 路径浮现 SOF（§4.6 管关键性认知，
+    // INV12：unknown 只 needs_review）；内核本身不按 criticality 过滤。
+    const singleSourceKeys = computeSingleSourceKeys(this.deps.listAll()).filter((key) => {
+      const edge = this.deps.getById(key.sourceEdgeId)
+      return edge !== null && edge.criticality === 'required'
+    })
     const activePlans = this.plans
       .listAll()
       .filter((plan) => plan.workflowState !== 'completed' && plan.workflowState !== 'cancelled')
     const planTargets = new Set(activePlans.map((plan) => plan.targetNodeId ?? ''))
-
-    const singleSourceKeys: Array<{
-      nodeId: string
-      capability: Capability
-      sourceEdgeId: string
-    }> = []
-    for (const edge of activeDeps) {
-      if (edge.criticality !== 'required') continue
-      const incoming = this.deps.listActiveIncomingTo(edge.to, edge.capability)
-      if (incoming.length !== 1) continue
-      if (coveredKeys.has(`${edge.to}|${edge.capability}|ANY`)) continue
-      singleSourceKeys.push({ nodeId: edge.to, capability: edge.capability, sourceEdgeId: edge.id })
-    }
 
     const unknownCriticalPaths = activeDeps
       .filter((edge) => edge.criticality === 'unknown' && planTargets.has(edge.to))
