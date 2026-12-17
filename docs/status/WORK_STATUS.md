@@ -1,3 +1,16 @@
+> **2026-12-17 · Harmony 身份治理写路径对齐（PR #100，spec §21/§22）**　三端收口：web（#97/#98）与
+> Android（#99）落地后，Harmony 生产层实现同款纪律。**GraphRepository.setIdentitySubtype**（§21：
+> kind/词表 gate → identifier 原样保留 raw 保真 → 写后 confirmedIdentityAnchorProfile re-decode
+> fail-closed → withTransaction + bumpRevision 恰好一次）；**setIdentityIdentifier**（§22 add path：
+> 五道 gate，已确认 identifier immutable REJECT）；模块级 replaceIdentityProfileJson（fields_json
+> 同名键替换）。验证：**本机 DevEco hvigor host 测试 239/239 全过**（新增 4 例：§21 identifier 保真 +
+> 往返 + revision 一次；未知 subtype REJECT 不落盘不 bump；§22 补录 trim 生效 + 一次性 + immutable
+> REJECT 不落盘不 bump；kind gate 双路径拒绝）——真实 ArkTS 运行时执行；canonical 分母 168 不变
+> （166 执行 + 2 设备桶如实分账）；`REPOSITORY_HOST_TEST_COUNT` 17 → 21 账目同步。PR #100 15/15
+> 全绿（iOS 腿一次 CANCELLED 为 runner 抖动，重跑通过）。合并 `e18fb23a`。状态如实：Harmony 写路径
+> **TESTED（host ArkTS）**；设备执行面仍无（ArkData 属设备桶，如实记录）。三端身份治理写路径至此
+> 口径一致：创建（§17）→ 分类修正（§21）→ 标识补录（§22）；唯一不变式三端同守：已确认 identifier
+> 永不就地改值。
 > **2026-12-17 · Android 身份治理写路径对齐（PR #99，spec §21/§22）**　web 落地 §21/§22 后的 Android
 > 对齐轮（跨端恢复使 web 创建的 identifier-less / 分类修正过的锚点在 Android 真实可达）。实现与 web
 > worker 同款纪律：**GraphRepository.setIdentitySubtype**（§21：kind/词表 gate → identifier 原样保留
