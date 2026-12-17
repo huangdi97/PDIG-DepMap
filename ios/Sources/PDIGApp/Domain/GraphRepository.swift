@@ -506,4 +506,163 @@ public final class GraphRepository {
               case .arr(let items) = parsed else { return [] }
         return items.compactMap { $0.stringValue }
     }
+
+    // MARK: - identity governance writes (spec identity-anchor-subtype-v1 §21/§22)
+
+    private static let identitySubtypesCarryingIdentifier: [IdentityAnchorSubtype] = [
+        .phoneNumber, .emailAddress,
+    ]
+
+    private func identityAnchorNode(_ nodeId: String) throws -> DepNode {
+        let nodes = try loadNodes()
+        guard let node = nodes.first(where: { $0.id == nodeId }) else {
+            throw GraphRepositoryError("node does not exist: \(nodeId)")
+        }
+        guard node.kind == .identityAnchor else {
+            throw GraphRepositoryError(
+                "identity governance write paths apply to identity anchors only"
+            )
+        }
+        return node
+    }
+
+    private func nowValue(_ injected: String?) -> String {
+        if let injected = injected, !injected.isEmpty { return injected }
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: Date())
+    }
+
+    private func replaceIdentityProfileJson(
+        _ fieldsJson: String, profile: JsonObject
+    ) throws -> String {
+        let root = (try? JsonParser.parse(fieldsJson))?.objectValue ?? JsonObject([])
+        var fields: [(String, Json)] = root.fields.filter { $0.0 != "identity_anchor_profile" }
+        fields.append(("identity_anchor_profile", .obj(profile)))
+        return JsonWriter.write(.obj(JsonObject(fields)))
+    }
+
+    private func persistIdentityProfile(
+        nodeId: String, fieldsJson: String, nowIso: String
+    ) throws {
+        try driver.transaction {
+            try driver.prepare("UPDATE nodes SET fields_json = ?, updated_at = ? WHERE id = ?")
+                .run([.text(fieldsJson), .text(nowIso), .text(nodeId)])
+            try bumpRevisionIfNeeded(mutation: GraphRevision.mutNodeUpdate)
+        }
+    }
+
+    /// §21 subtype re-confirmation: classification correction with the identifier
+    /// preserved verbatim (§14 independent confirmation; raw fidelity keeps the
+    /// value across subtype flips). Fail-closed re-decode; revision bumps once.
+    public func setIdentitySubtype(
+        nodeId: String, subtypeWire: String, nowIso injectedNow: String? = nil
+    ) throws {
+        let node = try identityAnchorNode(nodeId)
+        guard let subtype = IdentityAnchorSubtype(rawValue: subtypeWire) else {
+            throw GraphRepositoryError("unknown identity subtype: \(subtypeWire)")
+        }
+        let fieldsJson = node.fieldsJson ?? "{}"
+        let current = confirmedIdentityAnchorProfile(
+            kind: .identityAnchor, fieldsJson: fieldsJson
+        )
+        let confirmedAt = nowValue(injectedNow)
+        var profileFields: [(String, Json)] = [
+            ("version", .num("1")),
+            ("subtype", .str(subtype.wire)),
+            ("verification_basis_type", .str(VerificationBasisType.userConfirmed.wire)),
+            ("confirmed_at", .str(confirmedAt)),
+            ("evidence_refs", .arr([.str("ios:subtype-reconfirm")])),
+        ]
+        // §21 property 1: the identifier is an independently confirmed value.
+        if let preserved = current?.identifier {
+            profileFields.append((
+                "identifier",
+                .obj(JsonObject([
+                    ("value", .str(preserved.value)),
+                    ("verification_basis_type", .str(preserved.verificationBasisType.wire)),
+                    ("confirmed_at", .str(preserved.confirmedAt)),
+                    ("evidence_refs", .arr(preserved.evidenceRefs.map { Json.str($0) })),
+                ])),
+            ))
+        }
+        let newFieldsJson = try replaceIdentityProfileJson(
+            fieldsJson, profile: JsonObject(profileFields)
+        )
+        // 写后复验：decoder 不认可的结构一律不落盘（宁可漏报，不写不确定）。
+        let probe = confirmedIdentityAnchorProfile(kind: .identityAnchor, fieldsJson: newFieldsJson)
+        guard let probeProfile = probe, probeProfile.subtype == subtype else {
+            throw GraphRepositoryError(
+                "identity profile rejected by governed decoder; nothing persisted"
+            )
+        }
+        try persistIdentityProfile(nodeId: nodeId, fieldsJson: newFieldsJson, nowIso: confirmedAt)
+    }
+
+    /// §22 identifier add path: five gates; a confirmed identifier is immutable
+    /// (change = retire + recreate). Fail-closed re-decode; revision bumps once.
+    public func setIdentityIdentifier(
+        nodeId: String, value: String, nowIso injectedNow: String? = nil
+    ) throws {
+        let node = try identityAnchorNode(nodeId)
+        let fieldsJson = node.fieldsJson ?? "{}"
+        let current = confirmedIdentityAnchorProfile(
+            kind: .identityAnchor, fieldsJson: fieldsJson
+        )
+        guard let profile = current else {
+            throw GraphRepositoryError(
+                "identity subtype is not confirmed; confirm subtype before adding identifier"
+            )
+        }
+        // §22 property 1: a confirmed identifier is immutable —— 就地改值被拒绝。
+        guard profile.identifier == nil else {
+            throw GraphRepositoryError(
+                "confirmed identifier is immutable; retire the anchor and create a new one to change it"
+            )
+        }
+        guard Self.identitySubtypesCarryingIdentifier.contains(profile.subtype) else {
+            throw GraphRepositoryError("subtype '\(profile.subtype.wire)' carries no identifier")
+        }
+        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw GraphRepositoryError("identifier value must not be blank")
+        }
+        guard trimmed.count <= 320 else {
+            throw GraphRepositoryError("identifier value is too long")
+        }
+        guard !trimmed.contains(where: { code in
+            guard let ascii = code.asciiValue else { return false }
+            return ascii < 0x20 || ascii == 0x7f
+        }) else {
+            throw GraphRepositoryError("identifier value contains control characters")
+        }
+        let confirmedAt = nowValue(injectedNow)
+        var profileFields: [(String, Json)] = [
+            ("version", .num("1")),
+            ("subtype", .str(profile.subtype.wire)),
+            ("verification_basis_type", .str(profile.verificationBasisType.wire)),
+            ("confirmed_at", .str(profile.confirmedAt)),
+            ("evidence_refs", .arr(profile.evidenceRefs.map { Json.str($0) })),
+            (
+                "identifier",
+                .obj(JsonObject([
+                    ("value", .str(trimmed)),
+                    ("verification_basis_type", .str(VerificationBasisType.userConfirmed.wire)),
+                    ("confirmed_at", .str(confirmedAt)),
+                    ("evidence_refs", .arr([.str("ios:identifier-add")])),
+                ])),
+            ),
+        ]
+        let newFieldsJson = try replaceIdentityProfileJson(
+            fieldsJson, profile: JsonObject(profileFields)
+        )
+        // 写后复验：decoder 不认可的结构一律不落盘（宁可漏报，不写不确定）。
+        let probe = confirmedIdentityAnchorProfile(kind: .identityAnchor, fieldsJson: newFieldsJson)
+        guard let probeProfile = probe, probeProfile.identifier?.value == trimmed else {
+            throw GraphRepositoryError(
+                "identity profile rejected by governed decoder; nothing persisted"
+            )
+        }
+        try persistIdentityProfile(nodeId: nodeId, fieldsJson: newFieldsJson, nowIso: confirmedAt)
+    }
 }
