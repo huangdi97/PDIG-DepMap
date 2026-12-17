@@ -54,6 +54,7 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
   const [editing, setEditing] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
   const [identityEditOpen, setIdentityEditOpen] = useState(false)
+  const [identifierAddOpen, setIdentifierAddOpen] = useState(false)
   const [groupMode, setGroupMode] = useState<'ANY' | 'ALL'>('ANY')
   const [selectedEdges, setSelectedEdges] = useState<string[]>([])
 
@@ -253,9 +254,25 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
             <Button variant="secondary" onClick={() => setIdentityEditOpen(true)}>
               修正身份类型
             </Button>
+            {detail.identityProfile !== null &&
+            detail.identityProfile.identifier === null &&
+            (detail.identityProfile.subtype === 'phone_number' ||
+              detail.identityProfile.subtype === 'email_address') ? (
+              <Button variant="secondary" onClick={() => setIdentifierAddOpen(true)}>
+                补录标识值
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </section>
+
+      {identifierAddOpen && detail.node.kind === 'identity_anchor' ? (
+        <IdentityIdentifierDialog
+          nodeId={detail.node.id}
+          subtype={detail.identityProfile?.subtype ?? 'other_identity'}
+          onClose={() => setIdentifierAddOpen(false)}
+        />
+      ) : null}
 
       {identityEditOpen && detail.node.kind === 'identity_anchor' ? (
         <IdentitySubtypeDialog
@@ -1004,6 +1021,65 @@ const SUBTYPE_LABEL: Record<string, string> = {
   phone_number: '手机号',
   email_address: '邮箱',
   other_identity: '其他身份',
+}
+
+/** 标识值补录（spec §22 add path）：只允许向尚无 identifier 的锚点补录一次。 */
+function IdentityIdentifierDialog({
+  nodeId,
+  subtype,
+  onClose,
+}: {
+  nodeId: string
+  subtype: string
+  onClose: () => void
+}): ReactNode {
+  const { runCommand } = useRuntime()
+  const [value, setValue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = async (): Promise<void> => {
+    setError(null)
+    if (value.trim() === '') {
+      setError('请填写标识值')
+      return
+    }
+    setBusy(true)
+    const result = await runCommand({ type: 'set_identity_identifier', id: nodeId, value })
+    setBusy(false)
+    if (result) onClose()
+  }
+
+  return (
+    <Dialog
+      title="补录标识值"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            取消
+          </Button>
+          <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+            {busy ? '正在保存…' : '确认补录'}
+          </Button>
+        </>
+      }
+    >
+      <Field
+        label={subtype === 'email_address' ? '邮箱' : '号码'}
+        value={value}
+        onChange={(event) => setValue(event.target.value)}
+      />
+      <p className="form-note">
+        这是独立确认（§14）：确认后标识值不可就地修改；如需更正，请退役此锚点并重建。
+      </p>
+      {error !== null ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </Dialog>
+  )
 }
 
 /** 身份类型重确认（spec identity-anchor-subtype-v1 §21）：只改分类，标识值原样保留。 */

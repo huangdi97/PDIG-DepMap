@@ -206,18 +206,34 @@ export function InfrastructureView(): ReactNode {
   )
 }
 
+const IDENTITY_SUBTYPE_LABEL: Record<string, string> = {
+  phone_number: '手机号',
+  email_address: '邮箱',
+  other_identity: '其他身份',
+}
+
 export function NodeCreateDialog({ onClose }: { onClose: () => void }): ReactNode {
-  const { runCommand, notify } = useRuntime()
+  const { runCommand, runQuery, notify } = useRuntime()
+  /** 受治理词表（Canonical IDENTITY_ANCHOR_SUBTYPES），打开时自 worker 投影取，UI 不手写副本。 */
+  const [subtypes, setSubtypes] = useState<string[]>([])
   const [kind, setKind] = useState('identity_anchor')
   const [name, setName] = useState('')
   const [issuer, setIssuer] = useState('')
   const [last4, setLast4] = useState('')
-  const [subtype, setSubtype] = useState<'phone_number' | 'email_address' | 'other_identity'>(
-    'phone_number',
-  )
+  const [subtype, setSubtype] = useState('')
   const [identifier, setIdentifier] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void runQuery({ type: 'get_infrastructure' }).then((result) => {
+      if (!result) return
+      setSubtypes(result.identityEditor.subtypes)
+      setSubtype((current) =>
+        current === '' ? (result.identityEditor.subtypes[0] ?? '') : current,
+      )
+    })
+  }, [runQuery])
 
   const submit = async (): Promise<void> => {
     setError(null)
@@ -298,12 +314,11 @@ export function NodeCreateDialog({ onClose }: { onClose: () => void }): ReactNod
           <Select
             label="身份锚点类型（受治理确认）"
             value={subtype}
-            onChange={(value) => setSubtype(value as typeof subtype)}
-            options={[
-              { value: 'phone_number', label: '手机号' },
-              { value: 'email_address', label: '邮箱' },
-              { value: 'other_identity', label: '其他身份' },
-            ]}
+            onChange={setSubtype}
+            options={subtypes.map((value) => ({
+              value,
+              label: IDENTITY_SUBTYPE_LABEL[value] ?? value,
+            }))}
             hint="只有已确认 subtype=phone_number 的锚点才能使用「更换手机号」模板。"
           />
           {subtype !== 'other_identity' ? (

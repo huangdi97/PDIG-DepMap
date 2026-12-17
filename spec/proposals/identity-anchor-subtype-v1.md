@@ -582,3 +582,38 @@ Permanent properties:
 Out of scope (remains future work): adding or changing a confirmed identifier
 value after creation; changing the number of a live anchor is modeled by retiring
 the anchor (or change-plan flows), never by editing the value in place.
+
+---
+
+## 22. Identifier confirmation (add path, frozen 2026-12-17)
+
+§21 froze subtype re-confirmation and left identifier handling out of scope. This
+section freezes the governed **add** path for subtype-only anchors:
+
+```text
+set_identity_identifier(anchorId, value):
+  1. node.kind == identity_anchor                    (else REJECT)
+  2. current profile confirmed                       (else REJECT: subtype comes first)
+  3. current identifier == null                      (else REJECT, see property 1)
+  4. subtype ∈ { phone_number, email_address }       (other_identity carries no identifier)
+  5. value non-empty after trim                      (else REJECT)
+  6. write identifier: { value, verification_basis_type = user_confirmed,
+     confirmed_at = now, evidence_refs noting the add path };
+     subtype / basis / confirmed_at / evidence_refs of the existing
+     profile are preserved verbatim (the identifier is independent, §14)
+  7. re-decode fail-closed after write
+  8. graphRevision bumps exactly once (node update path)
+```
+
+Permanent properties:
+
+1. **A confirmed identifier is immutable.** Property 3 rejects the add when an
+   identifier is already confirmed; editing a value in place is forbidden — the
+   conservative path is retiring the anchor and creating a new one. This upholds
+   §21's out-of-scope decision.
+2. **other_identity anchors never carry an identifier** (decoder rule, §14); the
+   add path enforces this before writing.
+3. **Fail-closed.** The resulting fields must re-decode with the new identifier
+   visible; anything the decoder rejects never persists.
+4. **No silent merge.** The add path touches exactly one field of exactly one
+   anchor and never merges, splits, retires, or re-times the subtype confirmation.
