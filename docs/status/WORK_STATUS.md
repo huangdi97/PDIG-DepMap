@@ -1,3 +1,17 @@
+> **2026-12-17 · 标识值补录 add path（PR #98，spec §22 spec-first）**　收尾 §21 显式留白：创建锚点时
+> identifier 可选（留空 = 暂未记录），但此后**没有任何补录入口**，只能退役重建。本轮走 spec-first：
+> identity-anchor-subtype-v1.md 新增 **§22 Identifier confirmation (add path)**——五道 gate（kind /
+> profile 已确认 / **当前 identifier == null（否则 REJECT）** / subtype ∈ phone|email（other_identity
+> 不携带 identifier，decoder 规则）/ value 非空）→ 写 identifier 块（user_confirmed + now，profile
+> 其余字段原样保留）→ 写后 fail-closed 复验 → graphRevision 恰好一次。永久性质：**已确认 identifier
+> 不可变**（§21 out-of-scope 维持：改值 = 退役重建，永不就地改值）。实现：worker 新命令
+> `set_identity_identifier` + 对象详情「补录标识值」对话框（一次性动作，补录后按钮消失）。顺带修复
+> 规则违规：建库对话框手写的 subtype 联合类型副本 → InfrastructureProjection.identityEditor 词表
+> 投影（对话框打开时自取，AppShell 快速添加入口同样受益）。验证：E2E-L17——phone 无号码 → 补录 →
+> 详情显示标识值 → 按钮消失 → 持久；chromium/firefox/webkit 全过；chromium 全量 **75/75**；
+> web/core check 全绿。PR #98 15/15 全绿（一次通过）。合并 `62a69dd3`，publish-web 成功，线上实测
+> bundle index-CvLV4KSU.js 含「补录标识值」/set_identity_identifier 标记。至此身份锚点治理旅程完整：
+> 创建（§17）→ 分类修正（§21）→ 标识补录（§22）；唯一不变式：已确认 identifier 永不就地改值。
 > **2026-12-17 · 身份类型重确认（PR #97，spec §21 spec-first）**　收尾身份锚点旅程缺口：spec §17 冻结了
 > 创建事务，但**分类修正**无治理写路径——误选 other_identity 的锚点永远是 other_identity，更换手机号
 > 模板被 §6 subtype gate 永久挡住。本轮走 spec-first：identity-anchor-subtype-v1.md 新增 **§21
