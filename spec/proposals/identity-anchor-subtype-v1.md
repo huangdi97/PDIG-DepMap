@@ -544,3 +544,41 @@ MANUAL_NUMBER_EMAIL_CREATE_AUTHORITY = SOURCE_IMPLEMENTED_R38
 IDENTIFIER_PROVIDER_REGION_INFERENCE = FORBIDDEN
 IDENTIFIER_DUPLICATE_AUTO_MERGE = FORBIDDEN
 ~~~
+
+---
+
+## 21. Subtype re-confirmation (governed write path, frozen 2026-12-16)
+
+§17 defines the atomic *creation* transaction. Real journeys also need a
+**classification correction**: an anchor confirmed as `other_identity` may in fact be
+a phone number. This section freezes the governed re-confirmation write path.
+
+```text
+set_identity_subtype(anchorId, subtype):
+  1. node.kind == identity_anchor            (else REJECT)
+  2. subtype ∈ IDENTITY_ANCHOR_SUBTYPES      (else REJECT, before any write)
+  3. write identity_anchor_profile v1:
+       subtype (new), verification_basis_type = user_confirmed,
+       confirmed_at = now, evidence_refs noting re-confirmation
+  4. identifier (if currently confirmed) is PRESERVED VERBATIM
+  5. re-decode fail-closed after write       (invalid structure never persists)
+  6. graphRevision bumps exactly once per write (node update path)
+```
+
+Permanent properties:
+
+1. **The identifier is an independently confirmed value (§14/R38).** Subtype
+   correction must not touch, re-time, or drop it. If the preserved value does not
+   belong to the new subtype kind, that is the user's visible decision to make —
+   the UI must disclose the preservation honestly; retiring the anchor and creating
+   a new one remains the conservative alternative.
+2. **Machine never infers subtype (§3 unchanged).** The new subtype comes only from
+   an explicit user selection over the governed vocabulary.
+3. **Fail-closed.** The write path re-decodes the resulting fields through the same
+   governed decoder; a structure the decoder does not accept never persists.
+4. **No silent merge.** Re-confirmation never merges, splits, or retires nodes; it
+   only rewrites the classification of the one anchor.
+
+Out of scope (remains future work): adding or changing a confirmed identifier
+value after creation; changing the number of a live anchor is modeled by retiring
+the anchor (or change-plan flows), never by editing the value in place.

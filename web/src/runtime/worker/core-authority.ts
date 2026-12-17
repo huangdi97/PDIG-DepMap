@@ -14,10 +14,12 @@ import {
   decodeRegionFacts,
   MAINTENANCE_FACT_KINDS,
   MAINTENANCE_VALUE_TYPES,
+  IDENTITY_ANCHOR_SUBTYPES,
   REGION_FACETS,
   regionLens,
   regionLensConflictTerritories,
   type IdentityAnchorProfile,
+  type IdentityAnchorSubtype,
   type RegionFacet,
   type RegionFact,
 } from '@core/domain/canonical-profiles.ts'
@@ -501,6 +503,11 @@ export class CoreAuthority {
           territoryCode: command.territoryCode,
         }
       }
+      case 'set_identity_subtype': {
+        this.setIdentitySubtype(command.id, command.subtype as IdentityAnchorSubtype)
+        await this.commit()
+        return { id: command.id, subtype: command.subtype }
+      }
       case 'complete_maintenance': {
         this.completeMaintenance(command.nodeId, command.scheduleId)
         await this.commit()
@@ -673,6 +680,45 @@ export class CoreAuthority {
       )
     ) {
       throw new AuthorityError('VALIDATION', `地区事实无效: ${facet}/${territoryCode}`)
+    }
+    this.nodes.update(nodeId, { fields })
+  }
+
+  /**
+   * 身份类型重确认（spec identity-anchor-subtype-v1 §21，set_region_fact 同款纪律）：
+   * 只重写分类，不触碰独立确认的 identifier（§14 原样保留）；写后 fail-closed 复验。
+   */
+  private setIdentitySubtype(nodeId: string, subtype: IdentityAnchorSubtype): void {
+    const node = this.nodes.getById(nodeId)
+    if (!node) throw new AuthorityError('NOT_FOUND', `对象不存在: ${nodeId}`)
+    if (node.kind !== 'identity_anchor') {
+      throw new AuthorityError('VALIDATION', '身份类型重确认只适用于身份锚点')
+    }
+    if (!(IDENTITY_ANCHOR_SUBTYPES as readonly string[]).includes(subtype)) {
+      throw new AuthorityError('VALIDATION', `unsupported identity subtype: ${subtype}`)
+    }
+    const fields = isRecord(node.fields) ? { ...node.fields } : {}
+    const current = decodeIdentityAnchorProfile(node.kind, fields)
+    const profile: Record<string, unknown> = {
+      version: 1,
+      subtype,
+      verification_basis_type: 'user_confirmed',
+      confirmed_at: this.now(),
+      evidence_refs: ['web:subtype-reconfirm'],
+    }
+    if (current.confirmed && current.profile.identifier !== null) {
+      profile['identifier'] = {
+        value: current.profile.identifier.value,
+        verification_basis_type: current.profile.identifier.verificationBasisType,
+        confirmed_at: current.profile.identifier.confirmedAt,
+        evidence_refs: [...current.profile.identifier.evidenceRefs],
+      }
+    }
+    fields['identity_anchor_profile'] = profile
+    // 写后复验：decoder 不认可的结构一律不落盘（宁可漏报，不写不确定）。
+    const probe = decodeIdentityAnchorProfile(node.kind, fields)
+    if (!probe.confirmed || probe.profile.subtype !== subtype) {
+      throw new AuthorityError('VALIDATION', `身份类型无效: ${subtype}`)
     }
     this.nodes.update(nodeId, { fields })
   }
@@ -1551,6 +1597,7 @@ export class CoreAuthority {
         facets: [...REGION_FACETS],
         territories: [...ISO_3166_ALPHA2_TERRITORY_CODES],
       },
+      identityEditor: { subtypes: [...IDENTITY_ANCHOR_SUBTYPES] },
       groupProposals: this.displayableGroupProposals().filter(
         (proposal) => proposal.targetNodeId === id,
       ),

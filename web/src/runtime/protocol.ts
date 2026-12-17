@@ -381,6 +381,8 @@ export interface NodeDetailProjection {
   regionEditor: { facets: string[]; territories: string[] }
   /** 针对该对象的待决组合提案（已按「≥2 活跃成员 + 未被活跃组覆盖」过滤）。 */
   groupProposals: GroupProposalView[]
+  /** 身份类型重确认的受控词表（Canonical IDENTITY_ANCHOR_SUBTYPES），UI 不手写副本。 */
+  identityEditor: { subtypes: string[] }
 }
 
 export interface FindingsProjection {
@@ -540,6 +542,7 @@ export type WebCommand =
       value: string
     }
   | { type: 'set_region_fact'; nodeId: string; facet: string; territoryCode: string }
+  | { type: 'set_identity_subtype'; id: string; subtype: string }
   | { type: 'complete_maintenance'; nodeId: string; scheduleId: string }
   | { type: 'set_presentation'; globePaused: boolean }
 
@@ -581,6 +584,7 @@ export interface CommandResultMap {
   complete_action: { id: string }
   verify_action: { id: string }
   set_region_fact: { nodeId: string; facet: string; territoryCode: string }
+  set_identity_subtype: { id: string; subtype: string }
   import_file: {
     sessionId: string
     rawCount: number
