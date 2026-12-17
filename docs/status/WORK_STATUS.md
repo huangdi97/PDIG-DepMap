@@ -1,205 +1,218 @@
-> **2026-12-16 · criticality 决策更新（PR #93）**　旅程探针发现又一个「Core 有、UI 无」断点：Core 仓库
-> 早有 `DependencyRepository.updateCriticality`（§9：值真正变化才 bump graphRevision），但 web 协议/UI
-> 均未暴露——criticality 只能在确认那一刻选择，之后无法修正；用户默认 unknown 确认后意识到
-> 「这条路径必须保留」只能**销毁重录**（丢 confirmedAt/evidence/origin），Now 页
-> 「关键性未知的关系」注意项因此没有天然解决路径。**定性：无需 Canonical 变更**——criticality 是
-> 用户对自身已确认关系的 asserted 强度，更新 = 用户对自己数据的决策修正；§9（机器永不产生 required）
-> 与 INV12（unknown 只 needs_review）不变式完全不受影响。实现：协议新增 `update_criticality` 命令
-> （worker 直调 deps.updateCriticality 原子 commit）+ 对象详情入/出边行「关键性改为 required / unknown」
-> 按钮（仅活跃边）。E2E-L15：unknown → Now 注意项 = 1 → 升级 required → 归零 → 第二条 required 降级
-> unknown（双向可用）→ 切走切回持久。chromium **73/73**、firefox/webkit 新用例通过、web check 全绿
-> （含产物门禁）、core check 全绿。PR #93 15/15 全绿（一次通过）。合并 `84d45b8a`，publish-web 成功，
-> 线上实测 bundle index-CWKxEL8i.js 含「关键性改为」/update_criticality 标记。治理注：Android 同样
-> 未暴露 criticality 更新（与 PR #87 同款 parity 注记，后续如需对齐随 Android 轮处理）。
-> **2026-12-16 · 双标签页写者围栏旅程钉住（PR #92）**　旅程覆盖盘点发现：单写者保证（§19/B2）此前
-> 只有 unit（lease.test.ts 状态机断言），真实浏览器两标签页旅程从未实测。新增 E2E-L14 钉住四步：
-> Tab B 打开同一份 Reality → **显式阻断屏**（lease-blocked，非静默降级）；A 心跳续期期间点
-> 「重新检查」→ 仍被阻断；A 关闭（pagehide → release+expire）→ B 重新检查 → 接管解锁；
-> 接管后 A 的数据可见且 B 可真实写入（新 epoch 围栏写路径）。**本轮为纯钉住轮，无源码改动**——
-> 旅程闭环无断点：claim 重试窗口（TTL+2s）正确吸收 pagehide 异步释放竞态，阻断文案如实。
-> 验证：chromium **72/72**（71+1）、firefox/webkit 新用例通过、web check 全绿（产物无变化）、
-> core check 全绿。PR #92 15/15 全绿（一次通过）。合并 `c597087c`；publish-web 按路径过滤未触发
-> （无产物变化，线上应用本就未变）。
-> **2026-12-16 · 自动锁定：陈旧链修复 + E2E-L13（PR #91）**　锁定旅程中唯一无 E2E 的面。代码探针发现
-> 两个真实缺陷：① **`visibilitychange` 监听泄漏**——effect 依赖 `[status, prefs.autoLockMinutes, lock]`，
-> 每次命令后的 refresh 都重建检查链，cleanup 只移除 pointerdown/keydown/focus，匿名 visibilitychange
-> 闭包永不移除、长会话持续累积；② **陈旧链提前锁定**——泄漏闭包持旧 prefs 的 deadlineMs，改长超时后
-> 累计空闲超过旧值时一次标签页切回即按旧值锁定，多条陈旧链还会并发触发 lock()（重复 terminate/重建
-> worker）。修法：**代际号守卫**（autoLockGenerationRef，check() 只在最新一代行动）+ cleanup 补齐
-> visibilitychange。E2E-L13（此前零覆盖）：UI 选项最小 5 分钟不可真实等待，用 prefs 读取契约
-> （localStorage pdig.web.prefs.v1 接受任意正数）播种 0.05 分钟驱动真实 timer→lock()→锁定屏→解锁恢复
-> 全链路；a=到期锁定→解锁恢复，b=真实 UI 选项「0=不自动锁定」，c=demo 数据豁免。验证：chromium
-> **71/71**（68+3）、firefox/webkit 新用例 6/6、web check 全绿（含产物门禁）、core check 全绿。
-> PR #91 15/15 全绿（一次通过）。合并 `f6ff72a7`，publish-web 成功，线上实测新 bundle
-> index-BrO_6QgA.js（「自动锁定」/prefs key 标记在；代际守卫为局部变量 minify 后不可见，行为由
-> CI E2E-L13 实测）。
-> **2026-12-16 · 组合提案到达用户（PR #90）**　旅程探针发现逻辑断点：Core 的 GroupProposal 生命周期
-> （detect/accept/reject，§10/§11）在 web worker 三条命令与 state 投影俱全，但 **UI 从未渲染、
-> 侦测从未触发**——机器的备用组合提案永远不可见，用户只能凭手工组构建器自己想到。修法（web-only，
-> 不动 Canonical）：boot 解锁后 + 五个边/组变更命令（confirm_dependency、accept_proposal、
-> retire_dependency、create_group、retire_group）在同一 commit 原子追加侦测；投影新增
-> GroupProposalView（worker 解析成员 logical key → 名称/活跃态，UI 零 key 解析、零枚举副本），
-> 只下发**可行动**提案（pending + ≥2 活跃成员 + 未被活跃组覆盖）；呈现两处——对象详情组构建器上方
-> 「系统检测的备用组合候选」（接受 → DependencyGroup + SOF 消失；拒绝 → §11，无显著新证据不重提）
-> 与导入页「备用组合候选（未进入 Reality）」区。验证：E2E-L12（单边不提议 → 候选出现 → 对象详情
-> 接受 → 已确认组合；第二对在导入页拒绝 → 切走切回不重现）；chromium **68/68**、firefox/webkit
-> 新用例通过、web check 全绿（含产物门禁）、core check 全绿（circular=0 / network / secrets）。
-> PR #90 15/15 全绿（一次通过，零重跑）。合并 `3fcc5fc8`，publish-web 成功，线上实测 bundle
-> 含「系统检测的备用组合候选」/detect_group_proposals 标记。
-> **2026-12-16 · 对象资料编辑（PR #89）**　补上旅程实测暴露的「录错无法修正」缺口：对象详情新增
-> **「编辑资料」对话框**——名称必填；issuer / last4 仅支付工具可见（last4 限 4 位数字，明示
-> 「不要填写完整卡号；PDIG 不存储支付凭证」）。走 worker 现有 `update_node` 通路（写后复验照旧）；
-> 身份锚点受治理字段（subtype/identifier）不进对话框（改锚点需 spec）。对话框如实说明：修改只影响
-> 展示资料，已确认关系与地区事实不受影响。验证：E2E-L11（node-edit.spec.ts）——录错卡 → 编辑更正 →
-> 详情（含 •••• 8888 遮蔽展示）与基础设施列表同步；本地 chromium **67/67**、unit **49/49**、
-> web check 全绿（含产物门禁）。PR #89 15/15 全绿。合并 `1c4a9b42`，publish-web 成功，
-> 线上实测 bundle 含「编辑资料」/update_node 标记。
-> **2026-12-16 · 地区冲突告警 + 多地区正路（PR #88）**　旅程五两个结论：
-> ① **诚实性补强**：worker 的 regionLensView 在单节点同优先级地区冲突时把对象从所有地区桶剔除，
-> conflictTerritories 与 status=needs_review 存在但 Now 页从未渲染——冲突对象会从地球/地区视图
-> 静默消失。现在 Now 页渲染**「地区事实冲突待复核」告警**（列出冲突地区 + 去向说明 + 指引到
-> 对象详情复核），不再无声（spec 意图「绝不静默挑一个」的展示侧补全）。
-> ② **多地区正路实测**（旅程前提修正）：卡A=CN + 卡B=HK 是健康的多地区分布而非冲突——
-> 实测**两个真实胶囊同时亮起**（CN/HK 各 1 对象），胶囊 → 地区视图 → 各自对象可见
-> （Esc 关地区抽屉后切第二个胶囊）。转正 region-conflict.spec.ts（E2E-L10 两步全过）。
-> web check 全绿；chromium **66/66**。PR #88 15/15 全绿（webkit 一次单用例失败重跑通过）。
-> 合并 `2303ff16`。
-> **2026-12-16 · SOF 组豁免对齐 Canonical §4.1（PR #87）**　旅程四发现的「ANY 组名存实亡仍抑制 SOF」
-> 经三端排查**定性为 web worker 偏离 Canonical**（非 Core 语义缺口，无需走 spec/fixture 流程）：
-> Canonical findings §4.1 = 「一条活跃路径 且 无第二条已确认活跃路径」（退役边不是活跃路径）；
-> **Android** 只数活跃入边、无组豁免（一直正确）；**web worker** 的 coveredKeys 只判断组存在、
-> 不查成员状态（过度抑制）。修法：coveredKeys 豁免收紧为**组活跃成员边 ≥ 2**（成员状态由依赖
-> 仓库实时判定）。行为变化：组成员退役到只剩 1 条活跃边时 **SOF 重新触发**——这正是产品该说的
-> 话（「你确认过的备用已经没了」）。E2E-L9 G3 断言翻转为 returns: true（4 步全过）；
-> web check 全绿；chromium **65/65**；Harmony/iOS findings 各自实现随 CI 全绿。
-> PR #87 15/15 全绿（Android 两腿 Maven 429 限流重跑通过）。合并 `f10bd520`。
-> 治理注：Android 与 web 现均对齐 §4.1；Harmony/iOS 的 findings 实现各自独立，后续 parity
-> 矩阵如需覆盖 SOF×组用例，随 Canonical fixtures 扩展另行处理。
-> **2026-12-16 · 备用组确认旅程（PR #86）**　旅程四实测从未验证的核心产品语义
-> **DependencyGroup**（NodeDetail 组构建器）：两条 required 资金来源 → 勾选 + ANY → 确认组合成功；
-> **SOF finding 随组确认消失**（Core 规则：组存在即抑制单点告警）；组内成员退役后 SOF 仍被抑制
-> ——**Core 语义边角如实记录**：coveredKeys 只判断组存在、不查成员状态，ANY 组名存实亡是否降级
-> 告警属 Core finding 规则，改动需 spec-first 全流程（Canonical → fixtures → 三端 conformance），
-> 不在 web 循环擅自改；现状缓解 = 组/关系列表如实显示「已终止」成员（E2E 断言）。转正
-> `lab-group.spec.ts`（E2E-L9 四步全过）。web check 全绿（含产物同步门禁）。合并 `a67d68bc`。
-> 治理提醒：后续若产品决定收紧该语义，须从 Canonical finding 规则改起，勿在端上绕过。
-> **2026-12-16 · 地区事实确认上 web（PR #85）**　补上**真实数据永远到不了的签名面**：地球地区胶囊 /
-> 地区视角 / 地区深链此前只有 demo 种子能填充——web 协议没有写入 RegionFact 的通路（core 有治理结构
-> `fields['region_facts']` v1 + fail-closed decoder，update_node 能写 fields，但 UI 从未暴露）。
-> 实现：Worker 新命令 **`set_region_fact`**（读原始 fields → decode → 同 facet 旧 confirmed 如实
-> retired 历史保留 → 追加 confirmed/user_confirmed → **decoder 写后复验**，照 update_maintenance_fact
-> fail-closed 先例）；NodeDetailProjection 新增 **regionEditor 词表**（REGION_FACETS 6 值 + ISO 3166
-> alpha-2 全表，来自 core/domain，UI 零手写枚举，照 maintenanceEditor 先例）；对象详情新增**「地区」区**
-> （当前事实展示 + 确认地区对话框，空态明示「不由号码/币种推断」）。facet 中文词是 presentation，
-> 可选值仍以 Core 投影为准。
-> 验证：E2E-L8（新增）——确认地区 → 详情显示签发地区/CN → **现在页地球出现真实 CN 胶囊**（非 demo）→
-> 点胶囊进地区视角含该对象；web check 全绿（含 artifact-sync）；chromium **64/64**。
-> PR #85 15/15 全绿（iOS 腿一次 runner 容量未领取，重跑通过）。合并 `0b914e3d`，publish-web 成功，
-> 线上实测新包含 set_region_fact / 确认地区标记。写入仍经 WriterFence/lease；RegionLens 只聚合
-> confirmed 事实、永不推断。
-> **2026-12-16 · 本地 check 并入产物同步门禁（PR #84）**　#83 的教训落地：`check:web-generated`
-> （重建 + git diff，约 4.5s）并入 web 本地 `npm run check`——产物失同步这类错误以后**本地就拦**，
-> 不再等 CI。顺带删除单列改版后无引用的死文件 `ContextPanel.tsx`。行为无变化；
-> web check 全绿（含新门禁）；chromium 实验室面 5/5。PR #84 15/15 全绿（iOS 腿两次遇 macOS
-> runner 容量未领取，第三次通过——同款基建抖动），合并 `9038aff6`。
-> **2026-12-16 · 节奏文案补齐（PR #83）**　#82 时文案行未随源码重建产物（CI `generated artifact in sync`
-> 门禁拦截：源码新、website/app 旧）。补 build:web + 文案行「应用打开期间约每 30 分钟检查一次 ·
-> 关闭页面即停止」，15/15 全绿后合并 `27c344c5`，线上已含该标记。流程教训：**改 src 后必须
-> build:web 再提交**（产物同步门禁会如实拦截）。
-> **2026-12-16 · 提醒上移 Provider + 文案对齐 + 周期补测（PR #82）**　自查发现两个真实问题：
-> ① **提醒只在日程页挂载期间检查**——用户停在任意其他页面时提醒不触发，与「应用打开期间」预期
-> 不符 → 检查逻辑上移 **LabProvider 层**（挂载 + 每 30 分钟；关页面即停；lastNotifiedOn 每日至多
-> 一条去重兜底，Provider/日程页双 interval 也不会重复打扰）；日程页只留设置 UI 与窗口预览。
-> ② 设置区文案与实际节奏对齐（「应用打开期间约每 30 分钟检查一次 · 关闭页面即停止」），
-> 不再使用与实现不符的「每天 09:00」表述。另补周期推算单测：**每周（7 天锚点对齐）/ 每季 /
-> 每半年**（此前零验证），unit **49/49**。CI 期间 firefox 430 布局审计两次瞬态失败 → 用一次性
-> 诊断 spec 实测（稳定后 0 溢出）定性为 **boot 竞态**（审计 600ms 即测量，worker/首帧未稳）→
-> 审计稳定等待 600→1200ms（断言不变），**同 commit web-vnext 连跑两次全绿**后合并。
-> web check 全绿；chromium 63/63；合并 `f4b8f381`，publish-web 成功，线上实测含新文案标记。
-> **2026-12-16 · 深链门 + 归档关联如实显示（PR #81）**　旅程三实测再修 2 个真实问题：
-> ① **关闭态深链绕过**——`#/lab/billing` 等直链在实验室关闭时仍渲染完整内容，违反「我」页
-> "关闭时不渲染任何实验室内容"的承诺 → 三个实验室页统一加**关闭态门（LabGate）**：深链/书签直达
-> 只显示边界横幅 + 开启按钮（Hooks 规则下门置于各视图 Hook 链之后）。② **归档关联静默误导**——
-> 订阅关联的卡归档后，编辑时下拉里链接静默消失（select 无匹配项显示为空）但 nodeId 仍在，
-> UI 与数据不一致 → 如实保留选项并标注「（已归档或不可用）」。`?lab=1` 深链自动开启实测通过。
-> 探针转正 `lab-edge.spec.ts`（E2E-L7：gated while disabled: false 泄漏 / query param true /
-> archived link honestly: true）。web check 全绿；chromium **63/63**；PR #81 **15/15 检查全绿**；
-> 合并 `8a273efa`，publish-web 成功，线上实测新包含「实验室未开启 /（已归档或不可用）」标记。
-> **2026-12-16 · 互动面补全 + 发现性修复（PR #80）**　旅程二（换肤/手动日程/ICS/提醒授权/提案确认/
-> 锁定持久）实测后修掉第 5 个互动断点：**对象详情在实验室未开启时没有任何实验室痕迹**（用户建卡后
-> 打开详情，看不到换肤/订阅/充值/日程能力的存在）→ 未开启时显示「实验室（未开启）」入口卡 +
-> 「在这个对象上开启实验室」一键开启（显式 opt-in，入口放到能力所在处）。旅程二转正为
-> `lab-extended.spec.ts`（E2E-L6）：换肤跨刷新/解锁持久、手动日程进日历、ICS 真实下载（PDIG-lab.ics）、
-> 提醒授权落盘（notify + lastNotifiedOn）、提案接受进 Reality（merchant_agreement 入详情）、锁定持久。
-> 过程中修掉一个**诚实性设计问题**：提醒勾选框原把「用户偏好」与「浏览器权限」耦合（权限未批则勾选
-> 拒绝变化，CI 无头环境必挂）→ 解耦：勾选框只反映偏好（始终可切），浏览器授权状态单独一行如实展示
-> （已授权/未申请/被拒/不支持），通知只在真正授权时弹出。Webkit J6 锁定腿改为 hash 直达（消除按钮
-> 查找依赖）。web check 全绿；chromium **62/62**；PR #80 **15/15 检查全绿**（一次 Maven 429 重跑通过）。
-> 合并 `4f9b1678`，publish-web 成功，线上实测新包含「在这个对象上开启实验室 / lab-notify-status」标记。
-> **2026-12-16 · 实验室逻辑闭环（PR #79）**　用「新用户全旅程探针」（12 步：空态 → 顶栏快速添加 →
-> 建关系 → 首页可见 → 订阅关联真实卡 → 日程出现续费 → 点日期事件详情 → 卡片详情关联订阅 →
-> 手机号充值/保号 → 记录可见 → 变更计划 → 遮蔽不泄漏）实测整条路径后修掉 4 个真实断点：
-> ① 实验室三页无互通导航 → 页内 tab（订阅与费用/日程与提醒/回收站）；② 充值/保号记录错放在回收站页 →
-> 挪到日程与提醒页（只读），回收站只管回收站；③ 种子订阅全部「未关联对象」→ 首次开启实验室时自动
-> 按序挂到已确认支付工具（只动 `lab-cost-*` 且未关联的）；④ 日历点某天只开第一条事件 → 事件详情展示
-> 当天全部（逐条核对/登记/查看对象），首页实验室日程条目可点直达。探针转为正式 E2E
-> `lab-journey.spec.ts`（E2E-LJ，12 步全过）。web check 全绿；chromium **61/61**。
-> PR #79 **15/15 检查全绿**（Android/iOS 工作流未触发属 path 过滤），合并 `8ee8c8d5`，
-> `publish-web` 成功，线上实测新包含 `lab-tab-billing` / `lab-maintenance-records` 等 v3 标记。
-> **2026-12-16 · 实验室 v2：对象关联 + 互动 + 提醒接线（PR #78）**　响应「逻辑不通、互动没有」：
-> 订阅可关联**已确认支付工具对象**（受控下拉、遮蔽感知；不产生新现实关系、不参与 Impact），费用按对象
-> 汇总（隐私投影 + 「查看对象 →」跳转；未关联/对象不可用回退「未关联对象」桶）；月历**日期可点** →
-> 事件详情（标记已核对 / 号码保号登记 / 查看对象）；对象详情实验室区列出关联订阅并预填添加；提醒接线：
-> 提前量偏好（当天/1/3/7 天）+ 窗口预览 + 显式授权后的**本页**匿名合并通知（仅页面打开期间检查，
-> 每天至多一条，无后台推送）。词表收口：币种/周期/预设由 `tools/codegen/inventory-lab.mjs` 从
-> `inventory-lab.json` 生成 `web/src/lab/catalog.generated.ts`（`--verify`），UI 不再手写枚举；
-> `INVENTORY_LAB.md` 增补「Web 试用面」边界。边界不变：数据仍只存本机 `pdig.web.lab.v1`。
-> 验证：web `npm run check` 全绿；unit **46/46**（+dueWithin/groupByNode/续费携带关联对象）；
-> chromium E2E **L1–L5 全过**（新增：订阅关联真实对象→按对象汇总→跳转详情；月历可点→事件详情→核对后消失）。
-> PR #78 **15/15 检查全绿**（Android/iOS 工作流未触发属 path 过滤；Android app 腿首跑遇 Maven Central
-> 429 限流，重跑通过，与 #77 同款基础设施抖动）。合并 `d5b2cd76`，`publish-web` 成功，线上实测
-> 新包 `index-GP2WUj6l.js` 含「查看对象 / 提前 7 天 / 未关联对象」等 v2 标记。
-> **2026-12-15 · PR #77 合并 + 线上部署**　`codex/inventory-tools`（12 提交：号卡实验室 →
-> 手机交互原型 → Web 呈现层对齐 → Web 实验室）经 [PR #77](https://github.com/huangdi97/PDIG-DepMap/pull/77)
-> 合入 main（merge commit `ab1f985d`）。**PR 18/18 检查全绿**：Canonical/Shared Core、Android
-> JVM+conformance+模拟器 instrumented+UI 契约子集、四条 postfreeze 取证腿、Playwright
-> chromium/firefox/webkit + 视觉矩阵、iOS core + XCUITest 闭环、Harmony 静态。过程中两起
-> **基础设施抖动**均已定性并重跑通过（未改代码、未降断言）：phone-font15 连续两次被
-> Maven Central 429 限流（同一构件 kotlin-reflect-1.9.23.pom，同 run 其余腿全过，第三次 17m7s 通过）；
-> iOS XCUITest 腿因 macOS hosted runner 容量不足未被领取（当天 main 自己的同 workflow 同样失败）。
-> 合并后 `publish-web` 从 `ab1f985` 发布 gh-pages；线上复验（github.io 与刷新后的自定义域）：
-> 新设计令牌 #1561ed/#f4f7fb/#11233d 在部署 CSS 中，实验室能力（`pdig.web.lab.v1`、订阅与费用）
-> 在部署 JS 包中。旧分支 `codex/inventory-tools`、`codex/readme-card-guide`、`codex/card-inventory`
-> 已从远端与本地清理，仓库只剩 main + gh-pages。main push 触发的常规 CI 为同一棵树的重复验证。
-> **2026-12-15 · Web 实验室（号卡实验室试用面）**　按 `spec/ui-vnext/INVENTORY_LAB.md`
-> 的隔离原则把实验室能力接到 Web：`web/src/lab/`（model/store/LabPages），「我 → 实验室」显式开关
-> （默认关，`?lab=1` 可开启）+ `#/lab/billing|agenda|trash` 三个路由。订阅与费用（周/月/季/半年/年
-> 推算、月底取当月末、按原币分位聚合、不折算）、日程与提醒（月历 + 手工日期 + 续费推算 + 试用到期 +
-> 匿名 ICS 按天导出）、回收站（订阅移入/恢复 + 维护登记 + 清空）、对象详情实验室区（卡面外观 5 色
-> presentation-only、充值登记/完成保号写实验室日程）。**边界**：示例数据只存本机浏览器
-> `pdig.web.lab.v1`（未加密），不写入加密 vault、不产生提案、不参与 Impact 判定；每页有实验室横幅；
-> 关闭时不渲染任何实验室内容；首页「近期日程（实验室）」仅开关开启时出现。未改 Core/Schema/协议；
-> vault 与实验室数据零共享。验证：web `npm run check` 全绿（typecheck/lint/unit 41——新增 lab-model
-> 10 条：锚点/月底/年度/跨年/分币种/ICS 去重与匿名/validDate 往返）；playwright chromium **59/59**
-> （56 原有 + E2E-L1~L3：默认关闭不渲染、订阅页种子与月份切换、日程/回收站）；build:web 重生成
-> SW 预缓存。对象-订阅关联、提醒提前量/锁屏预览、系统通知接线与多语言预设目录随实验室后续接入；
-> 鸿蒙/iOS 试用页与 Android 实验包状态见上条与 NATIVE_PARITY_MATRIX。
-> **2026-12-15 · Web 呈现层对齐手机原型**　呈现层重做：`web/` 的设计令牌与组件语言改为
-> prototype/ 手机交互稿（R10 浅色消费端）方向——纸面 #f4f7fb、主蓝 #1561ed、白卡 20px 无边框极轻阴影、
-> 41px 字形块、软色标签、白色胶囊筛选、整宽 CTA、深色 toast；顶栏改为「返回 / 页面标题（首页附当天日期）/
-> 遮蔽 / 搜索 / 蓝色加号」的上下文头部，底部五项导航改白玻璃 + 蓝色激活；首页地球（WorldHero）与
-> earth.css 未动。基础设施页新增「全球资产」入口卡；对象详情新增 CSS 渐变卡面/号码面（遮蔽感知）；
-> 计划行与计划页加进度条；「快速添加」入口进顶栏（复用既有 NodeCreateDialog，命令与 fence 不变）。
-> 未改 Core、Schema、协议、导入与提案语义；ContextPanel 暂退（单列版式），组件文件保留。
-> 原型中的订阅与费用 / 日历 / 提醒 / 卡面皮肤 / 充值保号属号卡实验室范围，未在 Web 产品面伪造。
-> 验证：web `npm run check` 全绿（format / lint / typecheck / unit 31 / boundary / remote-assets）；
-> playwright chromium **56/56**（`PW_CHANNEL=chrome` 本机 Chrome）；states + visual 截图证据已更新
-> （`artifacts/web-states/local` 11 张、`web/artifacts/visual` 21 张 + visual-matrix.json）；
-> layout audit 6 档视口全过；core `npm run check` 全绿（网络原语 0 / 生产密钥 0 / UI gate PASS）。
-> 教训：web 构建必须走 `npm run build:web`（重生成 SW 预缓存清单 + 同步地球纹理）——裸 `vite build`
-> 会让离线用例失败，本轮已复现并修复。Firefox / WebKit 本机未跑（未下载 Playwright 浏览器，CI 覆盖）；
-> 新呈现的人眼视觉验收 NOT_RUN（截图材料已就位）。
-> **2026-12-15 · 完整体验交互原型**　[prototype/](../../prototype/README.md) 是独立浏览器演示，沿用 R10 浅色方向与五入口。按[风险分级](../CHANGE_RISK_POLICY.md)与[完成定义](../DEFINITION_OF_DONE.md)分开记录示例验证和原生验收。只用虚构资料和内存状态，刷新即重置。日历可下载匿名样例，导入、通知、锁定和备份只展示流程。未更改原生端、生产数据库、Impact 内核或协议。核心 npm run check 通过 531/531，架构循环 0，网络门禁与密钥扫描通过。手机模板 28 个受保护文件校验通过，构建、4 项投影用例和 4 项静态服务测试通过。浏览器检查覆盖卡片、支付关系、单卡与多项失效、验证清单、换号预览、订阅、日期、导入核对、卡面、记录、遮蔽、排序与回收站。选用 2026-12-15 固定样例日期。Vite 提示单个 JS 包超过 500 kB，离线 HTML 含内嵌图片约 8 MB。
+> **2026-12-16 · SOF 路径多重性内核 parity（PR #94，§4.1.1 spec-first 全流程）**　收尾 PR #87 治理注记：
+> SOF×组语义此前无共享 fixtures 钉住，三端 findings 各自实现可再漂回「组存在即豁免」。本轮按
+> 变更顺序走全流程：spec（infrastructure-findings-vnext.md **§4.1.1 冻结** `computeSingleSourceKeys`，
+> 四性质：retired 非路径 / 组不豁免 / criticality 不参与 §4.1 / capability 独立计数）→ core 纯函数
+>
+> - 6 单测 → conformance `findings-sof` **7 例**（manifest **161 → 168**）→ 三端口径实现
+>   （Kotlin/Swift/ArkTS 各自 core domain + runner 端口）。验证：Android `:conformance:run` **168/168**
+>   （本机 JDK17 实跑）；**Harmony host conformance PASS**（166/168 执行 fail=0，2 条如实设备桶，
+>   三处账目分母同步）；**iOS macOS CI 腿复现 PASS**；core check 全绿；PR #94 全绿（Android 两腿
+>   模拟器 boot 超时为 docs-only commit 上的基建抖动，重跑通过）。合并 `71068a80`。
+>   顺带修复生成器缺陷：再生时静默丢弃手工类目 manifest 登记 → 自动合并保留。
+>   边界：三端生产 findings 调用方的 lens 范围（capability/criticality 过滤）本轮未改——内核口径
+>   已冻结，调用方对齐是各端后续轮的产品级变更。
+>   **2026-12-16 · criticality 决策更新（PR #93）**　旅程探针发现又一个「Core 有、UI 无」断点：Core 仓库
+>   早有 `DependencyRepository.updateCriticality`（§9：值真正变化才 bump graphRevision），但 web 协议/UI
+>   均未暴露——criticality 只能在确认那一刻选择，之后无法修正；用户默认 unknown 确认后意识到
+>   「这条路径必须保留」只能**销毁重录**（丢 confirmedAt/evidence/origin），Now 页
+>   「关键性未知的关系」注意项因此没有天然解决路径。**定性：无需 Canonical 变更**——criticality 是
+>   用户对自身已确认关系的 asserted 强度，更新 = 用户对自己数据的决策修正；§9（机器永不产生 required）
+>   与 INV12（unknown 只 needs_review）不变式完全不受影响。实现：协议新增 `update_criticality` 命令
+>   （worker 直调 deps.updateCriticality 原子 commit）+ 对象详情入/出边行「关键性改为 required / unknown」
+>   按钮（仅活跃边）。E2E-L15：unknown → Now 注意项 = 1 → 升级 required → 归零 → 第二条 required 降级
+>   unknown（双向可用）→ 切走切回持久。chromium **73/73**、firefox/webkit 新用例通过、web check 全绿
+>   （含产物门禁）、core check 全绿。PR #93 15/15 全绿（一次通过）。合并 `84d45b8a`，publish-web 成功，
+>   线上实测 bundle index-CWKxEL8i.js 含「关键性改为」/update_criticality 标记。治理注：Android 同样
+>   未暴露 criticality 更新（与 PR #87 同款 parity 注记，后续如需对齐随 Android 轮处理）。
+>   **2026-12-16 · 双标签页写者围栏旅程钉住（PR #92）**　旅程覆盖盘点发现：单写者保证（§19/B2）此前
+>   只有 unit（lease.test.ts 状态机断言），真实浏览器两标签页旅程从未实测。新增 E2E-L14 钉住四步：
+>   Tab B 打开同一份 Reality → **显式阻断屏**（lease-blocked，非静默降级）；A 心跳续期期间点
+>   「重新检查」→ 仍被阻断；A 关闭（pagehide → release+expire）→ B 重新检查 → 接管解锁；
+>   接管后 A 的数据可见且 B 可真实写入（新 epoch 围栏写路径）。**本轮为纯钉住轮，无源码改动**——
+>   旅程闭环无断点：claim 重试窗口（TTL+2s）正确吸收 pagehide 异步释放竞态，阻断文案如实。
+>   验证：chromium **72/72**（71+1）、firefox/webkit 新用例通过、web check 全绿（产物无变化）、
+>   core check 全绿。PR #92 15/15 全绿（一次通过）。合并 `c597087c`；publish-web 按路径过滤未触发
+>   （无产物变化，线上应用本就未变）。
+>   **2026-12-16 · 自动锁定：陈旧链修复 + E2E-L13（PR #91）**　锁定旅程中唯一无 E2E 的面。代码探针发现
+>   两个真实缺陷：① **`visibilitychange` 监听泄漏**——effect 依赖 `[status, prefs.autoLockMinutes, lock]`，
+>   每次命令后的 refresh 都重建检查链，cleanup 只移除 pointerdown/keydown/focus，匿名 visibilitychange
+>   闭包永不移除、长会话持续累积；② **陈旧链提前锁定**——泄漏闭包持旧 prefs 的 deadlineMs，改长超时后
+>   累计空闲超过旧值时一次标签页切回即按旧值锁定，多条陈旧链还会并发触发 lock()（重复 terminate/重建
+>   worker）。修法：**代际号守卫**（autoLockGenerationRef，check() 只在最新一代行动）+ cleanup 补齐
+>   visibilitychange。E2E-L13（此前零覆盖）：UI 选项最小 5 分钟不可真实等待，用 prefs 读取契约
+>   （localStorage pdig.web.prefs.v1 接受任意正数）播种 0.05 分钟驱动真实 timer→lock()→锁定屏→解锁恢复
+>   全链路；a=到期锁定→解锁恢复，b=真实 UI 选项「0=不自动锁定」，c=demo 数据豁免。验证：chromium
+>   **71/71**（68+3）、firefox/webkit 新用例 6/6、web check 全绿（含产物门禁）、core check 全绿。
+>   PR #91 15/15 全绿（一次通过）。合并 `f6ff72a7`，publish-web 成功，线上实测新 bundle
+>   index-BrO_6QgA.js（「自动锁定」/prefs key 标记在；代际守卫为局部变量 minify 后不可见，行为由
+>   CI E2E-L13 实测）。
+>   **2026-12-16 · 组合提案到达用户（PR #90）**　旅程探针发现逻辑断点：Core 的 GroupProposal 生命周期
+>   （detect/accept/reject，§10/§11）在 web worker 三条命令与 state 投影俱全，但 **UI 从未渲染、
+>   侦测从未触发**——机器的备用组合提案永远不可见，用户只能凭手工组构建器自己想到。修法（web-only，
+>   不动 Canonical）：boot 解锁后 + 五个边/组变更命令（confirm_dependency、accept_proposal、
+>   retire_dependency、create_group、retire_group）在同一 commit 原子追加侦测；投影新增
+>   GroupProposalView（worker 解析成员 logical key → 名称/活跃态，UI 零 key 解析、零枚举副本），
+>   只下发**可行动**提案（pending + ≥2 活跃成员 + 未被活跃组覆盖）；呈现两处——对象详情组构建器上方
+>   「系统检测的备用组合候选」（接受 → DependencyGroup + SOF 消失；拒绝 → §11，无显著新证据不重提）
+>   与导入页「备用组合候选（未进入 Reality）」区。验证：E2E-L12（单边不提议 → 候选出现 → 对象详情
+>   接受 → 已确认组合；第二对在导入页拒绝 → 切走切回不重现）；chromium **68/68**、firefox/webkit
+>   新用例通过、web check 全绿（含产物门禁）、core check 全绿（circular=0 / network / secrets）。
+>   PR #90 15/15 全绿（一次通过，零重跑）。合并 `3fcc5fc8`，publish-web 成功，线上实测 bundle
+>   含「系统检测的备用组合候选」/detect_group_proposals 标记。
+>   **2026-12-16 · 对象资料编辑（PR #89）**　补上旅程实测暴露的「录错无法修正」缺口：对象详情新增
+>   **「编辑资料」对话框**——名称必填；issuer / last4 仅支付工具可见（last4 限 4 位数字，明示
+>   「不要填写完整卡号；PDIG 不存储支付凭证」）。走 worker 现有 `update_node` 通路（写后复验照旧）；
+>   身份锚点受治理字段（subtype/identifier）不进对话框（改锚点需 spec）。对话框如实说明：修改只影响
+>   展示资料，已确认关系与地区事实不受影响。验证：E2E-L11（node-edit.spec.ts）——录错卡 → 编辑更正 →
+>   详情（含 •••• 8888 遮蔽展示）与基础设施列表同步；本地 chromium **67/67**、unit **49/49**、
+>   web check 全绿（含产物门禁）。PR #89 15/15 全绿。合并 `1c4a9b42`，publish-web 成功，
+>   线上实测 bundle 含「编辑资料」/update_node 标记。
+>   **2026-12-16 · 地区冲突告警 + 多地区正路（PR #88）**　旅程五两个结论：
+>   ① **诚实性补强**：worker 的 regionLensView 在单节点同优先级地区冲突时把对象从所有地区桶剔除，
+>   conflictTerritories 与 status=needs_review 存在但 Now 页从未渲染——冲突对象会从地球/地区视图
+>   静默消失。现在 Now 页渲染**「地区事实冲突待复核」告警**（列出冲突地区 + 去向说明 + 指引到
+>   对象详情复核），不再无声（spec 意图「绝不静默挑一个」的展示侧补全）。
+>   ② **多地区正路实测**（旅程前提修正）：卡A=CN + 卡B=HK 是健康的多地区分布而非冲突——
+>   实测**两个真实胶囊同时亮起**（CN/HK 各 1 对象），胶囊 → 地区视图 → 各自对象可见
+>   （Esc 关地区抽屉后切第二个胶囊）。转正 region-conflict.spec.ts（E2E-L10 两步全过）。
+>   web check 全绿；chromium **66/66**。PR #88 15/15 全绿（webkit 一次单用例失败重跑通过）。
+>   合并 `2303ff16`。
+>   **2026-12-16 · SOF 组豁免对齐 Canonical §4.1（PR #87）**　旅程四发现的「ANY 组名存实亡仍抑制 SOF」
+>   经三端排查**定性为 web worker 偏离 Canonical**（非 Core 语义缺口，无需走 spec/fixture 流程）：
+>   Canonical findings §4.1 = 「一条活跃路径 且 无第二条已确认活跃路径」（退役边不是活跃路径）；
+>   **Android** 只数活跃入边、无组豁免（一直正确）；**web worker** 的 coveredKeys 只判断组存在、
+>   不查成员状态（过度抑制）。修法：coveredKeys 豁免收紧为**组活跃成员边 ≥ 2**（成员状态由依赖
+>   仓库实时判定）。行为变化：组成员退役到只剩 1 条活跃边时 **SOF 重新触发**——这正是产品该说的
+>   话（「你确认过的备用已经没了」）。E2E-L9 G3 断言翻转为 returns: true（4 步全过）；
+>   web check 全绿；chromium **65/65**；Harmony/iOS findings 各自实现随 CI 全绿。
+>   PR #87 15/15 全绿（Android 两腿 Maven 429 限流重跑通过）。合并 `f10bd520`。
+>   治理注：Android 与 web 现均对齐 §4.1；Harmony/iOS 的 findings 实现各自独立，后续 parity
+>   矩阵如需覆盖 SOF×组用例，随 Canonical fixtures 扩展另行处理。
+>   **2026-12-16 · 备用组确认旅程（PR #86）**　旅程四实测从未验证的核心产品语义
+>   **DependencyGroup**（NodeDetail 组构建器）：两条 required 资金来源 → 勾选 + ANY → 确认组合成功；
+>   **SOF finding 随组确认消失**（Core 规则：组存在即抑制单点告警）；组内成员退役后 SOF 仍被抑制
+>   ——**Core 语义边角如实记录**：coveredKeys 只判断组存在、不查成员状态，ANY 组名存实亡是否降级
+>   告警属 Core finding 规则，改动需 spec-first 全流程（Canonical → fixtures → 三端 conformance），
+>   不在 web 循环擅自改；现状缓解 = 组/关系列表如实显示「已终止」成员（E2E 断言）。转正
+>   `lab-group.spec.ts`（E2E-L9 四步全过）。web check 全绿（含产物同步门禁）。合并 `a67d68bc`。
+>   治理提醒：后续若产品决定收紧该语义，须从 Canonical finding 规则改起，勿在端上绕过。
+>   **2026-12-16 · 地区事实确认上 web（PR #85）**　补上**真实数据永远到不了的签名面**：地球地区胶囊 /
+>   地区视角 / 地区深链此前只有 demo 种子能填充——web 协议没有写入 RegionFact 的通路（core 有治理结构
+>   `fields['region_facts']` v1 + fail-closed decoder，update_node 能写 fields，但 UI 从未暴露）。
+>   实现：Worker 新命令 **`set_region_fact`**（读原始 fields → decode → 同 facet 旧 confirmed 如实
+>   retired 历史保留 → 追加 confirmed/user_confirmed → **decoder 写后复验**，照 update_maintenance_fact
+>   fail-closed 先例）；NodeDetailProjection 新增 **regionEditor 词表**（REGION_FACETS 6 值 + ISO 3166
+>   alpha-2 全表，来自 core/domain，UI 零手写枚举，照 maintenanceEditor 先例）；对象详情新增**「地区」区**
+>   （当前事实展示 + 确认地区对话框，空态明示「不由号码/币种推断」）。facet 中文词是 presentation，
+>   可选值仍以 Core 投影为准。
+>   验证：E2E-L8（新增）——确认地区 → 详情显示签发地区/CN → **现在页地球出现真实 CN 胶囊**（非 demo）→
+>   点胶囊进地区视角含该对象；web check 全绿（含 artifact-sync）；chromium **64/64**。
+>   PR #85 15/15 全绿（iOS 腿一次 runner 容量未领取，重跑通过）。合并 `0b914e3d`，publish-web 成功，
+>   线上实测新包含 set_region_fact / 确认地区标记。写入仍经 WriterFence/lease；RegionLens 只聚合
+>   confirmed 事实、永不推断。
+>   **2026-12-16 · 本地 check 并入产物同步门禁（PR #84）**　#83 的教训落地：`check:web-generated`
+>   （重建 + git diff，约 4.5s）并入 web 本地 `npm run check`——产物失同步这类错误以后**本地就拦**，
+>   不再等 CI。顺带删除单列改版后无引用的死文件 `ContextPanel.tsx`。行为无变化；
+>   web check 全绿（含新门禁）；chromium 实验室面 5/5。PR #84 15/15 全绿（iOS 腿两次遇 macOS
+>   runner 容量未领取，第三次通过——同款基建抖动），合并 `9038aff6`。
+>   **2026-12-16 · 节奏文案补齐（PR #83）**　#82 时文案行未随源码重建产物（CI `generated artifact in sync`
+>   门禁拦截：源码新、website/app 旧）。补 build:web + 文案行「应用打开期间约每 30 分钟检查一次 ·
+>   关闭页面即停止」，15/15 全绿后合并 `27c344c5`，线上已含该标记。流程教训：**改 src 后必须
+>   build:web 再提交**（产物同步门禁会如实拦截）。
+>   **2026-12-16 · 提醒上移 Provider + 文案对齐 + 周期补测（PR #82）**　自查发现两个真实问题：
+>   ① **提醒只在日程页挂载期间检查**——用户停在任意其他页面时提醒不触发，与「应用打开期间」预期
+>   不符 → 检查逻辑上移 **LabProvider 层**（挂载 + 每 30 分钟；关页面即停；lastNotifiedOn 每日至多
+>   一条去重兜底，Provider/日程页双 interval 也不会重复打扰）；日程页只留设置 UI 与窗口预览。
+>   ② 设置区文案与实际节奏对齐（「应用打开期间约每 30 分钟检查一次 · 关闭页面即停止」），
+>   不再使用与实现不符的「每天 09:00」表述。另补周期推算单测：**每周（7 天锚点对齐）/ 每季 /
+>   每半年**（此前零验证），unit **49/49**。CI 期间 firefox 430 布局审计两次瞬态失败 → 用一次性
+>   诊断 spec 实测（稳定后 0 溢出）定性为 **boot 竞态**（审计 600ms 即测量，worker/首帧未稳）→
+>   审计稳定等待 600→1200ms（断言不变），**同 commit web-vnext 连跑两次全绿**后合并。
+>   web check 全绿；chromium 63/63；合并 `f4b8f381`，publish-web 成功，线上实测含新文案标记。
+>   **2026-12-16 · 深链门 + 归档关联如实显示（PR #81）**　旅程三实测再修 2 个真实问题：
+>   ① **关闭态深链绕过**——`#/lab/billing` 等直链在实验室关闭时仍渲染完整内容，违反「我」页
+>   "关闭时不渲染任何实验室内容"的承诺 → 三个实验室页统一加**关闭态门（LabGate）**：深链/书签直达
+>   只显示边界横幅 + 开启按钮（Hooks 规则下门置于各视图 Hook 链之后）。② **归档关联静默误导**——
+>   订阅关联的卡归档后，编辑时下拉里链接静默消失（select 无匹配项显示为空）但 nodeId 仍在，
+>   UI 与数据不一致 → 如实保留选项并标注「（已归档或不可用）」。`?lab=1` 深链自动开启实测通过。
+>   探针转正 `lab-edge.spec.ts`（E2E-L7：gated while disabled: false 泄漏 / query param true /
+>   archived link honestly: true）。web check 全绿；chromium **63/63**；PR #81 **15/15 检查全绿**；
+>   合并 `8a273efa`，publish-web 成功，线上实测新包含「实验室未开启 /（已归档或不可用）」标记。
+>   **2026-12-16 · 互动面补全 + 发现性修复（PR #80）**　旅程二（换肤/手动日程/ICS/提醒授权/提案确认/
+>   锁定持久）实测后修掉第 5 个互动断点：**对象详情在实验室未开启时没有任何实验室痕迹**（用户建卡后
+>   打开详情，看不到换肤/订阅/充值/日程能力的存在）→ 未开启时显示「实验室（未开启）」入口卡 +
+>   「在这个对象上开启实验室」一键开启（显式 opt-in，入口放到能力所在处）。旅程二转正为
+>   `lab-extended.spec.ts`（E2E-L6）：换肤跨刷新/解锁持久、手动日程进日历、ICS 真实下载（PDIG-lab.ics）、
+>   提醒授权落盘（notify + lastNotifiedOn）、提案接受进 Reality（merchant_agreement 入详情）、锁定持久。
+>   过程中修掉一个**诚实性设计问题**：提醒勾选框原把「用户偏好」与「浏览器权限」耦合（权限未批则勾选
+>   拒绝变化，CI 无头环境必挂）→ 解耦：勾选框只反映偏好（始终可切），浏览器授权状态单独一行如实展示
+>   （已授权/未申请/被拒/不支持），通知只在真正授权时弹出。Webkit J6 锁定腿改为 hash 直达（消除按钮
+>   查找依赖）。web check 全绿；chromium **62/62**；PR #80 **15/15 检查全绿**（一次 Maven 429 重跑通过）。
+>   合并 `4f9b1678`，publish-web 成功，线上实测新包含「在这个对象上开启实验室 / lab-notify-status」标记。
+>   **2026-12-16 · 实验室逻辑闭环（PR #79）**　用「新用户全旅程探针」（12 步：空态 → 顶栏快速添加 →
+>   建关系 → 首页可见 → 订阅关联真实卡 → 日程出现续费 → 点日期事件详情 → 卡片详情关联订阅 →
+>   手机号充值/保号 → 记录可见 → 变更计划 → 遮蔽不泄漏）实测整条路径后修掉 4 个真实断点：
+>   ① 实验室三页无互通导航 → 页内 tab（订阅与费用/日程与提醒/回收站）；② 充值/保号记录错放在回收站页 →
+>   挪到日程与提醒页（只读），回收站只管回收站；③ 种子订阅全部「未关联对象」→ 首次开启实验室时自动
+>   按序挂到已确认支付工具（只动 `lab-cost-*` 且未关联的）；④ 日历点某天只开第一条事件 → 事件详情展示
+>   当天全部（逐条核对/登记/查看对象），首页实验室日程条目可点直达。探针转为正式 E2E
+>   `lab-journey.spec.ts`（E2E-LJ，12 步全过）。web check 全绿；chromium **61/61**。
+>   PR #79 **15/15 检查全绿**（Android/iOS 工作流未触发属 path 过滤），合并 `8ee8c8d5`，
+>   `publish-web` 成功，线上实测新包含 `lab-tab-billing` / `lab-maintenance-records` 等 v3 标记。
+>   **2026-12-16 · 实验室 v2：对象关联 + 互动 + 提醒接线（PR #78）**　响应「逻辑不通、互动没有」：
+>   订阅可关联**已确认支付工具对象**（受控下拉、遮蔽感知；不产生新现实关系、不参与 Impact），费用按对象
+>   汇总（隐私投影 + 「查看对象 →」跳转；未关联/对象不可用回退「未关联对象」桶）；月历**日期可点** →
+>   事件详情（标记已核对 / 号码保号登记 / 查看对象）；对象详情实验室区列出关联订阅并预填添加；提醒接线：
+>   提前量偏好（当天/1/3/7 天）+ 窗口预览 + 显式授权后的**本页**匿名合并通知（仅页面打开期间检查，
+>   每天至多一条，无后台推送）。词表收口：币种/周期/预设由 `tools/codegen/inventory-lab.mjs` 从
+>   `inventory-lab.json` 生成 `web/src/lab/catalog.generated.ts`（`--verify`），UI 不再手写枚举；
+>   `INVENTORY_LAB.md` 增补「Web 试用面」边界。边界不变：数据仍只存本机 `pdig.web.lab.v1`。
+>   验证：web `npm run check` 全绿；unit **46/46**（+dueWithin/groupByNode/续费携带关联对象）；
+>   chromium E2E **L1–L5 全过**（新增：订阅关联真实对象→按对象汇总→跳转详情；月历可点→事件详情→核对后消失）。
+>   PR #78 **15/15 检查全绿**（Android/iOS 工作流未触发属 path 过滤；Android app 腿首跑遇 Maven Central
+>   429 限流，重跑通过，与 #77 同款基础设施抖动）。合并 `d5b2cd76`，`publish-web` 成功，线上实测
+>   新包 `index-GP2WUj6l.js` 含「查看对象 / 提前 7 天 / 未关联对象」等 v2 标记。
+>   **2026-12-15 · PR #77 合并 + 线上部署**　`codex/inventory-tools`（12 提交：号卡实验室 →
+>   手机交互原型 → Web 呈现层对齐 → Web 实验室）经 [PR #77](https://github.com/huangdi97/PDIG-DepMap/pull/77)
+>   合入 main（merge commit `ab1f985d`）。**PR 18/18 检查全绿**：Canonical/Shared Core、Android
+>   JVM+conformance+模拟器 instrumented+UI 契约子集、四条 postfreeze 取证腿、Playwright
+>   chromium/firefox/webkit + 视觉矩阵、iOS core + XCUITest 闭环、Harmony 静态。过程中两起
+>   **基础设施抖动**均已定性并重跑通过（未改代码、未降断言）：phone-font15 连续两次被
+>   Maven Central 429 限流（同一构件 kotlin-reflect-1.9.23.pom，同 run 其余腿全过，第三次 17m7s 通过）；
+>   iOS XCUITest 腿因 macOS hosted runner 容量不足未被领取（当天 main 自己的同 workflow 同样失败）。
+>   合并后 `publish-web` 从 `ab1f985` 发布 gh-pages；线上复验（github.io 与刷新后的自定义域）：
+>   新设计令牌 #1561ed/#f4f7fb/#11233d 在部署 CSS 中，实验室能力（`pdig.web.lab.v1`、订阅与费用）
+>   在部署 JS 包中。旧分支 `codex/inventory-tools`、`codex/readme-card-guide`、`codex/card-inventory`
+>   已从远端与本地清理，仓库只剩 main + gh-pages。main push 触发的常规 CI 为同一棵树的重复验证。
+>   **2026-12-15 · Web 实验室（号卡实验室试用面）**　按 `spec/ui-vnext/INVENTORY_LAB.md`
+>   的隔离原则把实验室能力接到 Web：`web/src/lab/`（model/store/LabPages），「我 → 实验室」显式开关
+>   （默认关，`?lab=1` 可开启）+ `#/lab/billing|agenda|trash` 三个路由。订阅与费用（周/月/季/半年/年
+>   推算、月底取当月末、按原币分位聚合、不折算）、日程与提醒（月历 + 手工日期 + 续费推算 + 试用到期 +
+>   匿名 ICS 按天导出）、回收站（订阅移入/恢复 + 维护登记 + 清空）、对象详情实验室区（卡面外观 5 色
+>   presentation-only、充值登记/完成保号写实验室日程）。**边界**：示例数据只存本机浏览器
+>   `pdig.web.lab.v1`（未加密），不写入加密 vault、不产生提案、不参与 Impact 判定；每页有实验室横幅；
+>   关闭时不渲染任何实验室内容；首页「近期日程（实验室）」仅开关开启时出现。未改 Core/Schema/协议；
+>   vault 与实验室数据零共享。验证：web `npm run check` 全绿（typecheck/lint/unit 41——新增 lab-model
+>   10 条：锚点/月底/年度/跨年/分币种/ICS 去重与匿名/validDate 往返）；playwright chromium **59/59**
+>   （56 原有 + E2E-L1~L3：默认关闭不渲染、订阅页种子与月份切换、日程/回收站）；build:web 重生成
+>   SW 预缓存。对象-订阅关联、提醒提前量/锁屏预览、系统通知接线与多语言预设目录随实验室后续接入；
+>   鸿蒙/iOS 试用页与 Android 实验包状态见上条与 NATIVE_PARITY_MATRIX。
+>   **2026-12-15 · Web 呈现层对齐手机原型**　呈现层重做：`web/` 的设计令牌与组件语言改为
+>   prototype/ 手机交互稿（R10 浅色消费端）方向——纸面 #f4f7fb、主蓝 #1561ed、白卡 20px 无边框极轻阴影、
+>   41px 字形块、软色标签、白色胶囊筛选、整宽 CTA、深色 toast；顶栏改为「返回 / 页面标题（首页附当天日期）/
+>   遮蔽 / 搜索 / 蓝色加号」的上下文头部，底部五项导航改白玻璃 + 蓝色激活；首页地球（WorldHero）与
+>   earth.css 未动。基础设施页新增「全球资产」入口卡；对象详情新增 CSS 渐变卡面/号码面（遮蔽感知）；
+>   计划行与计划页加进度条；「快速添加」入口进顶栏（复用既有 NodeCreateDialog，命令与 fence 不变）。
+>   未改 Core、Schema、协议、导入与提案语义；ContextPanel 暂退（单列版式），组件文件保留。
+>   原型中的订阅与费用 / 日历 / 提醒 / 卡面皮肤 / 充值保号属号卡实验室范围，未在 Web 产品面伪造。
+>   验证：web `npm run check` 全绿（format / lint / typecheck / unit 31 / boundary / remote-assets）；
+>   playwright chromium **56/56**（`PW_CHANNEL=chrome` 本机 Chrome）；states + visual 截图证据已更新
+>   （`artifacts/web-states/local` 11 张、`web/artifacts/visual` 21 张 + visual-matrix.json）；
+>   layout audit 6 档视口全过；core `npm run check` 全绿（网络原语 0 / 生产密钥 0 / UI gate PASS）。
+>   教训：web 构建必须走 `npm run build:web`（重生成 SW 预缓存清单 + 同步地球纹理）——裸 `vite build`
+>   会让离线用例失败，本轮已复现并修复。Firefox / WebKit 本机未跑（未下载 Playwright 浏览器，CI 覆盖）；
+>   新呈现的人眼视觉验收 NOT_RUN（截图材料已就位）。
+>   **2026-12-15 · 完整体验交互原型**　[prototype/](../../prototype/README.md) 是独立浏览器演示，沿用 R10 浅色方向与五入口。按[风险分级](../CHANGE_RISK_POLICY.md)与[完成定义](../DEFINITION_OF_DONE.md)分开记录示例验证和原生验收。只用虚构资料和内存状态，刷新即重置。日历可下载匿名样例，导入、通知、锁定和备份只展示流程。未更改原生端、生产数据库、Impact 内核或协议。核心 npm run check 通过 531/531，架构循环 0，网络门禁与密钥扫描通过。手机模板 28 个受保护文件校验通过，构建、4 项投影用例和 4 项静态服务测试通过。浏览器检查覆盖卡片、支付关系、单卡与多项失效、验证清单、换号预览、订阅、日期、导入核对、卡面、记录、遮蔽、排序与回收站。选用 2026-12-15 固定样例日期。Vite 提示单个 JS 包超过 500 kB，离线 HTML 含内嵌图片约 8 MB。
 
 > **2026-12-15 · 号卡实验室**　用户仅授权在独立测试版本提前试用新增能力。分支 `codex/inventory-tools`，基线 `0029f80b`。见[构建和使用说明](../../spec/ui-vnext/INVENTORY_LAB.md)及[平台矩阵](../goals/NATIVE_PARITY_MATRIX.md)。按[风险分级](../CHANGE_RISK_POLICY.md)对提醒的本地密钥存储按 HIGH 复核，并对照[工程标准](../ENGINEERING_STANDARDS.md)、[完成定义](../DEFINITION_OF_DONE.md)、[开发协议](../AGENT_DEVELOPMENT_PROTOCOL.md)、[质量门禁](../quality/QUALITY_GATES_V1.md)和[失败处理](../FAIL_CLOSED_AUDIT.md)。未改正式 Schema、加密容器、Impact 传播、关系注册表和确认规则。仅使用合成资料。
 >
