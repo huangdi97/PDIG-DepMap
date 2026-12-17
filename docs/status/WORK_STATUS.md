@@ -1,27 +1,41 @@
-> **2026-12-17 · web findings 调用方采用 §4.1.1 内核（PR #96）**　收尾 PR #94 边界注记的 web 对齐：
-> worker findings() 改调 Canonical 内核 `computeSingleSourceKeys`（web 不再手写第二份路径多重性
-> 实现），调用方 lens **显式化**（只对 required 路径浮现 SOF——§4.6 管关键性认知，INV12：
-> unknown 只 needs_review），行为与改动前完全一致；删除 coveredKeys 死代码（#87 收紧后不可达：
-> ≥2 活跃组员 ⟹ 入边数 ≥2，`incoming.length !== 1` 已先行排除）。验证：SOF 语义 E2E 全过
-> （L9 四步含组确认→SOF 消失→成员退役→SOF 重现）；chromium **73/73**；web check 全绿
-> （含产物门禁）。PR #96 15/15 全绿（一次通过）。合并 `d71c489f`，publish-web 成功，
-> 线上 bundle index-QphbqIrI.js。剩余调用方对齐：Android/iOS/Harmony 生产 findings 的
-> lens 范围（各自产品级轮次）。
-> **2026-12-17 · criticality 决策更新补钉 + PR #93 注记勘误（PR #95）**　复查发现 PR #93 的治理注记
-> 「Android 同样未暴露 criticality 更新」**不准确**——按 `setDependencyCriticality` 检索，Android 生产层
-> 早已完整实现（GraphRepository 含 §12 注释与 bumpRevision 语义 + AppContainer + 生产 UI
-> 「标记为必需 / 取消必需」按钮，InfraSecondaryScreens.kt）；真实缺口是**零专属测试**（仅截图证据
-> 测试顺带调用一次）。本轮新增 JVM 测试 `DependencyCriticalityTest` 钉住 §12 语义：unknown→required
-> （值生效 + revision +1）→ 同值重复设置幂等不 bump → required→unknown 双向。验证：本机
-> `:repos:test` BUILD SUCCESSFUL；`:repos:test` 由 android-ui-vnext-preview（main push）在 CI 复跑；
-> PR #95 15/15 全绿（phone@1.0 evidence 腿一次模拟器 boot 超时，重跑通过）。合并 `efe169df`。
-> 教训：检索生产实现时枚举动词变体（set/update/confirm），避免「未暴露」误判。
-> **2026-12-16 · SOF 路径多重性内核 parity（PR #94，§4.1.1 spec-first 全流程）**　收尾 PR #87 治理注记：
-> SOF×组语义此前无共享 fixtures 钉住，三端 findings 各自实现可再漂回「组存在即豁免」。本轮按
-> 变更顺序走全流程：spec（infrastructure-findings-vnext.md **§4.1.1 冻结** `computeSingleSourceKeys`，
-> 四性质：retired 非路径 / 组不豁免 / criticality 不参与 §4.1 / capability 独立计数）→ core 纯函数
+> **2026-12-17 · 身份类型重确认（PR #97，spec §21 spec-first）**　收尾身份锚点旅程缺口：spec §17 冻结了
+> 创建事务，但**分类修正**无治理写路径——误选 other_identity 的锚点永远是 other_identity，更换手机号
+> 模板被 §6 subtype gate 永久挡住。本轮走 spec-first：identity-anchor-subtype-v1.md 新增 **§21
+> Subtype re-confirmation**（kind gate → 词表 gate → 写 profile v1 + user_confirmed + now →
+> **identifier 原样保留**（§14 独立确认值，UI 如实披露；保守替代 = 退役重建）→ 写后 fail-closed
+> 复验 → graphRevision 恰好一次；机器永不推断 §3 不变；out of scope：已确认 identifier 的补录/改值，
+> 换号由退役重建/变更计划建模）。实现（set_region_fact 同款纪律）：worker 新命令 `set_identity_subtype`
 >
-> - 6 单测 → conformance `findings-sof` **7 例**（manifest **161 → 168**）→ 三端口径实现
+> - NodeDetailProjection 新增 identityEditor 词表（IDENTITY_ANCHOR_SUBTYPES，UI 零手写副本）+
+>   对象详情「修正身份类型」对话框。验证：E2E-L16——误选 other_identity → 修正 phone_number →
+>   详情如实更新 → **更换手机号模板随 gate 解锁** → 切走切回持久；chromium/firefox/webkit 全过；
+>   chromium 全量 **74/74**；web/core check 全绿。PR #97 15/15 全绿（一次通过）。合并 `765c3f40`，
+>   publish-web 成功，线上实测 bundle index-MKP-n9v4.js 含「修正身份类型」/set_identity_subtype 标记。
+>   流程插曲：提交误落在本地 main，已按「分支快照 + main 回退 origin/main + 分支重推」恢复，未污染远端。
+>   **2026-12-17 · web findings 调用方采用 §4.1.1 内核（PR #96）**　收尾 PR #94 边界注记的 web 对齐：
+>   worker findings() 改调 Canonical 内核 `computeSingleSourceKeys`（web 不再手写第二份路径多重性
+>   实现），调用方 lens **显式化**（只对 required 路径浮现 SOF——§4.6 管关键性认知，INV12：
+>   unknown 只 needs_review），行为与改动前完全一致；删除 coveredKeys 死代码（#87 收紧后不可达：
+>   ≥2 活跃组员 ⟹ 入边数 ≥2，`incoming.length !== 1` 已先行排除）。验证：SOF 语义 E2E 全过
+>   （L9 四步含组确认→SOF 消失→成员退役→SOF 重现）；chromium **73/73**；web check 全绿
+>   （含产物门禁）。PR #96 15/15 全绿（一次通过）。合并 `d71c489f`，publish-web 成功，
+>   线上 bundle index-QphbqIrI.js。剩余调用方对齐：Android/iOS/Harmony 生产 findings 的
+>   lens 范围（各自产品级轮次）。
+>   **2026-12-17 · criticality 决策更新补钉 + PR #93 注记勘误（PR #95）**　复查发现 PR #93 的治理注记
+>   「Android 同样未暴露 criticality 更新」**不准确**——按 `setDependencyCriticality` 检索，Android 生产层
+>   早已完整实现（GraphRepository 含 §12 注释与 bumpRevision 语义 + AppContainer + 生产 UI
+>   「标记为必需 / 取消必需」按钮，InfraSecondaryScreens.kt）；真实缺口是**零专属测试**（仅截图证据
+>   测试顺带调用一次）。本轮新增 JVM 测试 `DependencyCriticalityTest` 钉住 §12 语义：unknown→required
+>   （值生效 + revision +1）→ 同值重复设置幂等不 bump → required→unknown 双向。验证：本机
+>   `:repos:test` BUILD SUCCESSFUL；`:repos:test` 由 android-ui-vnext-preview（main push）在 CI 复跑；
+>   PR #95 15/15 全绿（phone@1.0 evidence 腿一次模拟器 boot 超时，重跑通过）。合并 `efe169df`。
+>   教训：检索生产实现时枚举动词变体（set/update/confirm），避免「未暴露」误判。
+>   **2026-12-16 · SOF 路径多重性内核 parity（PR #94，§4.1.1 spec-first 全流程）**　收尾 PR #87 治理注记：
+>   SOF×组语义此前无共享 fixtures 钉住，三端 findings 各自实现可再漂回「组存在即豁免」。本轮按
+>   变更顺序走全流程：spec（infrastructure-findings-vnext.md **§4.1.1 冻结** `computeSingleSourceKeys`，
+>   四性质：retired 非路径 / 组不豁免 / criticality 不参与 §4.1 / capability 独立计数）→ core 纯函数
+>
+> * 6 单测 → conformance `findings-sof` **7 例**（manifest **161 → 168**）→ 三端口径实现
 >   （Kotlin/Swift/ArkTS 各自 core domain + runner 端口）。验证：Android `:conformance:run` **168/168**
 >   （本机 JDK17 实跑）；**Harmony host conformance PASS**（166/168 执行 fail=0，2 条如实设备桶，
 >   三处账目分母同步）；**iOS macOS CI 腿复现 PASS**；core check 全绿；PR #94 全绿（Android 两腿
