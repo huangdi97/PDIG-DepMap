@@ -1,3 +1,12 @@
+> **2026-12-17 · criticality 决策更新补钉 + PR #93 注记勘误（PR #95）**　复查发现 PR #93 的治理注记
+> 「Android 同样未暴露 criticality 更新」**不准确**——按 `setDependencyCriticality` 检索，Android 生产层
+> 早已完整实现（GraphRepository 含 §12 注释与 bumpRevision 语义 + AppContainer + 生产 UI
+> 「标记为必需 / 取消必需」按钮，InfraSecondaryScreens.kt）；真实缺口是**零专属测试**（仅截图证据
+> 测试顺带调用一次）。本轮新增 JVM 测试 `DependencyCriticalityTest` 钉住 §12 语义：unknown→required
+> （值生效 + revision +1）→ 同值重复设置幂等不 bump → required→unknown 双向。验证：本机
+> `:repos:test` BUILD SUCCESSFUL；`:repos:test` 由 android-ui-vnext-preview（main push）在 CI 复跑；
+> PR #95 15/15 全绿（phone@1.0 evidence 腿一次模拟器 boot 超时，重跑通过）。合并 `efe169df`。
+> 教训：检索生产实现时枚举动词变体（set/update/confirm），避免「未暴露」误判。
 > **2026-12-16 · SOF 路径多重性内核 parity（PR #94，§4.1.1 spec-first 全流程）**　收尾 PR #87 治理注记：
 > SOF×组语义此前无共享 fixtures 钉住，三端 findings 各自实现可再漂回「组存在即豁免」。本轮按
 > 变更顺序走全流程：spec（infrastructure-findings-vnext.md **§4.1.1 冻结** `computeSingleSourceKeys`，
