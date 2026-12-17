@@ -1,3 +1,12 @@
+> **2026-12-17 · web findings 调用方采用 §4.1.1 内核（PR #96）**　收尾 PR #94 边界注记的 web 对齐：
+> worker findings() 改调 Canonical 内核 `computeSingleSourceKeys`（web 不再手写第二份路径多重性
+> 实现），调用方 lens **显式化**（只对 required 路径浮现 SOF——§4.6 管关键性认知，INV12：
+> unknown 只 needs_review），行为与改动前完全一致；删除 coveredKeys 死代码（#87 收紧后不可达：
+> ≥2 活跃组员 ⟹ 入边数 ≥2，`incoming.length !== 1` 已先行排除）。验证：SOF 语义 E2E 全过
+> （L9 四步含组确认→SOF 消失→成员退役→SOF 重现）；chromium **73/73**；web check 全绿
+> （含产物门禁）。PR #96 15/15 全绿（一次通过）。合并 `d71c489f`，publish-web 成功，
+> 线上 bundle index-QphbqIrI.js。剩余调用方对齐：Android/iOS/Harmony 生产 findings 的
+> lens 范围（各自产品级轮次）。
 > **2026-12-17 · criticality 决策更新补钉 + PR #93 注记勘误（PR #95）**　复查发现 PR #93 的治理注记
 > 「Android 同样未暴露 criticality 更新」**不准确**——按 `setDependencyCriticality` 检索，Android 生产层
 > 早已完整实现（GraphRepository 含 §12 注释与 bumpRevision 语义 + AppContainer + 生产 UI
