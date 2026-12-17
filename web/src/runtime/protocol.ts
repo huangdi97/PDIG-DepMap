@@ -274,6 +274,8 @@ export interface InfrastructureProjection {
   archivedCount: number
   nodes: NodeSummary[]
   templates: Array<{ kind: NodeKind; label: string }>
+  /** 身份锚点类型的受控词表（Canonical IDENTITY_ANCHOR_SUBTYPES），UI 不手写副本。 */
+  identityEditor: { subtypes: string[] }
   regionLens: RegionLensView
   /**
    * 「我」页的入口数据：只统计已确认对象上的受治理资料。
@@ -543,6 +545,7 @@ export type WebCommand =
     }
   | { type: 'set_region_fact'; nodeId: string; facet: string; territoryCode: string }
   | { type: 'set_identity_subtype'; id: string; subtype: string }
+  | { type: 'set_identity_identifier'; id: string; value: string }
   | { type: 'complete_maintenance'; nodeId: string; scheduleId: string }
   | { type: 'set_presentation'; globePaused: boolean }
 
@@ -585,6 +588,7 @@ export interface CommandResultMap {
   verify_action: { id: string }
   set_region_fact: { nodeId: string; facet: string; territoryCode: string }
   set_identity_subtype: { id: string; subtype: string }
+  set_identity_identifier: { id: string }
   import_file: {
     sessionId: string
     rawCount: number

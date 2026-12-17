@@ -508,6 +508,11 @@ export class CoreAuthority {
         await this.commit()
         return { id: command.id, subtype: command.subtype }
       }
+      case 'set_identity_identifier': {
+        this.setIdentityIdentifier(command.id, command.value)
+        await this.commit()
+        return { id: command.id }
+      }
       case 'complete_maintenance': {
         this.completeMaintenance(command.nodeId, command.scheduleId)
         await this.commit()
@@ -719,6 +724,57 @@ export class CoreAuthority {
     const probe = decodeIdentityAnchorProfile(node.kind, fields)
     if (!probe.confirmed || probe.profile.subtype !== subtype) {
       throw new AuthorityError('VALIDATION', `身份类型无效: ${subtype}`)
+    }
+    this.nodes.update(nodeId, { fields })
+  }
+
+  /**
+   * 标识值补录（spec identity-anchor-subtype-v1 §22，add path）：
+   * 只允许向「已确认 subtype 且尚无 identifier」的锚点补录一次；
+   * 已确认的 identifier 不可就地修改（保守路径 = 退役重建）。写后 fail-closed 复验。
+   */
+  private setIdentityIdentifier(nodeId: string, value: string): void {
+    const node = this.nodes.getById(nodeId)
+    if (!node) throw new AuthorityError('NOT_FOUND', `对象不存在: ${nodeId}`)
+    if (node.kind !== 'identity_anchor') {
+      throw new AuthorityError('VALIDATION', '标识值补录只适用于身份锚点')
+    }
+    const trimmed = value.trim()
+    if (trimmed === '') {
+      throw new AuthorityError('VALIDATION', '标识值不能为空')
+    }
+    const fields = isRecord(node.fields) ? { ...node.fields } : {}
+    const current = decodeIdentityAnchorProfile(node.kind, fields)
+    if (!current.confirmed) {
+      throw new AuthorityError('VALIDATION', '身份类型尚未确认，无法补录标识值')
+    }
+    if (current.profile.identifier !== null) {
+      throw new AuthorityError(
+        'VALIDATION',
+        '已确认的标识值不可就地修改；如需更正，请退役此锚点并重建',
+      )
+    }
+    if (current.profile.subtype !== 'phone_number' && current.profile.subtype !== 'email_address') {
+      throw new AuthorityError('VALIDATION', 'other_identity 不携带标识值')
+    }
+    const profile: Record<string, unknown> = {
+      version: 1,
+      subtype: current.profile.subtype,
+      verification_basis_type: current.profile.verificationBasisType,
+      confirmed_at: current.profile.confirmedAt,
+      evidence_refs: [...current.profile.evidenceRefs],
+      identifier: {
+        value: trimmed,
+        verification_basis_type: 'user_confirmed',
+        confirmed_at: this.now(),
+        evidence_refs: ['web:identifier-add'],
+      },
+    }
+    fields['identity_anchor_profile'] = profile
+    // 写后复验：decoder 不认可的结构一律不落盘（宁可漏报，不写不确定）。
+    const probe = decodeIdentityAnchorProfile(node.kind, fields)
+    if (!probe.confirmed || probe.profile.identifier === null) {
+      throw new AuthorityError('VALIDATION', '标识值无效')
     }
     this.nodes.update(nodeId, { fields })
   }
@@ -1428,6 +1484,7 @@ export class CoreAuthority {
       archivedCount: nodes.filter((node) => node.archived).length,
       nodes: nodes.map((node) => this.nodeSummary(node)),
       templates: NODE_KIND_LABELS,
+      identityEditor: { subtypes: [...IDENTITY_ANCHOR_SUBTYPES] },
       regionLens: lens,
       materials: {
         identityAnchors: active
