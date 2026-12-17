@@ -1,3 +1,18 @@
+> **2026-12-17 · iOS 身份治理写路径对齐（PR #101，spec §21/§22）**　三端收口的最后一端。实现与
+> web/Android/Harmony 同款纪律：**GraphRepository.setIdentitySubtype**（§21：kind/词表 gate →
+> identifier 原样保留 raw 保真 → 写后 confirmedIdentityAnchorProfile re-decode fail-closed →
+> driver.transaction + bumpRevisionIfNeeded(mutNodeUpdate) 恰好一次）；**setIdentityIdentifier**
+> （§22 add path：五道 gate，已确认 identifier immutable REJECT）；`replaceIdentityProfileJson`
+> 同名键替换 + 可注入 nowIso（确定性测试）。验证：新增 `IdentityAnchorWritePathsTests` 3 例
+> （XCTest，swift test 于 CI macOS 腿真跑）——§21 identifier 保真 + 往返 + revision 两次写各 +1；
+> §22 补录 trim 生效 + 一次性 + immutable REJECT 不落盘不 bump；fail-closed + kind gate——
+> **iOS core 腿全绿**。PR #101 合并 `07f2e711`。盲写 Swift 的三轮 CI 往返修复如实记录：
+> ① fieldsJson 可选解包 4 处 + Json.str 显式限定（首轮全文件替换误伤既有行，已按
+> 「revert origin/main + 重新纯追加」恢复干净 diff）；② 测试缺参数标签；③ 局部变量遮蔽同名函数。
+> **存量红如实记录**：`iOS fresh canonical + XCUITest closure` 腿在本轮之前的 main @ b621587
+> 已是 failure（时间戳证据），失败用例 `testProductionVNextPilotReadsSessionProjectionAndHonorsPrivacy`
+> （session-projection/privacy 的存量 UI 断言，与本轮纯增量方法无关）——属**预存失败，非本轮引入**，
+> 需单独定性轮处理。
 > **2026-12-17 · Harmony 身份治理写路径对齐（PR #100，spec §21/§22）**　三端收口：web（#97/#98）与
 > Android（#99）落地后，Harmony 生产层实现同款纪律。**GraphRepository.setIdentitySubtype**（§21：
 > kind/词表 gate → identifier 原样保留 raw 保真 → 写后 confirmedIdentityAnchorProfile re-decode
