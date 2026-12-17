@@ -144,12 +144,17 @@ class EmbeddedTextSource implements ConformanceTextSource {
  * 使用同一输出形状；账目推进为 **135 已执行 + 0 未移植 + 0 环境缺失 + 2 设备运行时 = 137**。
  */
 // 2026-12-15: identity / region / maintenance manifest, including both device-only cases.
-const EXPECTED_TOTAL = 161;
+//
+// 2026-12-16（findings-sof）：新增 §4.1.1 governed kernel（computeSingleSourceKeys）
+// 的 7 条 fixture（retired 非路径 / 组不豁免 / criticality 不参与 / capability 独立计数），
+// ArkTS domain/InfrastructureFindings.ets 为三端口径实现；
+// 账目推进为 **166 已执行 + 0 未移植 + 0 环境缺失 + 2 设备运行时 = 168**。
+const EXPECTED_TOTAL = 168;
 const EXPECTED_BLOCKED_BY_RUNTIME = 2;
 const EXPECTED_BLOCKED_BY_ENVIRONMENT = 0;
 const EXPECTED_HOST_IMPL_MISSING = 0;
 const EXPECTED_NOT_IMPLEMENTED = 0;
-const EXPECTED_PASSED = 159;
+const EXPECTED_PASSED = 166;
 const EXPECTED_FAILED = 0;
 
 export default function conformanceHostTest() {

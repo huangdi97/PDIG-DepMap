@@ -56,10 +56,25 @@ public enum Evaluators {
         case "identity-profile": return .value(identityProfile(input))
         case "region-fact": return .value(regionFact(input))
         case "maintenance-profile": return .value(maintenanceProfile(input))
+        case "findings-sof": return .value(try findingsSof(input))
         default: return .notImplemented
         }
     }
 
+
+    // ------------------------------------------------------ findings-sof
+
+    private static func findingsSof(_ input: JsonObject) throws -> Json {
+        let deps = try parseDependencyItems(input["dependencies"]?.arrayValue)
+        let keys = computeSingleSourceKeys(deps)
+        return .arr(keys.map { key in
+            .obj(JsonObject([
+                ("nodeId", .str(key.nodeId)),
+                ("capability", .str(key.capability.wire)),
+                ("sourceEdgeId", .str(key.sourceEdgeId)),
+            ]))
+        })
+    }
 
     // ------------------------------------------------------ maintenance-profile
 

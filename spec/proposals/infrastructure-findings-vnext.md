@@ -135,6 +135,45 @@ independentPathCount == 1
 
 rather than raw edge count.
 
+#### 4.1.1 Governed kernel: `computeSingleSourceKeys` (frozen 2026-12-16)
+
+§4.1 is computed by one governed deterministic kernel shared by every runtime. The
+kernel consumes only confirmed Reality:
+
+```text
+input:
+  dependencies[]  # Dependency rows (state active/retired, capability, criticality, groupId …)
+
+output:
+  singleSourceKeys[]
+    { nodeId, capability, sourceEdgeId }   # exactly one per (to, capability)
+```
+
+Rule:
+
+```text
+for each (to, capability) group over dependencies with state = active:
+  if active incoming edge count == 1
+     → that (to, capability) is a single source; sourceEdgeId = the single active edge id
+```
+
+Permanent properties (each pinned by conformance fixtures, category `findings-sof`):
+
+1. **Retired edges are not active paths.** A retired edge never counts toward the
+   multiplicity and never suppresses a single-source result (IAS §4.1 / recorded
+   interpretation 2026-12-16, PR #87).
+2. **DependencyGroups neither add nor remove paths.** §4.1 counts confirmed active
+   paths; a group is a confirmed *composition* of paths, not a path itself. Two active
+   members → two paths → no SOF. One active member (other retired) → one path → SOF.
+   A caller-side "group exists → suppress SOF" shortcut is a §4.1 violation (the
+   web worker deviation fixed 2026-12-16).
+3. **criticality is not part of §4.1.** Path multiplicity is a factual statement
+   ("当前只记录到一条已确认路径"); whether the path's requiredness is known is §4.6
+   (UNKNOWN_CRITICAL_PATH) and INV12 territory. Callers may scope which findings they
+   surface, but the kernel itself must not filter by criticality.
+4. **Capability scoping is per (to, capability).** The same target with one payment
+   edge and one recovery edge yields one key per capability, not a merged count.
+
 ### 4.2 SHARED_FAILURE_DOMAIN
 
 Basis:

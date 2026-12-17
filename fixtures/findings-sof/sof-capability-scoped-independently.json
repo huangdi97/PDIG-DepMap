@@ -1,0 +1,82 @@
+{
+  "id": "sof-capability-scoped-independently",
+  "category": "findings-sof",
+  "specVersion": "1.0.0",
+  "appSchemaVersion": 3,
+  "oracle": "core (TypeScript reference) @ LEGACY_REFERENCE_MANIFEST.md",
+  "description": "payment 1 条 + recovery 2 条 → 仅 payment 产生 key（§4.1 性质 4）",
+  "input": {
+    "dependencies": [
+      {
+        "id": "d1",
+        "from": "card-a",
+        "relation": "funding_source",
+        "to": "svc",
+        "capability": "payment",
+        "criticality": "required",
+        "groupId": null,
+        "state": "active",
+        "origin": "manual",
+        "confirmedAt": "2026-09-13T00:00:00.000Z",
+        "lastVerifiedAt": "2026-09-13T00:00:00.000Z",
+        "retiredAt": null,
+        "evidenceRefs": [],
+        "verificationBasis": {
+          "type": "user_confirmed",
+          "verifiedAt": "2026-09-13T00:00:00.000Z"
+        },
+        "createdAt": "2026-09-13T00:00:00.000Z",
+        "updatedAt": "2026-09-13T00:00:00.000Z"
+      },
+      {
+        "id": "d2",
+        "from": "phone-a",
+        "relation": "funding_source",
+        "to": "svc",
+        "capability": "recovery",
+        "criticality": "required",
+        "groupId": null,
+        "state": "active",
+        "origin": "manual",
+        "confirmedAt": "2026-09-13T00:00:00.000Z",
+        "lastVerifiedAt": "2026-09-13T00:00:00.000Z",
+        "retiredAt": null,
+        "evidenceRefs": [],
+        "verificationBasis": {
+          "type": "user_confirmed",
+          "verifiedAt": "2026-09-13T00:00:00.000Z"
+        },
+        "createdAt": "2026-09-13T00:00:00.000Z",
+        "updatedAt": "2026-09-13T00:00:00.000Z"
+      },
+      {
+        "id": "d3",
+        "from": "phone-b",
+        "relation": "funding_source",
+        "to": "svc",
+        "capability": "recovery",
+        "criticality": "required",
+        "groupId": null,
+        "state": "active",
+        "origin": "manual",
+        "confirmedAt": "2026-09-13T00:00:00.000Z",
+        "lastVerifiedAt": "2026-09-13T00:00:00.000Z",
+        "retiredAt": null,
+        "evidenceRefs": [],
+        "verificationBasis": {
+          "type": "user_confirmed",
+          "verifiedAt": "2026-09-13T00:00:00.000Z"
+        },
+        "createdAt": "2026-09-13T00:00:00.000Z",
+        "updatedAt": "2026-09-13T00:00:00.000Z"
+      }
+    ]
+  },
+  "expected": [
+    {
+      "nodeId": "svc",
+      "capability": "payment",
+      "sourceEdgeId": "d1"
+    }
+  ]
+}

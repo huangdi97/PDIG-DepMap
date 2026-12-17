@@ -6,6 +6,7 @@ import com.pdig.core.domain.ActionVerificationMethod
 import com.pdig.core.domain.ActionVerificationStatus
 import com.pdig.core.domain.DagAction
 import com.pdig.core.domain.Dependency
+import com.pdig.core.domain.computeSingleSourceKeys
 import com.pdig.core.domain.MakeBeforeBreakInput
 import com.pdig.core.domain.PathIndependenceInput
 import com.pdig.core.domain.PlanAction
@@ -58,6 +59,22 @@ internal fun runFailureDomain(input: Json.Obj): Json {
             "sharedFailureDomains" to Json.Arr(r.sharedFailureDomains.map { Json.Str(it) }),
             "unresolvedAssumptions" to Json.Arr(r.unresolvedAssumptions.map { Json.Str(it) }),
         ),
+    )
+}
+
+internal fun runFindingsSof(input: Json.Obj): Json {
+    val deps = arr(input, "dependencies").map { parseDep(requireObj(it)) }
+    val keys = computeSingleSourceKeys(deps)
+    return Json.Arr(
+        keys.map { key ->
+            Json.Obj(
+                listOf(
+                    "nodeId" to Json.Str(key.nodeId),
+                    "capability" to Json.Str(key.capability.wire),
+                    "sourceEdgeId" to Json.Str(key.sourceEdgeId),
+                ),
+            )
+        },
     )
 }
 

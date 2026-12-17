@@ -70,8 +70,10 @@ const CORE_JOURNEY_HOST_TEST_COUNT = 8 // 与 harmony/entry/src/test/CoreJourney
 // 2026-09-27 closure：migration-db-v1-to-v3 / backup-depmap-export-restore-roundtrip
 // 从 RUNTIME_BLOCKED_CASES 移出并主机执行（data/ 层 in-memory 语义），
 // it() 数 128 → 130（126 已执行 + 3 元测试 + 1 domain 自检），canonical 阻塞桶 4 → 2。
-const CANONICAL_TOTAL = 161
-const CANONICAL_EXECUTED = 159
+// 2026-12-16（findings-sof）：manifest 161 → 168（+7 §4.1.1 SOF kernel fixtures），
+// ArkTS domain/InfrastructureFindings.ets 已实现，主机执行面 166 已执行 + 2 设备运行时。
+const CANONICAL_TOTAL = 168
+const CANONICAL_EXECUTED = 166
 const CONFORMANCE_HOST_TEST_COUNT = CANONICAL_EXECUTED + 3 + 1 // meta + domain
 const IDENTITY_PROFILE_HOST_TEST_COUNT = 5
 const REGION_FACTS_HOST_TEST_COUNT = 6
