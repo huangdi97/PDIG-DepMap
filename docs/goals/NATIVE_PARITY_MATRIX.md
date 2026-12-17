@@ -1,9 +1,10 @@
 > **2026-12-16 · findings-sof 内核 parity（§4.1.1）**　`computeSingleSourceKeys` 进入 Canonical
 > （spec §4.1.1 冻结 + 7 条 conformance fixtures，manifest 161 → 168），三端口径实现：
 
-| 范围                                          | Android                       | HarmonyOS                                  | iOS                                  |
-| --------------------------------------------- | ----------------------------- | ------------------------------------------ | ------------------------------------ |
-| findings-sof 7 例（SOF 路径多重性 kernel）    | CONFORMANCE_PASS（168/168）   | CONFORMANCE_PASS（host 166/168，2 设备桶） | IMPLEMENTED（源码已提交，CI 复现待） |
+| 范围                                       | Android                     | HarmonyOS                                  | iOS                                  |
+| ------------------------------------------ | --------------------------- | ------------------------------------------ | ------------------------------------ |
+| findings-sof 7 例（SOF 路径多重性 kernel） | CONFORMANCE_PASS（168/168） | CONFORMANCE_PASS（host 166/168，2 设备桶） | IMPLEMENTED（源码已提交，CI 复现待） |
+
 # NATIVE_PARITY_MATRIX.md
 
 > **2026-12-15 · 独立测试增量**　下表仅记录 `codex/inventory-tools`，不计入原迁移结论。鸿蒙界面只编译未运行。iOS 一列为源码覆盖范围，全部 NOT_RUN。
