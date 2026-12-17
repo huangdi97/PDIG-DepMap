@@ -53,6 +53,7 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState(false)
   const [regionOpen, setRegionOpen] = useState(false)
+  const [identityEditOpen, setIdentityEditOpen] = useState(false)
   const [groupMode, setGroupMode] = useState<'ANY' | 'ALL'>('ANY')
   const [selectedEdges, setSelectedEdges] = useState<string[]>([])
 
@@ -247,7 +248,24 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
             </dd>
           </div>
         </dl>
+        {detail.node.kind === 'identity_anchor' ? (
+          <div className="inline-actions" data-testid="identity-edit-entry">
+            <Button variant="secondary" onClick={() => setIdentityEditOpen(true)}>
+              修正身份类型
+            </Button>
+          </div>
+        ) : null}
       </section>
+
+      {identityEditOpen && detail.node.kind === 'identity_anchor' ? (
+        <IdentitySubtypeDialog
+          current={detail.identityProfile?.subtype ?? null}
+          identifier={detail.identityProfile?.identifier?.value ?? null}
+          subtypes={detail.identityEditor.subtypes}
+          onClose={() => setIdentityEditOpen(false)}
+          nodeId={detail.node.id}
+        />
+      ) : null}
 
       <section className="panel" data-testid="region-section">
         <SectionHeader
@@ -982,6 +1000,76 @@ function KeepSection({
 }
 
 /** 确认地区：facet + territory 全部来自 Core 投影词表；写入走 set_region_fact（写后复验）。 */
+const SUBTYPE_LABEL: Record<string, string> = {
+  phone_number: '手机号',
+  email_address: '邮箱',
+  other_identity: '其他身份',
+}
+
+/** 身份类型重确认（spec identity-anchor-subtype-v1 §21）：只改分类，标识值原样保留。 */
+function IdentitySubtypeDialog({
+  nodeId,
+  current,
+  identifier,
+  subtypes,
+  onClose,
+}: {
+  nodeId: string
+  current: string | null
+  identifier: string | null
+  subtypes: string[]
+  onClose: () => void
+}): ReactNode {
+  const { runCommand } = useRuntime()
+  const [subtype, setSubtype] = useState(current ?? subtypes[0] ?? 'other_identity')
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (): Promise<void> => {
+    setBusy(true)
+    const result = await runCommand({ type: 'set_identity_subtype', id: nodeId, subtype })
+    setBusy(false)
+    if (result) onClose()
+  }
+
+  return (
+    <Dialog
+      title="修正身份类型"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            取消
+          </Button>
+          <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+            {busy ? '正在保存…' : '保存'}
+          </Button>
+        </>
+      }
+    >
+      <Select
+        label="身份类型"
+        value={subtype}
+        onChange={setSubtype}
+        options={subtypes.map((value) => ({
+          value,
+          label: SUBTYPE_LABEL[value] ?? value,
+        }))}
+        hint="只有已确认 subtype=phone_number 的锚点才能使用「更换手机号」模板。"
+      />
+      <p className="form-note">
+        这是分类修正：机器不会从名称或号码推断类型。已确认的标识值将原样保留（独立确认，§14）；
+        若该值不属于新类型，请退役此锚点并重建。
+      </p>
+      {identifier !== null ? (
+        <p className="form-note">
+          当前标识值：
+          <Sensitive value={identifier} />
+        </p>
+      ) : null}
+    </Dialog>
+  )
+}
+
 function RegionDialog({
   nodeId,
   facets,
