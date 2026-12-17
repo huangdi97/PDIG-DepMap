@@ -60,7 +60,7 @@ const RESULT = join(
 //   冻结契约与 spec —— 因此 host checks 总数上升，**不改变** canonical 计数口径
 //   （87）与三个阻塞桶（每桶 0/0/4）。计数口径 = 执行口径（每个 it() 一条）。
 const PERSISTENCE_HOST_TEST_COUNT = 14 // 与 harmony/entry/src/test/PersistenceHost.test.ets 的 it() 数一一对应
-const REPOSITORY_HOST_TEST_COUNT = 17 // 与 harmony/entry/src/test/RepositoryHost.test.ets 的 it() 数一一对应（round#3）
+const REPOSITORY_HOST_TEST_COUNT = 21 // 与 harmony/entry/src/test/RepositoryHost.test.ets 的 it() 数一一对应（round#3 + §21/§22 四例）
 const IMPORT_PIPELINE_HOST_TEST_COUNT = 12 // 与 harmony/entry/src/test/ImportPipelineHost.test.ets 的 it() 数一一对应（round#4）
 const CORE_JOURNEY_HOST_TEST_COUNT = 8 // 与 harmony/entry/src/test/CoreJourneyHost.test.ets 的 it() 数一一对应（round#5）
 // v0.3.0 确定性引擎收口（2026-09-26）：canonical 分母 91 → 128
