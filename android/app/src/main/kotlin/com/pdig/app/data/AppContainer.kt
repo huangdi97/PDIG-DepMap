@@ -194,6 +194,12 @@ private val sourceRepo = SourceRepository(driver, graphRepo, proposalRepo, disco
      */
     fun setDependencyCriticality(dependencyId: String, required: Boolean) =
         graphRepo.setDependencyCriticality(dependencyId, required)
+    /** 身份锚点治理写路径（spec §21/§22）：subtype 重确认 + identifier 补录 add path。 */
+    fun setIdentitySubtype(nodeId: String, subtypeWire: String) =
+        graphRepo.setIdentitySubtype(nodeId, subtypeWire)
+
+    fun setIdentityIdentifier(nodeId: String, value: String) =
+        graphRepo.setIdentityIdentifier(nodeId, value)
 
     fun loadImpactGraph(): ImpactGraph = graphRepo.loadImpactGraph()
 

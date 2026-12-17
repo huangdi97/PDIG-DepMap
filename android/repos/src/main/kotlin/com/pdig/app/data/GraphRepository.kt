@@ -14,6 +14,8 @@ import com.pdig.core.domain.upsertConfirmedMaintenanceFacts
 import com.pdig.core.domain.upsertConfirmedMaintenanceSchedule
 import com.pdig.core.generated.Capability
 import com.pdig.core.generated.CanonicalSpec
+import com.pdig.core.domain.ConfirmedIdentityAnchorProfile
+import com.pdig.core.domain.confirmedIdentityAnchorProfile
 import com.pdig.core.generated.Criticality
 import com.pdig.core.generated.DependencyOrigin
 import com.pdig.core.generated.DependencyState
@@ -24,6 +26,7 @@ import com.pdig.core.generated.NodeKind
 import com.pdig.core.generated.Relation
 import com.pdig.core.generated.VerificationBasisType
 import com.pdig.core.json.Json
+import com.pdig.core.json.JsonParser
 import com.pdig.core.json.JsonWriter
 import com.pdig.core.impact.ImpactResult
 import com.pdig.core.impact.simulateDisable
@@ -639,5 +642,121 @@ class GraphRepository(
         ).run(id, kind.wire, name, now, now)
         bumpRevision()
         return 1
+    }
+
+    /**
+     * 身份锚点治理写路径（spec identity-anchor-subtype-v1 §21/§22，与 web worker 同款纪律）。
+     *
+     * §21 subtype 重确认：分类修正，identifier 是独立确认值（§14）——原样保留（raw 保真，
+     * 跨 subtype 翻转往返不丢）；机器永不推断（§3）。§22 identifier 补录 add path：五道 gate，
+     * 已确认 identifier 不可变（改值 = 退役重建）。两个写路径都 fail-closed：写后 re-decode，
+     * decoder 不认可的结构一律不落盘；graphRevision 恰好 bump 一次（同一事务）。
+     */
+    fun setIdentitySubtype(nodeId: String, subtypeWire: String) {
+        val node = nodeById(nodeId) ?: error("node does not exist: $nodeId")
+        require(node.kind == NodeKind.IDENTITY_ANCHOR.wire) {
+            "identity subtype re-confirmation applies to identity anchors only"
+        }
+        val subtype = requireNotNull(IdentityAnchorSubtype.fromWire(subtypeWire)) {
+            "unknown identity subtype: $subtypeWire"
+        }
+        val current = confirmedIdentityAnchorProfile(NodeKind.IDENTITY_ANCHOR, node.fieldsJson)
+        val now = Instant.now().toString()
+
+        val profileFields = mutableListOf<Pair<String, Json>>(
+            "version" to Json.Num("1"),
+            "subtype" to Json.Str(subtype.wire),
+            "verification_basis_type" to Json.Str(VerificationBasisType.USER_CONFIRMED.wire),
+            "confirmed_at" to Json.Str(now),
+            "evidence_refs" to Json.Arr(listOf(Json.Str("android:subtype-reconfirm"))),
+        )
+        // §21 性质 1：identifier 独立确认、原样保留（raw 保真保证 subtype 往返不丢值）。
+        val preserved = current?.identifier
+        if (preserved != null) {
+            profileFields.add(
+                "identifier" to Json.Obj(
+                    listOf(
+                        "value" to Json.Str(preserved.value),
+                        "verification_basis_type" to
+                            Json.Str(preserved.verificationBasisType.wire),
+                        "confirmed_at" to Json.Str(preserved.confirmedAt),
+                        "evidence_refs" to
+                            Json.Arr(preserved.evidenceRefs.map { Json.Str(it) }),
+                    ),
+                ),
+            )
+        }
+        writeIdentityProfile(nodeId, node.fieldsJson, Json.Obj(profileFields), now) { probe ->
+            probe?.subtype?.wire == subtypeWire
+        }
+    }
+
+    fun setIdentityIdentifier(nodeId: String, value: String) {
+        val node = nodeById(nodeId) ?: error("node does not exist: $nodeId")
+        require(node.kind == NodeKind.IDENTITY_ANCHOR.wire) {
+            "identifier add path applies to identity anchors only"
+        }
+        val current = confirmedIdentityAnchorProfile(NodeKind.IDENTITY_ANCHOR, node.fieldsJson)
+            ?: error("identity subtype is not confirmed; confirm subtype before adding identifier")
+        // §22 性质 1：已确认 identifier 不可变 —— 就地改值被拒绝，保守路径 = 退役重建。
+        require(current.identifier == null) {
+            "confirmed identifier is immutable; retire the anchor and create a new one to change it"
+        }
+        require(current.subtype == IdentityAnchorSubtype.PHONE_NUMBER ||
+            current.subtype == IdentityAnchorSubtype.EMAIL_ADDRESS) {
+            "subtype '${current.subtype.wire}' carries no identifier"
+        }
+        val trimmed = value.trim()
+        require(trimmed.isNotEmpty()) { "identifier value must not be blank" }
+        require(trimmed.length <= 320) { "identifier value is too long" }
+        require(trimmed.none { it.code < 0x20 || it.code == 0x7F }) {
+            "identifier value contains control characters"
+        }
+        val now = Instant.now().toString()
+
+        val profileFields = mutableListOf<Pair<String, Json>>(
+            "version" to Json.Num("1"),
+            "subtype" to Json.Str(current.subtype.wire),
+            "verification_basis_type" to Json.Str(current.verificationBasisType.wire),
+            "confirmed_at" to Json.Str(current.confirmedAt),
+            "evidence_refs" to Json.Arr(current.evidenceRefs.map { Json.Str(it) }),
+            "identifier" to Json.Obj(
+                listOf(
+                    "value" to Json.Str(trimmed),
+                    "verification_basis_type" to
+                        Json.Str(VerificationBasisType.USER_CONFIRMED.wire),
+                    "confirmed_at" to Json.Str(now),
+                    "evidence_refs" to Json.Arr(listOf(Json.Str("android:identifier-add"))),
+                ),
+            ),
+        )
+        writeIdentityProfile(nodeId, node.fieldsJson, Json.Obj(profileFields), now) { probe ->
+            probe?.identifier?.value == trimmed
+        }
+    }
+
+    /** 写后 fail-closed：decoder 不认可的结果一律不落盘；revision 恰好 bump 一次（同一事务）。 */
+    private fun writeIdentityProfile(
+        nodeId: String,
+        oldFieldsJson: String,
+        profile: Json.Obj,
+        now: String,
+        expect: (ConfirmedIdentityAnchorProfile?) -> Boolean,
+    ) {
+        val root = (JsonParser.parse(oldFieldsJson) as? Json.Obj) ?: Json.Obj(emptyList())
+        val newFields = Json.Obj(
+            root.fields.filterNot { it.first == "identity_anchor_profile" } +
+                ("identity_anchor_profile" to profile),
+        )
+        val fieldsJson = JsonWriter.write(newFields)
+        val probe = confirmedIdentityAnchorProfile(NodeKind.IDENTITY_ANCHOR, fieldsJson)
+        require(expect(probe)) {
+            "identity profile rejected by governed decoder; nothing persisted"
+        }
+        driver.transaction {
+            driver.prepare("UPDATE nodes SET fields_json = ?, updated_at = ? WHERE id = ?")
+                .run(fieldsJson, now, nodeId)
+            bumpRevision()
+        }
     }
 }
