@@ -1,3 +1,12 @@
+> **2026-12-18 · 身份治理数据备份往返保真（PR #106，E2E-L18）**　补全 spec identity-anchor-subtype-v1
+> §11 "subtype survives backup/restore" 的**端到端**验证（decoder fixture 与 JVM/host 测试已覆盖，
+> UI 治理写路径 → .depmap 导出 → 删除本地 → 恢复的完整旅程此前未验证）。E2E-L18 四段：§17 创建
+> other_identity（subtype-only）→ §21 分类修正为 phone → §22 补录 identifier → 导出 .depmap →
+> 删除本地 → 恢复 → **三项治理结果逐一保真**（subtype 修正存活「手机号」；identifier 存活明文可见；
+> 补录一次性语义在恢复后仍成立；subtype gate 语义存活——更换手机号模板出现）。验证：chromium/
+> firefox/webkit 全过；web check 全绿（含产物门禁）。PR #106 15/15 全绿（tablet evidence 一腿
+> Maven 429 限流抖动——与仅 web E2E 改动无关——重跑通过）。合并 `903419e8`。至此身份治理旅程的
+> 全链路（创建 → 修正 → 补录 → **备份往返**）在 web 端 E2E 钉住。
 > **2026-12-18 · Android 身份锚点卡 UI 行为证据（PR #105）**　收尾 PR #99 的最后一格：身份锚点治理卡
 > （NodeDetailScreen 内联卡）从 COMPILED 推进到 **RUNTIME_VERIFIED（模拟器）**。新增
 > `IdentityAnchorCardUiTest`（androidTest，createComposeRule + 真实 AppContainer 单例 + 真实
