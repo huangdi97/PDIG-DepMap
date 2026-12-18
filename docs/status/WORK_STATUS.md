@@ -1,3 +1,12 @@
+> **2026-12-18 · §22 正向 add 的 Android 设备面（PR #104）**　收尾 PR #102 的显式边界：Android 创建
+> 通路恒带 identifier，null 态只能来自 web 创建数据。本轮用 `AppContainer.forDriver` 测试工厂 +
+> 直写设备 SQLite（按跨端恢复后的字节形态写入无 identifier 块的 subtype-only profile），在真实
+> 设备 SQLite 上打通 §22 正向 add：null → confirmed（trim 生效）+ revision 恰好一次 + 再次补录
+> REJECT（immutable）不落盘不 bump。验证：本机 androidTest 编译通过；**CI Instrumented 腿
+> （x86_64 emulator）真跑全绿**。PR #104 15/15 全绿（iOS core 一腿 15m 失败为与 androidTest 改动
+> 无关的基建抖动，重跑通过）。合并 `89763b01`。状态推进：**§21/§22 全部语义（含 §22 正向 add）
+> 在 Android 设备 SQLite 执行面 RUNTIME_VERIFIED（模拟器）**；跨端 .depmap 容器恢复链路仍属
+> 设备桶（与 Argon2id 同）。
 > **2026-12-18 · vitest 5 升级 + 全树 audit 清零（PR #103，里程碑收口轮抓获）**　三端身份治理收口后
 > 按 §25 跑里程碑 `check:full`——**deps gate 真实失败**：全树 audit 6 high/critical。定性：全部在
 > dev 工具链（`--omit=dev` = 0 证实）；vitest 3 链从 DEPENDENCY_POLICY 已登记的 moderate **升级为
