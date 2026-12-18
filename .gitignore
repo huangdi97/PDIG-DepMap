@@ -98,6 +98,7 @@ oh_modules/
 entry/build/
 entry/.preview/
 .hvigor-cache/
+pdig-harmony-build/
 
 # Mutation testing artifacts
 .stryker-tmp/

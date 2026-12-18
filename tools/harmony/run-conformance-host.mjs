@@ -28,7 +28,9 @@ import { execFileSync } from 'node:child_process'
 const REPO = process.cwd()
 const DEVECO = process.env.PDIG_DEVECO_HOME?.trim() || ''
 const BUILD_ROOT = process.env.PDIG_HARMONY_BUILD_ROOT?.trim() ||
-  posix.join(homedir().replace(/\\/g, '/'), 'pdig-harmony-build')
+  (existsSync(join(REPO, 'pdig-harmony-build'))
+    ? posix.join(REPO.replace(/\\/g, '/'), 'pdig-harmony-build')
+    : posix.join(homedir().replace(/\\/g, '/'), 'pdig-harmony-build'))
 const RESULT = join(
   BUILD_ROOT, 'harmony', 'entry', '.test', 'default', 'intermediates',
   'test', 'coverage_data', 'test_result.txt',

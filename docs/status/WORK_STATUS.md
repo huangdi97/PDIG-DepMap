@@ -1,4 +1,14 @@
-> **2026-12-18 · Android 身份治理数据备份往返保真（PR #109，§11 JVM）**　补全 §11 三端 parity 的
+> **2026-12-18 · 本地环境收拢：仓库迁移至 E:\AI\PDIG 并三链验证**　按「本地环境收拢到纯 ASCII 路径」决策，
+> 整库由 `E:\AI\号卡管理` 复制至 **`E:\AI\PDIG`**（robocopy /E，git 状态健康、HEAD 与 origin/main 对齐
+> `048669ad`）。迁移验证三链全绿：**core `npm run check`**——537/537 测试 + format/lint/typecheck +
+> architecture/network/secrets/UI 四门；**web `npm run check`**——49/49 测试 + boundary/remote-assets/
+> web-generated（website/app 产物逐字节复现）三门；**Android `:repos:test --rerun`**——27 例真实执行
+> 全过（`--rerun` 强制非缓存）。旧路径残留清零：`号卡管理` 目录内容（≈2.3 GB）删除、空壳目录经 .NET
+> POSIX 语义删除收尾（Remove-Item 受 harness shell CWD 句柄所阻，`[System.IO.Directory]::Delete`
+> 走 POSIX 语义成功）；C 盘 `pdig-harmony-build` 空壳、`pdig-build`、`D:\Code\pdig-temp` 均已删除。
+> 顺带修复：`tools/harmony/run-conformance-host.mjs` 的 BUILD_ROOT 默认值改为「仓库内
+> `pdig-harmony-build/` 优先、家目录兜底」（迁移后无需再设 `PDIG_HARMONY_BUILD_ROOT`）；该目录
+> 加入 .gitignore（构建产物不入库）。> **2026-12-18 · Android 身份治理数据备份往返保真（PR #109，§11 JVM）**　补全 §11 三端 parity 的
 > Android 侧：新增 `IdentityBackupRoundtripTest`（android/repos JVM）——§17 创建（模拟 web 创建的
 > subtype-only 锚点跨端恢复）→ §21 修正 other→phone → §22 补录 identifier → `exportGraph` →
 > 全新 DB `importGraph` → **三项治理结果逐一保真**（subtype 修正存活 / identifier 存活 /
