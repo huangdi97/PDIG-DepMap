@@ -1,3 +1,10 @@
+> **2026-12-18 · Android 身份治理数据备份往返保真（PR #109，§11 JVM）**　补全 §11 三端 parity 的
+> Android 侧：新增 `IdentityBackupRoundtripTest`（android/repos JVM）——§17 创建（模拟 web 创建的
+> subtype-only 锚点跨端恢复）→ §21 修正 other→phone → §22 补录 identifier → `exportGraph` →
+> 全新 DB `importGraph` → **三项治理结果逐一保真**（subtype 修正存活 / identifier 存活 /
+> kind gate 存活）。验证：本机 `:repos:test` BUILD SUCCESSFUL（27 测试全过，含 4 个身份治理
+> 测试）。PR #109 15/15 全绿（一次通过）。合并 `afb6c62c`。至此 §11 备份往返保真三端钉住：
+> web E2E-L18 / Android JVM / Harmony 已有 + iOS swift test。
 > **2026-12-18 · 遮蔽下身份对话框门控（PR #108）**　E2E-26 探针发现治理不一致：§21/§22 对话框
 > （修正身份类型/补录标识值）在遮蔽下没有门控——与「添加关系」对话框（disabled + masked note）
 > 的治理语义不一致，遮蔽模式下用户看不到明文却可以盲操作身份写路径。修法与「添加关系」一致：
