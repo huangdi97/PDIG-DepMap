@@ -1,3 +1,11 @@
+> **2026-12-18 · 遮蔽下身份对话框门控（PR #108）**　E2E-26 探针发现治理不一致：§21/§22 对话框
+> （修正身份类型/补录标识值）在遮蔽下没有门控——与「添加关系」对话框（disabled + masked note）
+> 的治理语义不一致，遮蔽模式下用户看不到明文却可以盲操作身份写路径。修法与「添加关系」一致：
+> `IdentitySubtypeDialog` / `IdentityIdentifierDialog` 加 `useMaskedGovernance` 门控（disabled +
+> title 遮蔽原因 + MaskedGovernanceNote）。E2E-26 新增 ⑤.5 段（遮蔽下打开修正对话框 → masked
+> note + 保存 disabled + title 遮蔽 + 无 canary 泄漏）。验证：privacy-security 5/5、全量
+> chromium **77/77**、身份治理 4 spec × 3 浏览器 **12/12**、web check 全绿（含产物门禁）。
+> PR #108 15/15 全绿（一次通过）。合并 `a53b173e`。
 > **2026-12-18 · 「改值 = 退役重建」合法路径旅程（PR #107，E2E-L19）**　补全 §22 性质 1 的完整故事：
 > E2E-L17 钉住了「已确认 identifier 不可变」（补录区不出现），但**唯一合法出路——退役重建**——在
 > UI 上的完整旅程此前未验证。E2E-L19 五段：① 创建 + identifier 已确认 → 补录区不出现（不可变
