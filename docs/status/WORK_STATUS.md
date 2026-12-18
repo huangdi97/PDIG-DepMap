@@ -1,3 +1,14 @@
+> **2026-12-17 · Android 身份治理写路径设备面验证（PR #102）**　收尾 PR #99 的状态缺口：写路径当时
+> 如实记「repo TESTED(JVM) / UI COMPILED」，缺设备 SQLite 执行面。新增 instrumented 测试
+> `IdentityGovernanceDeviceTest`（androidTest，AppContainer 真实单例 + 真实设备 SQLite，CI 模拟器
+> 腿 x86_64 真跑）：① **§21 设备面**——创建 phone+identifier 锚点 → setIdentitySubtype email →
+> identifier 原样保留 + revision 恰好 +1 → 往返 phone → raw 保真不丢值 + revision 再 +1；
+> ② **§22 性质 1 设备面**——已确认 identifier 不可变，就地改值 REJECT（"immutable"）且不落盘
+> 不 bump。边界如实：§22 正向 add 的设备面留待跨端恢复证据轮（Android 创建通路恒带 identifier，
+> null 态只能来自 web 创建数据经 .depmap 恢复进设备，与 Argon2id/容器链路同属设备桶）。
+> 验证：本机 `:app:compileProductionDebugAndroidTestKotlin` 编译通过；**CI Instrumented 腿
+> （x86_64 emulator）真跑全绿**。PR #102 15/15 全绿（一次通过）。合并 `e93ab140`。状态推进：
+> §21/§22 写路径设备 SQLite 执行面 **RUNTIME_VERIFIED（模拟器）**；真机执行面仍属设备桶。
 > **2026-12-17 · iOS XCUITest 腿 flake 定性（重跑绿）**　PR #101 轮记录的「存量红」经定性修正为
 > **flaky**：① 两次失败挂**不同用例**（privacy masks vs session-projection）；② **纯 docs 提交**
 > （ebc9f3c/51a6e34/b621587）同样失败——与代码无关；③ **main @ cb75d81 同 commit 重跑 → SUCCESS**
