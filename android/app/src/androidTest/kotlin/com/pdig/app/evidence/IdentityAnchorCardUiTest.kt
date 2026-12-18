@@ -1,0 +1,157 @@
+package com.pdig.app.evidence
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.navigation.compose.rememberNavController
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.pdig.app.data.AppContainer
+import com.pdig.app.data.ManualIdentityAnchorCreateRequest
+import com.pdig.app.platform.AndroidSqliteDriver
+import com.pdig.app.security.DatabaseKeyStore
+import com.pdig.app.ui.screens.NodeDetailScreen
+import com.pdig.app.ui.theme.PDIGTheme
+import com.pdig.core.domain.confirmedIdentityAnchorProfile
+import com.pdig.core.generated.IdentityAnchorSubtype
+import com.pdig.core.generated.NodeKind
+import com.pdig.core.schema.migrate
+import java.io.File
+import java.time.Instant
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * 身份锚点治理卡（NodeDetailScreen 内联卡，PR #99）的**模拟器 UI 行为证据**：
+ * §21 修正按钮（机器永不推断，用户显式选择，identifier 原样保留）与
+ * §22 补录输入（一次性 + immutable 警示）在真实 AppContainer 单例 + 设备 SQLite 上真跑。
+ *
+ * Compose 卡片位于长详情页中部：用 scrollUntil（root swipe + 节点探测）滚到可见。
+ */
+@RunWith(AndroidJUnit4::class)
+class IdentityAnchorCardUiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun ctx(): Context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /** 拆单例 + 删真实 DB 文件（SQLCipher 文件与 journal 一并），返回干净起点。 */
+    private fun resetReality(): Context {
+        val context = ctx()
+        AppContainer.reset()
+        File(context.filesDir, "pdig.db").delete()
+        context.deleteDatabase("pdig.db")
+        return context
+    }
+
+    /** 直写设备 SQLite：模拟 web 创建的 subtype-only 锚点（跨端恢复后的字节形态）。 */
+    private fun seedSubtypeOnlyAnchor(context: Context): String {
+        val own = AndroidSqliteDriver.open(File(context.filesDir, "pdig.db"), DatabaseKeyStore.passphrase(context))
+        migrate(own, Instant.now().toString())
+        val seedApp = AppContainer.forDriver(own)
+        val id = seedApp.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "未填号码的锚点",
+                identifierValue = "占位",
+            ),
+        ).node.id
+        val subtypeOnly =
+            """{"identity_anchor_profile":{"version":1,"subtype":"phone_number",""" +
+                """"verification_basis_type":"user_confirmed",""" +
+                """"confirmed_at":"2026-01-01T00:00:00.000Z",""" +
+                """"evidence_refs":["web:manual-entry"]}}"""
+        own.prepare("UPDATE nodes SET fields_json = ? WHERE id = ?").run(subtypeOnly, id)
+        own.close()
+        return id
+    }
+
+    private fun scrollUntil(matcher: androidx.compose.ui.test.SemanticsMatcher) {
+        var found = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        var swipes = 0
+        while (!found && swipes < 10) {
+            compose.onRoot().performTouchInput { swipeUp() }
+            compose.waitForIdle()
+            found = compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+            swipes++
+        }
+    }
+
+    @Test
+    fun identityCardSubtypeReconfirmationFlowOnDevice() {
+        val context = resetReality()
+        val app = AppContainer.get(context)
+        val id = app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "主号码",
+                identifierValue = "13900000000",
+            ),
+        ).node.id
+
+        compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), id) } }
+        compose.waitForIdle()
+        scrollUntil(hasText("身份类型：手机号").or(hasText("身份类型：邮箱")))
+        compose.onNodeWithText("身份类型：手机号").assertIsDisplayed()
+
+        // §21 UI：点击「改为邮箱」→ 卡片如实更新（refresh 重载）+ identifier 原样保留
+        scrollUntil(hasText("改为邮箱"))
+        compose.onNodeWithText("改为邮箱").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText("身份类型：邮箱")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("身份类型：邮箱").assertIsDisplayed()
+
+        val profile = confirmedIdentityAnchorProfile(
+            NodeKind.IDENTITY_ANCHOR,
+            app.nodes(includeArchived = true).single { it.id == id }.fieldsJson,
+        )
+        assertEquals(IdentityAnchorSubtype.EMAIL_ADDRESS, profile?.subtype)
+        assertEquals("13900000000", profile?.identifier?.value)
+        assertTrue(app.dependencies().isEmpty())
+    }
+
+    @Test
+    fun identityCardIdentifierAddFlowOnDevice() {
+        val context = resetReality()
+        val id = seedSubtypeOnlyAnchor(context)
+        val app = AppContainer.get(context)
+
+        compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), id) } }
+        compose.waitForIdle()
+        scrollUntil(hasText("身份类型：手机号"))
+        compose.onNodeWithText("身份类型：手机号").assertIsDisplayed()
+
+        // §22 UI：补录输入 + 确认 → 一次性（补录区随 identifier 确认而消失）
+        scrollUntil(hasText("确认补录"))
+        compose.onNodeWithText("号码", useUnmergedTree = true).performTextInput("13900000000")
+        compose.onNodeWithText("确认补录").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText("确认补录")).fetchSemanticsNodes().isEmpty()
+        }
+
+        val profile = confirmedIdentityAnchorProfile(
+            NodeKind.IDENTITY_ANCHOR,
+            app.nodes(includeArchived = true).single { it.id == id }.fieldsJson,
+        )
+        assertEquals("13900000000", profile?.identifier?.value)
+
+        // 再渲染：补录区不出现（identifier 已确认，一次性语义）
+        compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), id) } }
+        compose.waitForIdle()
+        scrollUntil(hasText("身份类型：手机号"))
+        compose.onNodeWithText("确认补录").assertDoesNotExist()
+    }
+}
