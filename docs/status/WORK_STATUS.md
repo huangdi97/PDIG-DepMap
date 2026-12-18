@@ -1,3 +1,10 @@
+> **2026-12-17 · iOS XCUITest 腿 flake 定性（重跑绿）**　PR #101 轮记录的「存量红」经定性修正为
+> **flaky**：① 两次失败挂**不同用例**（privacy masks vs session-projection）；② **纯 docs 提交**
+> （ebc9f3c/51a6e34/b621587）同样失败——与代码无关；③ **main @ cb75d81 同 commit 重跑 → SUCCESS**
+> （run 50141684891，fail → rerun 绿完成瞬态判据）。定性：XCUITest 模拟器 UI 自动化时序敏感的
+> flaky 套件（iPad 腿高发），非代码回归；回溯性确认 PR #101 的合并判断正确（其真实验证 =
+> iOS core 腿 swift test，全绿）。该腿后续仍会偶发瞬态失败，按既定协议 `gh run rerun --failed`
+> 处理；若单用例开始稳定失败再升级为定性轮。
 > **2026-12-17 · iOS 身份治理写路径对齐（PR #101，spec §21/§22）**　三端收口的最后一端。实现与
 > web/Android/Harmony 同款纪律：**GraphRepository.setIdentitySubtype**（§21：kind/词表 gate →
 > identifier 原样保留 raw 保真 → 写后 confirmedIdentityAnchorProfile re-decode fail-closed →
