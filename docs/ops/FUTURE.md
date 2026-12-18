@@ -21,6 +21,12 @@
 - 商户 alias 社区贡献
 - 更完善的 Entity Resolution
 
+- 身份治理写路径的各端 UI 层产品轮（Android 详情卡已 COMPILED 待证据轮；iOS/Harmony
+  详情写入口待产品 UI 建设——repo 层三端已收口，见 NATIVE_PARITY_MATRIX §21/§22 行）
+- findings lens 对齐（各端生产 findings 的 capability/criticality 范围目前是各自产品
+  lens：web 全 capability required-only、Android/iOS 恢复域——对齐需产品决策，SOF 内核
+  已在 §4.1.1 冻结供各端调用方采用）
+
 明确不默认进入：
 
 - LLM

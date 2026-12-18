@@ -1,9 +1,20 @@
 > **2026-12-16 · findings-sof 内核 parity（§4.1.1）**　`computeSingleSourceKeys` 进入 Canonical
 > （spec §4.1.1 冻结 + 7 条 conformance fixtures，manifest 161 → 168），三端口径实现：
 
-| 范围                                       | Android                     | HarmonyOS                                  | iOS                                  |
-| ------------------------------------------ | --------------------------- | ------------------------------------------ | ------------------------------------ |
-| findings-sof 7 例（SOF 路径多重性 kernel） | CONFORMANCE_PASS（168/168） | CONFORMANCE_PASS（host 166/168，2 设备桶） | IMPLEMENTED（源码已提交，CI 复现待） |
+| 范围                                       | Android                     | HarmonyOS                                  | iOS                                                    |
+| ------------------------------------------ | --------------------------- | ------------------------------------------ | ------------------------------------------------------ |
+| findings-sof 7 例（SOF 路径多重性 kernel） | CONFORMANCE_PASS（168/168） | CONFORMANCE_PASS（host 166/168，2 设备桶） | CONFORMANCE_PASS（swift test 于 #101 iOS core 腿真跑） |
+
+> **2026-12-17 · 身份治理写路径三端收口（§21/§22）**　spec identity-anchor-subtype-v1 §21（subtype
+> 重确认）/ §22（identifier 补录 add path）三端口径实现与验证状态。唯一不变式三端同守：
+> **已确认 identifier 永不就地改值（改值 = 退役重建）**；两写路径均 fail-closed（写后 governed
+> decoder 复验，不认可不落盘）+ graphRevision 恰好一次。
+
+| 范围                                             | web (PR #97/#98)                                     | Android (PR #99/#102/#104)                                          | Harmony (PR #100)                            | iOS (PR #101)                            |
+| ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------- |
+| §21 subtype 重确认（identifier 保真/往返）       | RUNTIME_VERIFIED（E2E-L16，chromium/firefox/webkit） | RUNTIME_VERIFIED（模拟器 instrumented + JVM）                       | TESTED（host ArkTS 239/239）                 | TESTED（XCTest，swift test macOS 真跑）  |
+| §22 identifier 补录 add path（一次性/immutable） | RUNTIME_VERIFIED（E2E-L17）                          | RUNTIME_VERIFIED（模拟器：正向 add + immutable REJECT；JVM 同语义） | TESTED（host ArkTS：add + immutable REJECT） | TESTED（XCTest：add + immutable REJECT） |
+| §21/§22 UI 层（详情页修正/补录入口）             | RUNTIME_VERIFIED（E2E）                              | COMPILED（Compose 按钮已并入，模拟器 UI 行为证据待）                | 未接入（生产 UI 面未建成）                   | 未接入（pilot 读模型，写入口待产品轮）   |
 
 # NATIVE_PARITY_MATRIX.md
 
