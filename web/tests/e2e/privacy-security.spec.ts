@@ -266,6 +266,25 @@ test('E2E-26 遮蔽：Select 选项 / 属性 / 每屏都不渲染原值，治理
   await expect(page.getByTestId('search-masked')).toBeVisible()
   await expectNoCanary(page, overlay)
 
+  // ⑤.5 身份治理对话框：遮蔽下写动作被门控（与「添加关系」一致），identifier 不泄漏
+  await page.keyboard.press('Escape')
+  await openNav(page, '基础设施')
+  await page.locator('.table-row', { hasText: '身份锚点' }).first().click()
+  await expect(page.getByTestId('node-detail')).toBeVisible()
+  await page
+    .getByTestId('identity-edit-entry')
+    .getByRole('button', { name: '修正身份类型' })
+    .click()
+  const identityDialog = page.getByRole('dialog')
+  await expect(identityDialog).toBeVisible()
+  await expect(identityDialog.getByTestId('masked-governance-note')).toBeVisible()
+  const saveSubtype = identityDialog.getByRole('button', { name: '保存' })
+  await expect(saveSubtype).toBeDisabled()
+  await expect(saveSubtype).toHaveAttribute('title', /遮蔽/)
+  await expectNoCanary(page, identityDialog)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
   // ⑥ 解除遮蔽后同一批对象重新可见（证明差异只来自遮蔽，不是数据丢了）
   await page.keyboard.press('Escape')
   await openNav(page, '我')
