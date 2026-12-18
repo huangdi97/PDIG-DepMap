@@ -1,3 +1,15 @@
+> **2026-12-18 · Android 身份锚点卡 UI 行为证据（PR #105）**　收尾 PR #99 的最后一格：身份锚点治理卡
+> （NodeDetailScreen 内联卡）从 COMPILED 推进到 **RUNTIME_VERIFIED（模拟器）**。新增
+> `IdentityAnchorCardUiTest`（androidTest，createComposeRule + 真实 AppContainer 单例 + 真实
+> NodeDetailScreen 渲染）：① **§21 UI 行为**——断言「身份类型：手机号」→ 点「改为邮箱」→ 卡片
+> 如实更新为「身份类型：邮箱」→ repo 回读 subtype=email + **identifier 原样保留** + 无依赖自动
+> 产生；② **§22 UI 行为**——直写设备 SQLite seed subtype-only 锚点（模拟 web 创建数据跨端恢复，
+> `AppContainer.reset()` + 独立 driver 直写 + `get()` 重开同文件）→ 补录输入 + 确认 → 补录区
+> 消失（一次性语义）→ repo 回读 identifier 已确认 + 再渲染断言补录区不出现。技术：长详情页
+> scrollUntil（root swipe + 节点探测）；本地 Kotlin 增量编译缓存跨盘符问题用
+> `-Pkotlin.incremental=false` 绕过（CI Ubuntu 无此问题）。PR #105 15/15 全绿（一次通过，
+> Instrumented + UI contract 模拟器腿真跑新测试）。合并 `bd510297`。状态推进：**Android 身份
+> 治理全链路（repo + UI）RUNTIME_VERIFIED（模拟器）**；真机执行面仍属设备桶。
 > **2026-12-18 · §22 正向 add 的 Android 设备面（PR #104）**　收尾 PR #102 的显式边界：Android 创建
 > 通路恒带 identifier，null 态只能来自 web 创建数据。本轮用 `AppContainer.forDriver` 测试工厂 +
 > 直写设备 SQLite（按跨端恢复后的字节形态写入无 identifier 块的 subtype-only profile），在真实
