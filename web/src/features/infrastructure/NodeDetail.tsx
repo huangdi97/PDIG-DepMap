@@ -1034,6 +1034,7 @@ function IdentityIdentifierDialog({
   onClose: () => void
 }): ReactNode {
   const { runCommand } = useRuntime()
+  const { masked: maskedForGovernance, reason: maskedReason } = useMaskedGovernance()
   const [value, setValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -1059,7 +1060,12 @@ function IdentityIdentifierDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             取消
           </Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+          <Button
+            variant="primary"
+            onClick={() => void submit()}
+            disabled={busy || maskedForGovernance}
+            title={maskedForGovernance ? (maskedReason ?? undefined) : undefined}
+          >
             {busy ? '正在保存…' : '确认补录'}
           </Button>
         </>
@@ -1070,6 +1076,7 @@ function IdentityIdentifierDialog({
         value={value}
         onChange={(event) => setValue(event.target.value)}
       />
+      <MaskedGovernanceNote reason={maskedReason} />
       <p className="form-note">
         这是独立确认（§14）：确认后标识值不可就地修改；如需更正，请退役此锚点并重建。
       </p>
@@ -1097,6 +1104,7 @@ function IdentitySubtypeDialog({
   onClose: () => void
 }): ReactNode {
   const { runCommand } = useRuntime()
+  const { masked: maskedForGovernance, reason: maskedReason } = useMaskedGovernance()
   const [subtype, setSubtype] = useState(current ?? subtypes[0] ?? 'other_identity')
   const [busy, setBusy] = useState(false)
 
@@ -1116,12 +1124,18 @@ function IdentitySubtypeDialog({
           <Button variant="ghost" onClick={onClose} disabled={busy}>
             取消
           </Button>
-          <Button variant="primary" onClick={() => void submit()} disabled={busy}>
+          <Button
+            variant="primary"
+            onClick={() => void submit()}
+            disabled={busy || maskedForGovernance}
+            title={maskedForGovernance ? (maskedReason ?? undefined) : undefined}
+          >
             {busy ? '正在保存…' : '保存'}
           </Button>
         </>
       }
     >
+      <MaskedGovernanceNote reason={maskedReason} />
       <Select
         label="身份类型"
         value={subtype}
