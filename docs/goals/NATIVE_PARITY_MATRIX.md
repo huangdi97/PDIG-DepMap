@@ -14,7 +14,7 @@
 | ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------- |
 | §21 subtype 重确认（identifier 保真/往返）       | RUNTIME_VERIFIED（E2E-L16，chromium/firefox/webkit） | RUNTIME_VERIFIED（模拟器 instrumented + JVM）                       | TESTED（host ArkTS 239/239）                 | TESTED（XCTest，swift test macOS 真跑）  |
 | §22 identifier 补录 add path（一次性/immutable） | RUNTIME_VERIFIED（E2E-L17）                          | RUNTIME_VERIFIED（模拟器：正向 add + immutable REJECT；JVM 同语义） | TESTED（host ArkTS：add + immutable REJECT） | TESTED（XCTest：add + immutable REJECT） |
-| §21/§22 UI 层（详情页修正/补录入口）             | RUNTIME_VERIFIED（E2E）                              | COMPILED（Compose 按钮已并入，模拟器 UI 行为证据待）                | 未接入（生产 UI 面未建成）                   | 未接入（pilot 读模型，写入口待产品轮）   |
+| §21/§22 UI 层（详情页修正/补录入口）             | RUNTIME_VERIFIED（E2E）                              | RUNTIME_VERIFIED（模拟器 Compose UI 测试，PR #105）                 | 未接入（生产 UI 面未建成）                   | 未接入（pilot 读模型，写入口待产品轮）   |
 
 # NATIVE_PARITY_MATRIX.md
 
