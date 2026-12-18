@@ -1,3 +1,14 @@
+> **2026-12-18 · vitest 5 升级 + 全树 audit 清零（PR #103，里程碑收口轮抓获）**　三端身份治理收口后
+> 按 §25 跑里程碑 `check:full`——**deps gate 真实失败**：全树 audit 6 high/critical。定性：全部在
+> dev 工具链（`--omit=dev` = 0 证实）；vitest 3 链从 DEPENDENCY_POLICY 已登记的 moderate **升级为
+> critical**（tinypool RCE，GHSA-5gmw-xhrv-c9v3 / GHSA-85c8-ppgw-ccpr）。按规则 5 预留的
+> 「vitest 5 计划性升级轮」当轮完成：core vitest/@vitest/coverage-v8 3.2.7 → **5.1.2**（成对解
+> ERESOLVE）；web vitest → 5.1.2 + **vite 7.3.7 → 7.3.8**（dev server RCE patch）；非破坏性
+> audit fix 清 brace-expansion/cross-spawn/source-map-js/semver；DEPENDENCY_POLICY 表+规则 4/5/6
+> 同步。验证：**core check:full 全绿（全树 audit 0）**；vitest 5 零破坏——core 47 文件/**537 测试**
+> 全过、web 6 文件/**49 测试**全过、web check 全绿。PR #103 15/15 全绿（phone@1.0 evidence 一腿
+> Maven 429 限流抖动，重跑通过）。合并 `14977320`。里程碑口径：本轮（PR #90–#103）的
+> 身份治理三端收口 + SOF 内核 Canonical 化在 check:full 口径下验证通过。
 > **2026-12-17 · Android 身份治理写路径设备面验证（PR #102）**　收尾 PR #99 的状态缺口：写路径当时
 > 如实记「repo TESTED(JVM) / UI COMPILED」，缺设备 SQLite 执行面。新增 instrumented 测试
 > `IdentityGovernanceDeviceTest`（androidTest，AppContainer 真实单例 + 真实设备 SQLite，CI 模拟器

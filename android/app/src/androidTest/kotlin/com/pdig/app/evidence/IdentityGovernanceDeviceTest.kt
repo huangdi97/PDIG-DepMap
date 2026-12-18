@@ -1,6 +1,9 @@
 package com.pdig.app.evidence
 
 import android.content.Context
+import com.pdig.app.platform.AndroidSqliteDriver
+import com.pdig.app.security.DatabaseKeyStore
+import com.pdig.core.schema.migrate
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pdig.app.data.AppContainer
@@ -55,6 +58,52 @@ class IdentityGovernanceDeviceTest {
         assertEquals(IdentityAnchorSubtype.PHONE_NUMBER, roundTrip.subtype)
         assertEquals("13900000000", roundTrip.identifier?.value)
         assertEquals(app.graphRevision(), baseline + 2)
+    }
+
+    @Test
+    fun identifierAddPathOnDeviceForWebCreatedSubtypeOnlyAnchor() {
+        val context = ctx()
+        val dbFile = java.io.File(context.filesDir, "pdig-identity-addpath-test.db")
+            .apply { if (exists()) delete() }
+        val driver = AndroidSqliteDriver.open(dbFile, DatabaseKeyStore.passphrase(context))
+        migrate(driver, "2026-01-01T00:00:00.000Z")
+        val app = AppContainer.forDriver(driver)
+        try {
+            val id = app.createManualIdentityAnchor(
+                ManualIdentityAnchorCreateRequest(
+                    subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                    name = "跨端 subtype-only 锚点",
+                    identifierValue = "占位",
+                ),
+            ).node.id
+            // 模拟 web 创建的「subtype-only」锚点（跨端恢复可达）：直接写无 identifier 块
+            // 的 profile（web 的 identifier 可选，留空 = 暂未记录）。
+            val subtypeOnly =
+                """{"identity_anchor_profile":{"version":1,"subtype":"phone_number",""" +
+                    """"verification_basis_type":"user_confirmed",""" +
+                    """"confirmed_at":"2026-01-01T00:00:00.000Z",""" +
+                    """"evidence_refs":["web:manual-entry"]}}"""
+            driver.prepare("UPDATE nodes SET fields_json = ? WHERE id = ?").run(subtypeOnly, id)
+            val baseline = app.graphRevision()
+
+            // §22 add path：null → confirmed（trim 生效），revision 恰好一次
+            app.setIdentityIdentifier(id, " 13900000000 ")
+            val after = profileOf(app, id)!!
+            assertEquals("13900000000", after.identifier?.value)
+            assertEquals(app.graphRevision(), baseline + 1)
+
+            // §22 性质 1：已确认 identifier 不可变 —— 再次补录 REJECT 且不落盘不 bump
+            val error = runCatching {
+                app.setIdentityIdentifier(id, "13911111111")
+            }.exceptionOrNull()
+            assertTrue(error != null && error.message!!.contains("immutable"))
+            val unchanged = profileOf(app, id)!!
+            assertEquals("13900000000", unchanged.identifier?.value)
+            assertEquals(app.graphRevision(), baseline + 1)
+        } finally {
+            driver.close()
+            dbFile.delete()
+        }
     }
 
     @Test
