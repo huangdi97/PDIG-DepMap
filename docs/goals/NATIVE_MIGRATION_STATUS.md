@@ -1,3 +1,11 @@
+> **2026-12-25 · Harmony 构建根目录统一（迁移遗留假 PASS 修复）**　迁移提交 `03ed1cb9` 只改了读取器
+> `run-conformance-host.mjs`，构建器 `build-ascii-mirror.mjs` 仍写家目录 → 本机复现假 PASS（读到迁移
+> 遗留的旧 `test_result.txt`，而新鲜构建落在另一根目录）。新增 `tools/harmony/build-root.mjs` 统一
+> 五个脚本的根目录解析（环境变量 → 纯 ASCII 仓库内 `pdig-harmony-build/` → 非 ASCII 回退家目录），
+> 读取器构建前删旧结果并显式把根目录传给子构建器；新增 `build-root.test.mjs`（5 例）接入 CI
+> `harmony-static`。全新仓库内镜像实跑：**HARMONY_CONFORMANCE_HOST=PASS**（239/239，canonical
+> 166/168，2 条设备桶）。详见 WORK_STATUS。
+>
 > **2026-12-16 · findings-sof 内核 parity（§4.1.1）**　`computeSingleSourceKeys`（SOF 路径多重性：
 > retired 非路径 / 组不豁免 / criticality 不参与 / capability 独立计数）按 spec-first 全流程进入 Canonical：
 > spec §4.1.1 冻结 → core 纯函数 + 6 单测 → conformance `findings-sof` 7 例（manifest **161 → 168**，

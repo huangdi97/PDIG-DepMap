@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addNode, createVault, openNav, openNode } from './helpers.ts'
+import { addNode, createVault, currentMonthDate, openNav, openNode } from './helpers.ts'
 import { runImport, wechatBill } from './import-helpers.ts'
 
 test.use({ permissions: ['notifications'] })
@@ -54,7 +54,7 @@ test('E2E-L6 互动面扩展', async ({ page }) => {
     await page.getByRole('button', { name: '添加日程' }).click()
     const dialog = page.getByRole('dialog')
     await dialog.getByLabel('对象（示例标签）').fill(' probes 号 ')
-    await dialog.getByLabel('到期日').fill('2026-12-20')
+    await dialog.getByLabel('到期日').fill(currentMonthDate())
     await dialog.getByRole('button', { name: '保存日程' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     const agendaText = await page.getByTestId('lab-agenda-view').innerText()

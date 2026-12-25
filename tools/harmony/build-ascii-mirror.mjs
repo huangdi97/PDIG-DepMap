@@ -11,17 +11,16 @@
 //   node tools/harmony/build-ascii-mirror.mjs            # 镜像 + assembleHap
 //   node tools/harmony/build-ascii-mirror.mjs --clean    # 先清空镜像目录
 //
-// 镜像目录可用 PDIG_HARMONY_BUILD_ROOT 覆盖（默认 <用户主目录>/pdig-harmony-build，
-// 由 os.homedir() 推导；此处刻意不写任何真实机器路径）。
+// 镜像目录统一由 build-root.mjs 解析（默认：仓库路径纯 ASCII 时放仓库内
+// pdig-harmony-build/，否则回退用户主目录；PDIG_HARMONY_BUILD_ROOT 可覆盖）。
 import { existsSync, mkdirSync, rmSync, readdirSync, statSync, copyFileSync, readFileSync, writeFileSync, symlinkSync, lstatSync } from 'node:fs'
-import { join, posix } from 'node:path'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { homedir } from 'node:os'
+import { resolveHarmonyBuildRoot } from './build-root.mjs'
 
 const REPO = process.cwd()
 const SRC = join(REPO, 'harmony')
-const BUILD_ROOT = process.env.PDIG_HARMONY_BUILD_ROOT?.trim() ||
-  posix.join(homedir().replace(/\\/g, '/'), 'pdig-harmony-build')
+const BUILD_ROOT = resolveHarmonyBuildRoot(REPO)
 const MIRROR = join(BUILD_ROOT, 'harmony')
 
 // 仓库不保存本机绝对路径：DevEco 安装位置必须由环境变量提供。
