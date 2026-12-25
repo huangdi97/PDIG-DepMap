@@ -1,3 +1,11 @@
+> **2026-12-26 · 归档状态与「退役重建」在备份往返中的双端保真（Web E2E-L22 / Android JVM）**　
+> 补全 §11 备份往返对 §22 性质 1 / §23 性质 4 的覆盖：归档旧锚点 → 重建新锚点 → 导出 .depmap →
+> 删除本地 → 恢复后，旧锚点仍为已归档（不复活）、identifier 原值保真、§23 归档排除语义仍成立。
+> **Web**：新增 `identity-archive-roundtrip.spec.ts`（E2E-L22），三引擎 **3/3 PASSED**
+> （chromium 系统 Chrome channel、firefox、webkit）；**Android**：`NodeArchiveTest` 新增
+> `archivedStateSurvivesGraphExportImport`（exportGraph → importGraph 到全新 DB），
+> `:repos:test --tests NodeArchiveTest` **2/2 PASSED**。无产品代码改动。
+>
 > **2026-12-25 · Android §23 × §21/§22 联动 Compose UI 证据（8/8）**　与 Web E2E-L21 对称，
 > `IdentityAnchorCardUiTest` 新增 `identityDuplicateAppearsAfterIdentifierAddOnDevice`（§22 补录前无候选、
 > 补录后候选出现且披露「系统不会自动合并」）与 `identityDuplicateRecomputesAfterSubtypeReconfirmOnDevice`

@@ -7,6 +7,8 @@ import com.pdig.core.domain.findIdentityDuplicates
 import com.pdig.core.generated.IdentityAnchorSubtype
 import com.pdig.core.generated.NodeKind
 import com.pdig.core.schema.migrate
+import com.pdig.core.serialize.exportGraph
+import com.pdig.core.serialize.importGraph
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -81,6 +83,68 @@ class NodeArchiveTest {
             assertEquals(listOf("旧主号"), findIdentityDuplicates(fresh, activeAgain).map { it.name })
         } finally {
             db.close()
+        }
+    }
+
+    /**
+     * §11 备份往返 + §22 性质 1 / §23 性质 4：归档状态经 exportGraph/importGraph 保真，
+     * 旧锚点不复活、identifier 原值保真、归档排除在恢复后仍成立。
+     */
+    @Test
+    fun archivedStateSurvivesGraphExportImport() {
+        val sourceDb = JdbcSqliteDriver(":memory:")
+        try {
+            migrate(sourceDb, "2026-01-01T00:00:00.000Z")
+            lateinit var sourceProposals: ProposalRepository
+            val source = GraphRepository(sourceDb) { sourceProposals.pendingProposals() }
+            sourceProposals = ProposalRepository(sourceDb, source)
+
+            val old = source.createManualIdentityAnchor(
+                ManualIdentityAnchorCreateRequest(
+                    subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                    name = "旧主号",
+                    identifierValue = "138 0000 0000",
+                ),
+            ).node.id
+            source.setNodeArchived(old, true)
+            val fresh = source.createManualIdentityAnchor(
+                ManualIdentityAnchorCreateRequest(
+                    subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                    name = "新主号",
+                    identifierValue = "13800000000",
+                ),
+            ).node.id
+            val exported = exportGraph(sourceDb).payloadJson
+
+            val targetDb = JdbcSqliteDriver(":memory:")
+            try {
+                migrate(targetDb, "2026-01-01T00:00:00.000Z")
+                lateinit var targetProposals: ProposalRepository
+                val target = GraphRepository(targetDb) { targetProposals.pendingProposals() }
+                targetProposals = ProposalRepository(targetDb, target)
+                importGraph(targetDb, exported)
+
+                assertEquals(2, target.nodes(includeArchived = true).size)
+                assertEquals(1, target.nodes(includeArchived = false).size)
+                assertEquals(fresh, target.nodes(includeArchived = false).single().id)
+                val restoredOld = target.nodes(includeArchived = true).single { it.id == old }
+                assertTrue(restoredOld.archived)
+                assertEquals(
+                    "138 0000 0000",
+                    confirmedIdentityAnchorProfile(
+                        NodeKind.IDENTITY_ANCHOR,
+                        restoredOld.fieldsJson,
+                    )?.identifier?.value,
+                )
+                val all = target.nodes(includeArchived = true).map {
+                    IdentityDuplicateNode(it.id, it.name, it.kind, it.archived, it.fieldsJson)
+                }
+                assertEquals(emptyList(), findIdentityDuplicates(all.single { it.id == fresh }, all))
+            } finally {
+                targetDb.close()
+            }
+        } finally {
+            sourceDb.close()
         }
     }
 }
