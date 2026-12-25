@@ -363,6 +363,11 @@ export interface NodeDetailProjection {
   changeBoundary: string | null
   /** 受治理 IdentityAnchorProfile（未确认时为 null，不是"默认 phone"）。 */
   identityProfile: IdentityAnchorProfile | null
+  /**
+   * 与当前锚点「可能重复」的其他活跃身份锚点（spec §23：同 subtype + 同比较键）。
+   * 只读审查投影 —— 不合并、不退役、不 bump revision；UI 必须披露「系统不会自动合并」。
+   */
+  identityDuplicates: Array<{ id: string; name: string }>
   /** 当前有效的地区事实（已确认且在有效期内）。 */
   regionFacts: RegionFact[]
   /** 受治理的维护资料；version=null 表示未记录（≠ 0 / 免费 / 无需维护）。 */

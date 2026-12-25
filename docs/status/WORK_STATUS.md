@@ -1,3 +1,25 @@
+> **2026-12-25 · 身份标识重复候选审查（§23，Web + Android，review not merge）**　落实
+> `spec/proposals/identity-anchor-subtype-v1.md` §23 / IAS-08：重复标识只创建人工复核，不静默合并。
+> 先冻结 spec §23（保守比较键：phone 仅去排版分隔符 `[空白,-,(,),.]`，不推断国家码/拨号上下文；
+> email 按最后一个 `@` 拆分、local part 区分大小写、domain 小写；`other_identity` / 无已确认
+> identifier / 裸 `fields.subtype` 均不参与；已归档排除；同名按 id 确定性排序；纯只读，不落盘比较键、
+> 不 bump graphRevision），再双端实现。
+> **Core TS**：`core/src/domain/identity-duplicates.ts`（`identityComparisonKey` /
+> `findIdentityDuplicates`）+ 11 例单测；`core npm run check` 全绿。
+> **Web**：worker `NodeDetailProjection.identityDuplicates` 只读投影、`NodeDetail.tsx` 审查提示
+> （披露「系统不会自动合并」、候选经 `Sensitive` 渲染并支持跳转）、E2E-L20
+> `identity-duplicate-review.spec.ts`（含双向审查、不静默合并、email 大小写边界、归档后候选消失）；
+> E2E-L20 三引擎通过（chromium 用系统 Chrome channel、firefox、webkit），
+> `web npm run check` 全绿（含 `website/app` 产物同步门禁）。
+> **Android**：`android/core` 新增同语义纯 Kotlin `IdentityDuplicates.kt` + 9 例 JVM 单测
+> （`:core:test` 9/9 PASSED）；`NodeDetailScreen` / `NodeDetailSnapshot` 接入 §23 只读审查卡，
+> `IdentityAnchorCardUiTest` 新增 `identityCardDuplicateReviewIsReadOnlyOnDevice`
+> 断言不合并、不改写原始值、graphRevision 不变；`:app:compileProductionDebugKotlin` /
+> `:app:compilePreviewDebugKotlin` / `:app:compileProductionDebugAndroidTestKotlin` 全通过。
+> **状态如实声明**：Android core = TESTED；Android UI 证据 = COMPILED（本机无 adb 设备，
+> instrumented 测试尚未 DEVICE_VERIFIED）；Web = RUNTIME_VERIFIED。
+> 本轮聚焦 Web + Android，未改 iOS / Harmony。
+>
 > **2026-12-18 · 本地环境收拢：仓库迁移至 E:\AI\PDIG 并三链验证**　按「本地环境收拢到纯 ASCII 路径」决策，
 > 整库由 `E:\AI\号卡管理` 复制至 **`E:\AI\PDIG`**（robocopy /E，git 状态健康、HEAD 与 origin/main 对齐
 > `048669ad`）。迁移验证三链全绿：**core `npm run check`**——537/537 测试 + format/lint/typecheck +

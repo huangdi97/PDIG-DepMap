@@ -264,6 +264,31 @@ export function NodeDetail({ nodeId }: { nodeId: string }): ReactNode {
             ) : null}
           </div>
         ) : null}
+        {detail.identityDuplicates.length > 0 ? (
+          <div className="alert alert-warn" role="alert" data-testid="identity-duplicate-review">
+            <strong>可能重复的身份锚点</strong>
+            <p>
+              以下对象的已确认标识与当前对象比较键一致（同类型，仅忽略排版差异）。
+              系统不会自动合并，也不会改写任何一方的标识值 —— 请核对是否为同一个
+              {detail.identityProfile?.subtype === 'email_address' ? '邮箱' : '号码'}；
+              若确认多余，可归档其中一个（改值请走「退役重建」）。
+            </p>
+            <ul className="material-list">
+              {detail.identityDuplicates.map((duplicate) => (
+                <li key={duplicate.id}>
+                  <button
+                    type="button"
+                    className="text-btn"
+                    data-testid="identity-duplicate-link"
+                    onClick={() => navigate(`/infrastructure/${duplicate.id}`)}
+                  >
+                    <Sensitive value={duplicate.name} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       {identifierAddOpen && detail.node.kind === 'identity_anchor' ? (
