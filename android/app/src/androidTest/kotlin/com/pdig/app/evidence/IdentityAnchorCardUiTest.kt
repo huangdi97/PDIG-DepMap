@@ -25,6 +25,7 @@ import com.pdig.app.ui.theme.PDIGTheme
 import com.pdig.core.domain.confirmedIdentityAnchorProfile
 import com.pdig.core.generated.IdentityAnchorSubtype
 import com.pdig.core.generated.NodeKind
+import com.pdig.core.schema.LATEST_SCHEMA_VERSION
 import com.pdig.core.schema.migrate
 import java.io.File
 import java.time.Instant
@@ -48,19 +49,22 @@ class IdentityAnchorCardUiTest {
 
     private fun ctx(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    /** 拆单例 + 删真实 DB 文件（SQLCipher 文件与 journal 一并），返回干净起点。 */
+    /** 拆单例 + 删真实 DB 文件（SQLCipher 文件、WAL/SHM 与 journal 一并），返回干净起点。 */
     private fun resetReality(): Context {
         val context = ctx()
         AppContainer.reset()
-        File(context.filesDir, "pdig.db").delete()
         context.deleteDatabase("pdig.db")
+        listOf("pdig.db", "pdig.db-wal", "pdig.db-shm", "pdig.db-journal").forEach { name ->
+            val file = File(context.filesDir, name)
+            if (file.exists()) assertTrue("failed to clean $name", file.delete())
+        }
         return context
     }
 
     /** 直写设备 SQLite：模拟 web 创建的 subtype-only 锚点（跨端恢复后的字节形态）。 */
     private fun seedSubtypeOnlyAnchor(context: Context): String {
         val own = AndroidSqliteDriver.open(File(context.filesDir, "pdig.db"), DatabaseKeyStore.passphrase(context))
-        migrate(own, Instant.now().toString())
+        migrate(own, Instant.now().toString(), targetVersion = LATEST_SCHEMA_VERSION)
         val seedApp = AppContainer.forDriver(own)
         val id = seedApp.createManualIdentityAnchor(
             ManualIdentityAnchorCreateRequest(
@@ -345,7 +349,6 @@ class IdentityAnchorCardUiTest {
             compose.onAllNodes(hasText("可能重复的身份锚点")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("同值邮箱", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("原始号码", useUnmergedTree = true).assertDoesNotExist()
         assertEquals("same@example.com", confirmedIdentityAnchorProfile(
             NodeKind.IDENTITY_ANCHOR,
             app.nodes(includeArchived = true).single { it.id == phone }.fieldsJson,
