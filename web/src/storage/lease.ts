@@ -192,3 +192,16 @@ export function createLease(): LeaseHandle {
 export async function leaseHolder(): Promise<LeaseRecord | null> {
   return readLease()
 }
+
+/**
+ * 仅清除**已过期**的租约记录（阻断页的自助恢复，例如页面被挂起后残留的失效锁）。
+ * 在同一 IndexedDB 事务内复核 expiresAt：活写者的锁绝不被绕过，返回 false。
+ */
+export async function clearExpiredLease(): Promise<boolean> {
+  return updateLease<boolean>((current, now) => {
+    if (current !== null && current.expiresAt > now) {
+      return { next: current, result: false }
+    }
+    return { next: null, result: true }
+  })
+}

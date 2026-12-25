@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { claimFor, heartbeatFor, readLeaseRecord, releaseAny, releaseFor } from './lease-harness.ts'
+import { clearExpiredLease } from '../../src/storage/lease.ts'
+import { updateLease } from '../../src/storage/indexed-db.ts'
 
 beforeEach(async () => {
   await releaseAny()
@@ -37,5 +39,27 @@ describe('session lease', () => {
     const record = await readLeaseRecord()
     expect(record).not.toBeNull()
     expect((record?.expiresAt ?? 0) > Date.now()).toBe(true)
+  })
+
+  it('clearExpiredLease never removes a live writer lease', async () => {
+    expect(await claimFor('owner-a')).toBe('acquired')
+    expect(await clearExpiredLease()).toBe(false)
+    expect((await readLeaseRecord())?.ownerId).toBe('owner-a')
+  })
+
+  it('clearExpiredLease removes only an expired lease', async () => {
+    const now = Date.now()
+    await updateLease(() => ({
+      next: {
+        id: 'lease',
+        ownerId: 'owner-stale',
+        epoch: 1,
+        expiresAt: now - 1000,
+        updatedAt: new Date(now - 7000).toISOString(),
+      },
+      result: null,
+    }))
+    expect(await clearExpiredLease()).toBe(true)
+    expect(await readLeaseRecord()).toBeNull()
   })
 })

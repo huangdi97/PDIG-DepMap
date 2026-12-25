@@ -17,6 +17,8 @@ import { ImportView } from '../features/import/ImportView.tsx'
 import { MeView } from '../features/settings/MeView.tsx'
 import { LabProvider } from '../lab/store.tsx'
 import { LabAgendaView, LabBillingView, LabTrashView } from '../lab/LabPages.tsx'
+import { clearExpiredLease, leaseHolder } from '../storage/lease.ts'
+import type { LeaseRecord } from '../storage/indexed-db.ts'
 
 export function App(): ReactNode {
   const { status, booting, dataError } = useRuntime()
@@ -52,21 +54,7 @@ export function App(): ReactNode {
   }
 
   if (status.lifecycle === 'lease_denied') {
-    return (
-      <div className="boot boot-error" role="alert" data-testid="lease-blocked">
-        <h1>PDIG 已在另一个标签页中打开</h1>
-        <p>
-          为避免两个标签页互相覆盖，这里保持只读阻断。请切换到已打开的那个标签页，或关闭它后重新加载。
-        </p>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => window.location.reload()}
-        >
-          重新检查
-        </button>
-      </div>
-    )
+    return <LeaseBlocked />
   }
 
   if (status.lifecycle === 'no_vault') {
@@ -132,5 +120,64 @@ function Workspace(): ReactNode {
         <ToastHost />
       </AppShell>
     </LabProvider>
+  )
+}
+
+/** 只读诊断 + 失效租约自助恢复：绝不绕过活写者的单写者围栏。 */
+function LeaseBlocked(): ReactNode {
+  const [lease, setLease] = useState<LeaseRecord | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  const [clearing, setClearing] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    const read = async (): Promise<void> => {
+      const record = await leaseHolder()
+      if (active) {
+        setLease(record)
+        setNow(Date.now())
+      }
+    }
+    void read()
+    const timer = setInterval(() => void read(), 1000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
+  }, [])
+
+  const updatedAgo = lease ? Math.max(0, Math.round((now - Date.parse(lease.updatedAt)) / 1000)) : 0
+  const stale = lease !== null && lease.expiresAt <= now
+
+  return (
+    <div className="boot boot-error" role="alert" data-testid="lease-blocked">
+      <h1>PDIG 已在另一个标签页中打开</h1>
+      <p>
+        为避免两个标签页互相覆盖，这里保持只读阻断。请切换到已打开的那个标签页，或关闭它后重新加载。
+      </p>
+      <p className="boot-hint" data-testid="lease-status">
+        {lease === null
+          ? '当前没有有效租约记录，可重新检查。'
+          : stale
+            ? `租约已失效（更新于 ${updatedAgo} 秒前），可清除失效租约并重试。`
+            : `租约仍有效：最近更新于 ${updatedAgo} 秒前，剩余约 ${Math.ceil((lease.expiresAt - now) / 1000)} 秒；若该数字持续刷新，说明另一个标签页仍在活动。`}
+      </p>
+      <button type="button" className="btn btn-secondary" onClick={() => window.location.reload()}>
+        重新检查
+      </button>
+      {stale ? (
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={clearing}
+          onClick={() => {
+            setClearing(true)
+            void clearExpiredLease().finally(() => window.location.reload())
+          }}
+        >
+          清除失效租约并重试
+        </button>
+      ) : null}
+    </div>
   )
 }
