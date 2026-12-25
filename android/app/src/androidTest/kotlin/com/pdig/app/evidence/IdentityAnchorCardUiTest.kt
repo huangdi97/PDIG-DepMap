@@ -137,7 +137,7 @@ class IdentityAnchorCardUiTest {
 
         // §22 UI：补录输入 + 确认 → 一次性（补录区随 identifier 确认而消失）
         scrollUntil(hasText("确认补录"))
-        compose.onNodeWithText("号码", useUnmergedTree = true).performTextInput("13900000000")
+        compose.onNodeWithText("号码").performTextInput("13900000000")
         compose.onNodeWithText("确认补录").performClick()
         compose.waitUntil(15_000) {
             compose.onAllNodes(hasText("确认补录")).fetchSemanticsNodes().isEmpty()
@@ -261,8 +261,8 @@ class IdentityAnchorCardUiTest {
             compose.onAllNodes(hasText("新建身份锚点")).fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("新建身份锚点").performClick()
-        compose.onNodeWithText("对象名称", useUnmergedTree = true).performTextInput("表单主号")
-        compose.onNodeWithText("号码", useUnmergedTree = true).performTextInput("13900000000")
+        compose.onNodeWithText("对象名称").performTextInput("表单主号")
+        compose.onNodeWithText("号码").performTextInput("13900000000")
         compose.onNodeWithText("确认创建").performClick()
         compose.waitUntil(15_000) {
             compose.onAllNodes(hasText("表单主号")).fetchSemanticsNodes().isNotEmpty()
