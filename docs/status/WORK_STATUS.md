@@ -8,8 +8,10 @@
 > 新增 `NodeArchiveTest`（`:repos:test` JVM，覆盖归档保真、幂等不 bump、重建、§23 联动与恢复）
 > 与 `IdentityAnchorCardUiTest` 两条 instrumented 用例（归档重建旅程 + 新建表单）。
 > 验证：`:repos:test` 全量 PASSED（含新 1 例）；`:app:compileProductionDebugKotlin` /
-> `:app:compilePreviewDebugKotlin` / `:app:compileProductionDebugAndroidTestKotlin` BUILD SUCCESSFUL。
-> **状态如实声明**：数据层 = TESTED（JVM）；UI = COMPILED（本机无 adb 设备，未 DEVICE_VERIFIED）。
+> `:app:compilePreviewDebugKotlin` / `:app:compileProductionDebugAndroidTestKotlin` BUILD SUCCESSFUL；
+> CI 模拟器 `IdentityAnchorCardUiTest` **6/6 PASSED**（含 §23 只读审查、归档重建、新建表单与
+> 一次性补录不重现）、instrumented 66/66 PASSED，均以 `ui_test_classes` 定向真跑。
+> **状态如实声明**：数据层 = TESTED（JVM）；UI = RUNTIME_VERIFIED（CI x86_64 模拟器 Compose UI 证据）。
 > 本轮仅 Android，Web 侧 E2E-L19 已存在。
 >
 > **2026-12-25 · 身份标识重复候选审查（§23，Web + Android，review not merge）**　落实
