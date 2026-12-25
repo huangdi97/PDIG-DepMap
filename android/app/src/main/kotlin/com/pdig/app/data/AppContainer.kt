@@ -201,6 +201,10 @@ private val sourceRepo = SourceRepository(driver, graphRepo, proposalRepo, disco
     fun setIdentityIdentifier(nodeId: String, value: String) =
         graphRepo.setIdentityIdentifier(nodeId, value)
 
+    /** §22 性质 1 的合法出路：归档旧锚点（退役重建），不改写已确认 identifier。 */
+    fun setNodeArchived(nodeId: String, archived: Boolean) =
+        graphRepo.setNodeArchived(nodeId, archived)
+
     fun loadImpactGraph(): ImpactGraph = graphRepo.loadImpactGraph()
 
     fun impactFor(nodeId: String): ImpactResult = graphRepo.impactFor(nodeId)
