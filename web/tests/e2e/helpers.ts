@@ -138,3 +138,27 @@ export async function createPaymentPlan(page: Page, target: string): Promise<voi
   await dialog.getByRole('button', { name: '创建并分析' }).click()
   await expect(page.getByTestId('plan-view')).toBeVisible({ timeout: 30_000 })
 }
+
+/**
+ * 本地日期 YYYY-MM-DD，偏移 days 天（0 = 今天）。
+ * 表单会拒绝过去的日期：E2E 里写死未来日期是时间炸弹（2026-12-20 在 12-25 之后
+ * 被实验室日程表单拒绝，E2E-L6 因此在 main 上失败）。日期一律相对今天计算。
+ */
+export function localDateOffset(days = 0): string {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  const pad = (value: number): string => `${value}`.padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+/**
+ * 当月内「今天 + days」的日期，不超过当月最后一天：既不会早于今天被表单拒绝，
+ * 又落在当前月历（本月日程）里。用于「添加日程后应出现在本月日历」的用例。
+ */
+export function currentMonthDate(days = 7): string {
+  const now = new Date()
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  const day = Math.min(now.getDate() + days, lastDay)
+  const pad = (value: number): string => `${value}`.padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(day)}`
+}

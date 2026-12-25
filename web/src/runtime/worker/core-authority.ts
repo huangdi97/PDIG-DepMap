@@ -24,6 +24,7 @@ import {
   type RegionFact,
 } from '@core/domain/canonical-profiles.ts'
 import { ISO_3166_ALPHA2_TERRITORY_CODES } from '@core/domain/canonical-territories.ts'
+import { findIdentityDuplicates } from '@core/domain/identity-duplicates.ts'
 import type { SqliteDriver } from '@core/db/driver.ts'
 import { LATEST_SCHEMA_VERSION, currentSchemaVersion, migrate } from '@core/schema/migrations.ts'
 import { checkGraphIntegrity, exportGraph, importGraph } from '@core/services/graph-serialize.ts'
@@ -1152,6 +1153,15 @@ export class CoreAuthority {
     return decoded.confirmed ? decoded.profile : null
   }
 
+  /**
+   * §23 重复候选（review, not merge）：同 subtype + 同比较键的其他活跃锚点。
+   * 只读投影 —— 不合并、不改写原始值、不 bump graphRevision。
+   */
+  private identityDuplicatesOf(node: DepNode): Array<{ id: string; name: string }> {
+    if (node.kind !== 'identity_anchor' || node.archived) return []
+    return findIdentityDuplicates(node, this.nodes.list({ kind: 'identity_anchor' }))
+  }
+
   /** 当前地区事实（confirmed + 有效期内）。未记录/冲突返回 null，绝不猜测。 */
   private currentRegionFactsOf(node: DepNode): RegionFact[] {
     const decoded = decodeRegionFacts(node.fields)
@@ -1643,6 +1653,7 @@ export class CoreAuthority {
       changeTemplates: templates,
       changeBoundary: boundary,
       identityProfile: this.identityProfileOf(node),
+      identityDuplicates: this.identityDuplicatesOf(node),
       regionFacts: this.currentRegionFactsOf(node),
       maintenance: decodeMaintenanceProfile(node.fields),
       maintenanceOccurrences: this.maintenanceOccurrencesOf(node),

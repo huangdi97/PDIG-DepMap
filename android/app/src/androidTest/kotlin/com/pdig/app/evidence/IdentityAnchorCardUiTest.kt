@@ -154,4 +154,58 @@ class IdentityAnchorCardUiTest {
         scrollUntil(hasText("身份类型：手机号"))
         compose.onNodeWithText("确认补录").assertDoesNotExist()
     }
+
+    /** §23 重复候选审查：只提示、不合并、不改写原始值、不 bump graphRevision。 */
+    @Test
+    fun identityCardDuplicateReviewIsReadOnlyOnDevice() {
+        val context = resetReality()
+        val app = AppContainer.get(context)
+        val first = app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "主号 A",
+                identifierValue = "138 0000 0000",
+            ),
+        ).node.id
+        val duplicate = app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "主号 B",
+                identifierValue = "13800000000",
+            ),
+        ).node.id
+        app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "别的号码",
+                identifierValue = "13900000000",
+            ),
+        )
+        val revisionBefore = app.graphRevision()
+
+        compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), first) } }
+        compose.waitForIdle()
+        scrollUntil(hasText("可能重复的身份锚点"))
+        compose.onNodeWithText("可能重复的身份锚点").assertIsDisplayed()
+        compose.onNodeWithText("系统不会自动合并", substring = true).assertExists()
+        compose.onNodeWithText("主号 B", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("别的号码", useUnmergedTree = true).assertDoesNotExist()
+
+        assertEquals(revisionBefore, app.graphRevision())
+        assertEquals(3, app.nodes(includeArchived = true).size)
+        assertEquals(
+            "138 0000 0000",
+            confirmedIdentityAnchorProfile(
+                NodeKind.IDENTITY_ANCHOR,
+                app.nodes(includeArchived = true).single { it.id == first }.fieldsJson,
+            )?.identifier?.value,
+        )
+        assertEquals(
+            "13800000000",
+            confirmedIdentityAnchorProfile(
+                NodeKind.IDENTITY_ANCHOR,
+                app.nodes(includeArchived = true).single { it.id == duplicate }.fieldsJson,
+            )?.identifier?.value,
+        )
+    }
 }

@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +33,10 @@ import com.pdig.app.ui.components.LoadingState
 import com.pdig.app.ui.components.PdigCard
 import com.pdig.app.ui.components.PdigTopBar
 import com.pdig.app.ui.components.SectionHeader
+import com.pdig.core.domain.IdentityDuplicateCandidate
+import com.pdig.core.domain.IdentityDuplicateNode
 import com.pdig.core.domain.confirmedIdentityAnchorProfile
+import com.pdig.core.domain.findIdentityDuplicates
 import com.pdig.core.generated.IdentityAnchorSubtype
 import com.pdig.core.generated.NodeKind
 import com.pdig.app.ui.theme.PdigTokens
@@ -90,17 +94,31 @@ fun NodeDetailScreen(nav: NavController, nodeId: String) {
     var refresh by remember { mutableStateOf(0) }
     var pendingIssueCount by remember { mutableStateOf<Int?>(null) }
     var hasPendingProposals by remember { mutableStateOf(false) }
+    var identityDuplicates by remember { mutableStateOf<List<IdentityDuplicateCandidate>>(emptyList()) }
 
     LaunchedEffect(nodeId, refresh) {
         val loaded = withContext(Dispatchers.IO) {
-            val n = container.nodes(true).firstOrNull { it.id == nodeId }
+            val allNodes = container.nodes(true)
+            val n = allNodes.firstOrNull { it.id == nodeId }
+            // §23 只读重复候选审查：不写数据、不合并、不 bump graphRevision。
+            val duplicates = if (n != null) {
+                findIdentityDuplicates(
+                    IdentityDuplicateNode(n.id, n.name, n.kind, n.archived, n.fieldsJson),
+                    allNodes.map {
+                        IdentityDuplicateNode(it.id, it.name, it.kind, it.archived, it.fieldsJson)
+                    },
+                )
+            } else {
+                emptyList()
+            }
             val d = container.dependencies().filter { it.from == nodeId || it.to == nodeId }
             val proposals = container.pendingProposals().count { it.from == nodeId || it.to == nodeId }
             val drifts = container.openDrifts().count { it.targetNodeId == nodeId }
-            NodeDetailSnapshot(n, d, proposals, drifts)
+            NodeDetailSnapshot(n, d, proposals, drifts, duplicates)
         }
         node = loaded.node
         deps = loaded.deps
+        identityDuplicates = loaded.identityDuplicates
         pendingIssueCount = loaded.pendingProposals + loaded.openDrifts
         hasPendingProposals = loaded.pendingProposals > 0
     }
@@ -210,6 +228,28 @@ fun NodeDetailScreen(nav: NavController, nodeId: String) {
                                         style = PdigTokens.Caption,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
+                                }
+                                // §23 只读重复候选审查（review, not merge）：
+                                // 不合并、不退役、不改写标识值、不 bump graphRevision。
+                                if (identityDuplicates.isNotEmpty()) {
+                                    Text("可能重复的身份锚点", style = PdigTokens.BodyStrong)
+                                    Text(
+                                        "以下对象的已确认标识与当前对象比较键一致（同类型，仅忽略排版差异）。" +
+                                            "系统不会自动合并，也不会改写任何一方的标识值 —— 请核对是否为同一个" +
+                                            (if (profile?.subtype == IdentityAnchorSubtype.EMAIL_ADDRESS) "邮箱" else "号码") +
+                                            "；若确认多余，可归档其中一个（改值请走「退役重建」）。",
+                                        style = PdigTokens.Caption,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    identityDuplicates.forEach { candidate ->
+                                        TextButton(
+                                            onClick = {
+                                                nav.navigate(Route.NODE.replace("{nodeId}", candidate.id))
+                                            },
+                                        ) {
+                                            Text(candidate.name, style = PdigTokens.Label)
+                                        }
+                                    }
                                 }
                             }
                         }

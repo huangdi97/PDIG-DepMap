@@ -617,3 +617,44 @@ Permanent properties:
    visible; anything the decoder rejects never persists.
 4. **No silent merge.** The add path touches exactly one field of exactly one
    anchor and never merges, splits, retires, or re-times the subtype confirmation.
+
+---
+
+## 23. Duplicate identifier candidate (review, not merge; frozen 2026-12-25)
+
+§15 requires duplicate comparison to create review, not silent merge (IAS-08).
+This section freezes the conservative comparison key and the review surface. It
+adds **no** write path.
+
+```text
+compare_key(subtype, raw):
+  phone_number:  trim; remove formatting separators only (space, '-', '(', ')', '.');
+                 no country-code / dialing-context / provider inference;
+                 empty result → null
+  email_address: trim; split at last '@';
+                 local part preserved verbatim (case-sensitive);
+                 domain lowercased; empty local or domain → null
+  other_identity / missing confirmed identifier → null
+
+duplicate_candidates(anchor):
+  active (non-archived) identity_anchor nodes with a confirmed identifier,
+  same subtype, same non-null compare_key, excluding the anchor itself,
+  ordered deterministically by name, then id.
+```
+
+Permanent properties:
+
+1. **Review only.** Detection never merges, retires, edits, or re-times any node
+   and never bumps graphRevision. This section adds no write command.
+2. **No silent normalization.** Stored raw values are never rewritten; the
+   comparison key exists only at comparison time and is never persisted.
+3. **Subtype-scoped.** A phone and an email never compare equal, even if the raw
+   strings are identical.
+4. **Archived anchors are not candidates.** Retire-and-recreate (§22 property 1)
+   remains the legal path for changing a confirmed value.
+5. **The review surface discloses "系统不会自动合并"**, names the candidate(s), and
+   lets the user navigate to them; keeping both separate is always a valid outcome.
+
+Acceptance mapping: IAS-06 (the key never infers dialing context), IAS-07 (the
+email local part is never rewritten), IAS-08 (duplicate comparison creates review,
+not silent merge).
