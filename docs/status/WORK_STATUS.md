@@ -1,3 +1,12 @@
+> **2026-12-25 · Android §23 × §21/§22 联动 Compose UI 证据（8/8）**　与 Web E2E-L21 对称，
+> `IdentityAnchorCardUiTest` 新增 `identityDuplicateAppearsAfterIdentifierAddOnDevice`（§22 补录前无候选、
+> 补录后候选出现且披露「系统不会自动合并」）与 `identityDuplicateRecomputesAfterSubtypeReconfirmOnDevice`
+> （§21 显式修正分类后候选按新 subtype 重算、identifier 原值保真）。顺带修复测试夹具两处隐患：
+> `seedSubtypeOnlyAnchor` 的 `migrate` 目标与 AppContainer 对齐至 `LATEST_SCHEMA_VERSION`（4），
+> `resetReality` 一并清理 WAL/SHM/journal 并断言删除成功（消除测试间旧 schema_version=4 残留）。
+> 验证：CI x86_64 模拟器 `IdentityAnchorCardUiTest` **8/8 PASSED**（0 skipped/failed）、
+> instrumented 66/66 PASSED；状态 = RUNTIME_VERIFIED。
+>
 > **2026-12-25 · Android 身份锚点「归档 → 退役重建」合法路径（§22 性质 1 / §17）**　补齐
 > Web E2E-L19 同款故事在 Android 的缺口：此前 Android 只有 `archived` 只读字段，无归档写路径、
 > 无重建 UI。新增 `GraphRepository.setNodeArchived(nodeId, archived)`（只写 `nodes.archived`，
