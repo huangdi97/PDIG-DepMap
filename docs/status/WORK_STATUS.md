@@ -7,6 +7,14 @@
 > 验证：CI x86_64 模拟器 `IdentityAnchorCardUiTest` **8/8 PASSED**（0 skipped/failed）、
 > instrumented 66/66 PASSED；状态 = RUNTIME_VERIFIED。
 >
+> **2026-12-25 · §23 重复候选与 §21/§22 联动 + 遮蔽边界（Web E2E-L21）**　补全 §23
+> 审查与身份治理写路径的语义联动证据：`web/tests/e2e/identity-duplicate-governance.spec.ts`
+> 两例三引擎（chromium/firefox/webkit，6/6 PASSED）——① 未补录 identifier 时无候选
+> （比较键为 null），§22 补录与原值仅排版不同后候选出现且披露「系统不会自动合并」；
+> 遮蔽下回到同一详情时候选名经 `Sensitive` 渲染，`••••••` 可见而候选明文不出现；
+> ② subtype 不同时即使原始字符串相同也不互为候选，§21 显式修正分类后 identifier 原值
+> 保真且 §23 候选按新 subtype 重算（纯只读，不改任何标识值）。无产品代码改动。
+>
 > **2026-12-25 · Android 身份锚点「归档 → 退役重建」合法路径（§22 性质 1 / §17）**　补齐
 > Web E2E-L19 同款故事在 Android 的缺口：此前 Android 只有 `archived` 只读字段，无归档写路径、
 > 无重建 UI。新增 `GraphRepository.setNodeArchived(nodeId, archived)`（只写 `nodes.archived`，
