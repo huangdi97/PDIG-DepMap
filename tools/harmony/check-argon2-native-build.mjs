@@ -23,9 +23,10 @@
 //   PDIG_DEVECO_HOME=<DevEco 根目录> node tools/harmony/check-argon2-native-build.mjs
 //   （未设置 PDIG_DEVECO_HOME 时以 SKIPPED 退出 0，便于无 SDK 的 CI runner）
 import { existsSync, mkdirSync, rmSync } from 'node:fs'
-import { join, posix } from 'node:path'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { homedir } from 'node:os'
+import { resolveHarmonyBuildRoot } from './build-root.mjs'
 
 const REPO = process.cwd()
 const ARGON2 = join(REPO, 'third_party', 'argon2')
@@ -45,8 +46,7 @@ for (const p of [READELF, NM, ARGON2, BRIDGE]) {
   if (!existsSync(p)) { console.error('[argon2-native] missing:', p); process.exit(1) }
 }
 
-const OUT = process.env.PDIG_HARMONY_BUILD_ROOT?.trim() ||
-  posix.join(homedir().replace(/\\/g, '/'), 'pdig-harmony-build')
+const OUT = resolveHarmonyBuildRoot(REPO)
 const WORK = join(OUT, 'argon2-native')
 rmSync(WORK, { recursive: true, force: true })
 mkdirSync(WORK, { recursive: true })

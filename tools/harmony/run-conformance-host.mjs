@@ -20,17 +20,15 @@
 //
 // 无 PDIG_DEVECO_HOME 时：报 NOT_RUN 并 exit 0 ——
 // 不让缺 SDK 的 runner 变成假失败（与其它 Harmony gate 口径一致）。
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { join, posix } from 'node:path'
-import { homedir } from 'node:os'
+import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { resolveHarmonyBuildRoot } from './build-root.mjs'
 
 const REPO = process.cwd()
 const DEVECO = process.env.PDIG_DEVECO_HOME?.trim() || ''
-const BUILD_ROOT = process.env.PDIG_HARMONY_BUILD_ROOT?.trim() ||
-  (existsSync(join(REPO, 'pdig-harmony-build'))
-    ? posix.join(REPO.replace(/\\/g, '/'), 'pdig-harmony-build')
-    : posix.join(homedir().replace(/\\/g, '/'), 'pdig-harmony-build'))
+// 构建器（build-ascii-mirror）与读取器必须用同一个根目录，见 build-root.mjs。
+const BUILD_ROOT = resolveHarmonyBuildRoot(REPO)
 const RESULT = join(
   BUILD_ROOT, 'harmony', 'entry', '.test', 'default', 'intermediates',
   'test', 'coverage_data', 'test_result.txt',
@@ -106,10 +104,14 @@ try {
 }
 
 if (!process.argv.includes('--no-build')) {
+  // 先删上一轮结果：本轮构建若没有把结果写进 BUILD_ROOT（例如构建器与读取器
+  // 解析到不同根目录），门禁必须 FAIL，不能读到旧文件冒充本轮 PASS。
+  if (existsSync(RESULT)) rmSync(RESULT, { force: true })
   console.log('[conformance-host] 执行 hvigor 本地单元测试 ...')
   try {
+    // 显式把同一个 BUILD_ROOT 传给构建器，二者不可能再分叉。
     execFileSync(process.execPath, [join(REPO, 'tools/harmony/build-ascii-mirror.mjs'), 'test'],
-      { cwd: REPO, stdio: 'inherit', env: process.env })
+      { cwd: REPO, stdio: 'inherit', env: { ...process.env, PDIG_HARMONY_BUILD_ROOT: BUILD_ROOT } })
   } catch (e) {
     console.error('HARMONY_CONFORMANCE_HOST=FAIL (测试任务未成功结束)')
     process.exit(1)

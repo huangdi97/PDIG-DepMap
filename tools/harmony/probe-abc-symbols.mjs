@@ -11,11 +11,10 @@
 //
 // 默认路径：<PDIG_HARMONY_BUILD_ROOT>/harmony/entry/build/default/intermediates/loader_out/default/ets/modules.abc
 import { readFileSync, existsSync } from 'node:fs'
-import { join, posix } from 'node:path'
-import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { resolveHarmonyBuildRoot } from './build-root.mjs'
 
-const BUILD_ROOT = process.env.PDIG_HARMONY_BUILD_ROOT?.trim() ||
-  posix.join(homedir().replace(/\\/g, '/'), 'pdig-harmony-build')
+const BUILD_ROOT = resolveHarmonyBuildRoot()
 const DEFAULT_ABC = join(
   BUILD_ROOT, 'harmony', 'entry', 'build', 'default', 'intermediates',
   'loader_out', 'default', 'ets', 'modules.abc',

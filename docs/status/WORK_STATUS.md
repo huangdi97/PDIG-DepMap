@@ -1,3 +1,21 @@
+> **2026-12-25 · 修复 Harmony 构建根目录分叉（迁移遗留假 PASS 隐患）**　收尾 12-18 迁移提交 `03ed1cb9`
+> 的「repo-local harmony build root default」：该提交只改了读取器 `run-conformance-host.mjs`（仓库内
+> `pdig-harmony-build/` 存在时优先），真正的构建器 `build-ascii-mirror.mjs` 仍默认构建到家目录。
+> 本机实测（DevEco，17:07）复现假 PASS：门禁把 239 条测试构建到 `C:/Users/Kaiser/pdig-harmony-build`
+> （新鲜 `test_result.txt` 17:07），却从仓库内旧镜像读到**迁移时复制的 `test_result.txt`（12-18 00:12）**
+> 并报 `HARMONY_CONFORMANCE_HOST=PASS`（239/239、166/168）—— 读到的不是本轮构建的结果。
+> 修复：新增共享解析器 `tools/harmony/build-root.mjs`（显式 `PDIG_HARMONY_BUILD_ROOT` → 仓库路径纯
+> ASCII 时 `<repo>/pdig-harmony-build` → 非 ASCII 仓库回退家目录），`build-ascii-mirror` /
+> `run-conformance-host` / `check-compiled-reachability` / `probe-abc-symbols` /
+> `check-argon2-native-build` 五个脚本统一改用；`run-conformance-host` 构建前先删旧结果文件
+> （本轮没写进约定根目录 → FAIL 而不是读旧文件）并把解析出的根目录显式传给子构建器；
+> `check-compiled-reachability` 主重建同样显式传根目录。新增 `tools/harmony/build-root.test.mjs`
+> （5 例）并接入 CI `harmony-static`。另：迁移复制的仓库内旧镜像（95 MB，robocopy 把 junction 拷成
+> 残缺真实目录 → hvigor `Cannot find module '@ohos/hvigor-ohos-plugin'`）已删除，由工具全新重建。
+> 复验：`node --test` 5/5；修复后本机 DevEco 实跑 → 镜像 `E:\AI\PDIG\pdig-harmony-build\harmony`，
+> **run=239 pass=239 fail=0**，canonical 166/168（2 条设备桶），`HARMONY_CONFORMANCE_HOST=PASS`、
+> `HARMONY_HOST_PASS=166/168`，`test_result.txt` 新鲜（17:13）；`--no-build` 复用同一结果 PASS；
+> 静态门 `check-compiled-reachability`（A ok）、third-party、embed 均通过。
 > **2026-12-18 · 本地环境收拢：仓库迁移至 E:\AI\PDIG 并三链验证**　按「本地环境收拢到纯 ASCII 路径」决策，
 > 整库由 `E:\AI\号卡管理` 复制至 **`E:\AI\PDIG`**（robocopy /E，git 状态健康、HEAD 与 origin/main 对齐
 > `048669ad`）。迁移验证三链全绿：**core `npm run check`**——537/537 测试 + format/lint/typecheck +
@@ -8,7 +26,9 @@
 > 走 POSIX 语义成功）；C 盘 `pdig-harmony-build` 空壳、`pdig-build`、`D:\Code\pdig-temp` 均已删除。
 > 顺带修复：`tools/harmony/run-conformance-host.mjs` 的 BUILD_ROOT 默认值改为「仓库内
 > `pdig-harmony-build/` 优先、家目录兜底」（迁移后无需再设 `PDIG_HARMONY_BUILD_ROOT`）；该目录
-> 加入 .gitignore（构建产物不入库）。> **2026-12-18 · Android 身份治理数据备份往返保真（PR #109，§11 JVM）**　补全 §11 三端 parity 的
+> 加入 .gitignore（构建产物不入库）。
+>
+> **2026-12-18 · Android 身份治理数据备份往返保真（PR #109，§11 JVM）**　补全 §11 三端 parity 的
 > Android 侧：新增 `IdentityBackupRoundtripTest`（android/repos JVM）——§17 创建（模拟 web 创建的
 > subtype-only 锚点跨端恢复）→ §21 修正 other→phone → §22 补录 identifier → `exportGraph` →
 > 全新 DB `importGraph` → **三项治理结果逐一保真**（subtype 修正存活 / identifier 存活 /

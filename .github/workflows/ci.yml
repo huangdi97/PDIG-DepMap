@@ -313,6 +313,13 @@ jobs:
       - name: Embedded import files match frozen originals
         run: node tools/conformance/embed-import-files.mjs --check
 
+      # Harmony 构建根目录解析器（build-ascii-mirror 构建器与 run-conformance-host /
+      # probe-abc-symbols / check-compiled-reachability / check-argon2-native-build
+      # 读取器共用）。2026-12-25 实测过根目录分叉导致的假 PASS：读取器读到旧镜像里
+      # 遗留的 test_result.txt，而新鲜构建落在另一个根目录。
+      - name: Harmony build root resolver (shared by build/read gates)
+        run: node --test tools/harmony/build-root.test.mjs
+
 # ---------------------------------------------------------------------------
 # 本 workflow 里**没有** Harmony host conformance job，这是刻意的，不是遗漏。
 #

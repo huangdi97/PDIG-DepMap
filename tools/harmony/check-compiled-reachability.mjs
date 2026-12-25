@@ -22,8 +22,9 @@
 // 退出码 0 —— 不让缺少 SDK 的 runner 变成假失败。
 import { existsSync, readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { join, relative, posix } from 'node:path'
-import { homedir, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
+import { resolveHarmonyBuildRoot } from './build-root.mjs'
 
 const REPO = process.cwd()
 const ETS_ROOT = join(REPO, 'harmony', 'entry', 'src', 'main', 'ets')
@@ -204,8 +205,7 @@ function buildReachability() {
 // 产物取证：modules.abc 符号
 // ---------------------------------------------------------------------------
 
-const BUILD_ROOT = process.env.PDIG_HARMONY_BUILD_ROOT?.trim() ||
-  posix.join(homedir().replace(/\\/g, '/'), 'pdig-harmony-build')
+const BUILD_ROOT = resolveHarmonyBuildRoot(REPO)
 const ABC = join(BUILD_ROOT, 'harmony', 'entry', 'build', 'default', 'intermediates',
   'loader_out', 'default', 'ets', 'modules.abc')
 
@@ -418,7 +418,8 @@ if (process.argv.includes('--build')) {
     execFileSync(process.execPath,
       [join(REPO, 'tools', 'harmony', 'build-ascii-mirror.mjs'), '--clean', 'assembleHap'], {
       cwd: REPO,
-      env: { ...process.env },
+      // 与读取 modules.abc 的 BUILD_ROOT 保持同一根目录（见 build-root.mjs）。
+      env: { ...process.env, PDIG_HARMONY_BUILD_ROOT: BUILD_ROOT },
       stdio: 'pipe', encoding: 'utf8', timeout: 30 * 60 * 1000,
     })
     console.log('[reachability] --build: rebuild OK')
