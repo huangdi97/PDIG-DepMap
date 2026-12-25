@@ -82,49 +82,49 @@ fun InfrastructureScreen(nav: NavController) {
                 .padding(PdigTokens.SpaceLg)
                 .verticalScroll(rememberScrollState()),
         ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text("搜索对象") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            CapabilitySegmentedToggle(byCapability, onSelect = { byCapability = it })
+            Row(horizontalArrangement = Arrangement.spacedBy(PdigTokens.SpaceXs)) {
+                TextButton(onClick = { showArchived = !showArchived }) {
+                    Text(if (showArchived) "隐藏已归档" else "显示已归档", style = PdigTokens.Label)
+                }
+                TextButton(onClick = { showCreateAnchor = !showCreateAnchor }) {
+                    Text(if (showCreateAnchor) "收起新建" else "新建身份锚点", style = PdigTokens.Label)
+                }
+            }
+            if (showCreateAnchor) {
+                CreateIdentityAnchorCard(
+                    onCreate = { subtype, name, identifierValue ->
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                container.createManualIdentityAnchor(
+                                    ManualIdentityAnchorCreateRequest(subtype, name, identifierValue),
+                                )
+                            }
+                            showCreateAnchor = false
+                            showArchived = false
+                            val loaded = withContext(Dispatchers.IO) {
+                                InfraSnapshot(container.nodes(false), container.dependencies())
+                            }
+                            nodes = loaded.nodes
+                            deps = loaded.deps
+                        }
+                    },
+                )
+            }
             when {
                 nodes == null -> LoadingState()
                 nodes?.isEmpty() == true -> EmptyState(
                     if (showArchived) "还没有已归档的对象。" else "还没有记录任何对象。可以先导入一份账单，或新建身份锚点。",
                 )
                 else -> {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        label = { Text("搜索对象") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    CapabilitySegmentedToggle(byCapability, onSelect = { byCapability = it })
-                    Row(horizontalArrangement = Arrangement.spacedBy(PdigTokens.SpaceXs)) {
-                        TextButton(onClick = { showArchived = !showArchived }) {
-                            Text(if (showArchived) "隐藏已归档" else "显示已归档", style = PdigTokens.Label)
-                        }
-                        TextButton(onClick = { showCreateAnchor = !showCreateAnchor }) {
-                            Text(if (showCreateAnchor) "收起新建" else "新建身份锚点", style = PdigTokens.Label)
-                        }
-                    }
-                    if (showCreateAnchor) {
-                        CreateIdentityAnchorCard(
-                            onCreate = { subtype, name, identifierValue ->
-                                scope.launch {
-                                    withContext(Dispatchers.IO) {
-                                        container.createManualIdentityAnchor(
-                                            ManualIdentityAnchorCreateRequest(subtype, name, identifierValue),
-                                        )
-                                    }
-                                    showCreateAnchor = false
-                                    showArchived = false
-                                    val loaded = withContext(Dispatchers.IO) {
-                                        InfraSnapshot(container.nodes(false), container.dependencies())
-                                    }
-                                    nodes = loaded.nodes
-                                    deps = loaded.deps
-                                }
-                            },
-                        )
-                    }
-                    val filtered = (nodes ?: emptyList())
+                    val filtered = nodes!!
                         .filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
                     if (filtered.isEmpty()) {
                         EmptyState("没有找到匹配「${query.trim()}」的对象。")

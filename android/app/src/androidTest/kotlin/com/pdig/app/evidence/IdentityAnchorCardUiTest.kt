@@ -149,7 +149,17 @@ class IdentityAnchorCardUiTest {
         )
         assertEquals("13900000000", profile?.identifier?.value)
 
-        // 再渲染：补录区不出现（identifier 已确认，一次性语义）
+        // 补录区随 identifier 确认而消失（一次性语义）
+        compose.onNodeWithText("确认补录").assertDoesNotExist()
+    }
+
+    /** §22 性质 1：已确认 identifier 的锚点进入详情时补录区不出现（一次性语义）。 */
+    @Test
+    fun identityCardIdentifierAddNeverReappearsOnDevice() {
+        val context = resetReality()
+        val id = seedSubtypeOnlyAnchor(context)
+        AppContainer.get(context).setIdentityIdentifier(id, "13900000000")
+
         compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), id) } }
         compose.waitForIdle()
         scrollUntil(hasText("身份类型：手机号"))
