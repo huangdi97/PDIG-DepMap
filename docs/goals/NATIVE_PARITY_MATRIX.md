@@ -2,10 +2,10 @@
 > 双端状态（spec identity-anchor-subtype-v1 §23；比较键只在比较时存在、不落盘、不 bump
 > graphRevision、系统不自动合并）：
 >
-> | 范围 | Web | Android | Harmony | iOS |
-> | ---- | --- | ------- | ------- | --- |
-> | §23 比较键 + 候选查找纯函数 | TESTED（11 例 vitest） | TESTED（9 例 JVM `IdentityDuplicatesTest`） | 本轮未实现 | 本轮未实现 |
-> | §23 详情页只读审查提示 | RUNTIME_VERIFIED（E2E-L20，chromium/firefox/webkit） | COMPILED（`NodeDetailScreen` + `IdentityAnchorCardUiTest`；本机无 adb 设备，未 DEVICE_VERIFIED） | 未接入 | 未接入 |
+> | 范围                        | Web                                                  | Android                                                                                          | Harmony    | iOS        |
+> | --------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ---------- | ---------- |
+> | §23 比较键 + 候选查找纯函数 | TESTED（11 例 vitest）                               | TESTED（9 例 JVM `IdentityDuplicatesTest`）                                                      | 本轮未实现 | 本轮未实现 |
+> | §23 详情页只读审查提示      | RUNTIME_VERIFIED（E2E-L20，chromium/firefox/webkit） | COMPILED（`NodeDetailScreen` + `IdentityAnchorCardUiTest`；本机无 adb 设备，未 DEVICE_VERIFIED） | 未接入     | 未接入     |
 >
 > **2026-12-16 · findings-sof 内核 parity（§4.1.1）**　`computeSingleSourceKeys` 进入 Canonical
 > （spec §4.1.1 冻结 + 7 条 conformance fixtures，manifest 161 → 168），三端口径实现：
