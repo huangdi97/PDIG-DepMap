@@ -25,6 +25,7 @@ import com.pdig.app.ui.theme.PDIGTheme
 import com.pdig.core.domain.confirmedIdentityAnchorProfile
 import com.pdig.core.generated.IdentityAnchorSubtype
 import com.pdig.core.generated.NodeKind
+import com.pdig.core.schema.LATEST_SCHEMA_VERSION
 import com.pdig.core.schema.migrate
 import java.io.File
 import java.time.Instant
@@ -48,19 +49,22 @@ class IdentityAnchorCardUiTest {
 
     private fun ctx(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
-    /** 拆单例 + 删真实 DB 文件（SQLCipher 文件与 journal 一并），返回干净起点。 */
+    /** 拆单例 + 删真实 DB 文件（SQLCipher 文件、WAL/SHM 与 journal 一并），返回干净起点。 */
     private fun resetReality(): Context {
         val context = ctx()
         AppContainer.reset()
-        File(context.filesDir, "pdig.db").delete()
         context.deleteDatabase("pdig.db")
+        listOf("pdig.db", "pdig.db-wal", "pdig.db-shm", "pdig.db-journal").forEach { name ->
+            val file = File(context.filesDir, name)
+            if (file.exists()) assertTrue("failed to clean $name", file.delete())
+        }
         return context
     }
 
     /** 直写设备 SQLite：模拟 web 创建的 subtype-only 锚点（跨端恢复后的字节形态）。 */
     private fun seedSubtypeOnlyAnchor(context: Context): String {
         val own = AndroidSqliteDriver.open(File(context.filesDir, "pdig.db"), DatabaseKeyStore.passphrase(context))
-        migrate(own, Instant.now().toString())
+        migrate(own, Instant.now().toString(), targetVersion = LATEST_SCHEMA_VERSION)
         val seedApp = AppContainer.forDriver(own)
         val id = seedApp.createManualIdentityAnchor(
             ManualIdentityAnchorCreateRequest(
@@ -281,6 +285,73 @@ class IdentityAnchorCardUiTest {
         assertEquals("13900000000", confirmedIdentityAnchorProfile(
             NodeKind.IDENTITY_ANCHOR,
             node.fieldsJson,
+        )?.identifier?.value)
+    }
+
+    /** §23 × §22：补录 identifier 后重复候选出现（此前比较键为 null，无候选）。 */
+    @Test
+    fun identityDuplicateAppearsAfterIdentifierAddOnDevice() {
+        val context = resetReality()
+        val app = AppContainer.get(context)
+        app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "主号 甲",
+                identifierValue = "138 0000 0000",
+            ),
+        )
+        val subtypeOnly = seedSubtypeOnlyAnchor(context)
+
+        compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), subtypeOnly) } }
+        compose.waitForIdle()
+        scrollUntil(hasText("身份类型：手机号"))
+        compose.onNodeWithText("可能重复的身份锚点").assertDoesNotExist()
+
+        scrollUntil(hasText("确认补录"))
+        compose.onNodeWithText("号码").performTextInput("13800000000")
+        compose.onNodeWithText("确认补录").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText("可能重复的身份锚点")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("系统不会自动合并", substring = true).assertExists()
+        compose.onNodeWithText("主号 甲", useUnmergedTree = true).assertExists()
+        assertEquals(2, app.nodes(includeArchived = false).size)
+    }
+
+    /** §23 × §21：显式修正分类后，候选按新 subtype 重算（identifier 原值保真）。 */
+    @Test
+    fun identityDuplicateRecomputesAfterSubtypeReconfirmOnDevice() {
+        val context = resetReality()
+        val app = AppContainer.get(context)
+        val phone = app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "原始号码",
+                identifierValue = "same@example.com",
+            ),
+        ).node.id
+        app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.EMAIL_ADDRESS,
+                name = "同值邮箱",
+                identifierValue = "same@example.com",
+            ),
+        )
+
+        compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), phone) } }
+        compose.waitForIdle()
+        scrollUntil(hasText("身份类型：手机号"))
+        compose.onNodeWithText("可能重复的身份锚点").assertDoesNotExist()
+
+        scrollUntil(hasText("改为邮箱"))
+        compose.onNodeWithText("改为邮箱").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText("可能重复的身份锚点")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("同值邮箱", useUnmergedTree = true).assertExists()
+        assertEquals("same@example.com", confirmedIdentityAnchorProfile(
+            NodeKind.IDENTITY_ANCHOR,
+            app.nodes(includeArchived = true).single { it.id == phone }.fieldsJson,
         )?.identifier?.value)
     }
 }
