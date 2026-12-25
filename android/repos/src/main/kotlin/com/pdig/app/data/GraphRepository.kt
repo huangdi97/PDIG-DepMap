@@ -736,6 +736,24 @@ class GraphRepository(
     }
 
     /** 写后 fail-closed：decoder 不认可的结果一律不落盘；revision 恰好 bump 一次（同一事务）。 */
+    /**
+     * 用户显式归档 / 恢复对象（spec identity-anchor-subtype-v1 §22 性质 1：
+     * 已确认 identifier 不可就地改值，改值的合法路径是退役旧锚点并重建）。
+     *
+     * 与 Web `archive_node` 同语义：只更新 `nodes.archived`，不改写任何标识值、
+     * 不合并节点、不自动退休依赖；状态真正变化时在事务内 bump graphRevision 恰好一次。
+     */
+    fun setNodeArchived(nodeId: String, archived: Boolean) {
+        val node = nodeById(nodeId) ?: error("node does not exist: $nodeId")
+        if (node.archived == archived) return
+        val now = Instant.now().toString()
+        driver.transaction {
+            driver.prepare("UPDATE nodes SET archived = ?, updated_at = ? WHERE id = ?")
+                .run(if (archived) 1L else 0L, now, nodeId)
+            bumpRevision()
+        }
+    }
+
     private fun writeIdentityProfile(
         nodeId: String,
         oldFieldsJson: String,

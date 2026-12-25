@@ -135,6 +135,13 @@ fun NodeDetailScreen(nav: NavController, nodeId: String) {
                 node == null -> EmptyState("没有找到这个对象。")
                 else -> {
                     Text(node?.name ?: "", style = PdigTokens.Title)
+                    if (node?.archived == true) {
+                        Text(
+                            "已归档",
+                            style = PdigTokens.Label,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
 
                     // 支付工具可以直接进行影响面模拟（走 core.impact，UI 不推导）
                     if (node?.kind == "payment_instrument") {
@@ -148,6 +155,32 @@ fun NodeDetailScreen(nav: NavController, nodeId: String) {
                     // NodeDetail 六问：① 这是什么 ② 确认了什么（③ 相关依赖见下）
                     NodeIdentityCard(node?.kind ?: "")
                     ConfirmedCard(node?.name ?: "", node?.kind ?: "", deps.size)
+
+                    // §22 性质 1 的合法路径：归档旧锚点 → 重建新锚点；
+                    // 不改写已确认 identifier、不合并节点、不自动退休依赖。
+                    PdigCard {
+                        Column(verticalArrangement = Arrangement.spacedBy(PdigTokens.SpaceXs)) {
+                            Text("对象状态", style = PdigTokens.BodyStrong)
+                            Button(onClick = {
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        container.setNodeArchived(nodeId, node?.archived != true)
+                                    }
+                                    refresh += 1
+                                }
+                            }) {
+                                Text(
+                                    if (node?.archived == true) "恢复对象" else "归档对象",
+                                    style = PdigTokens.Label,
+                                )
+                            }
+                            Text(
+                                "归档只改变对象是否活跃，不改写已确认的标识值；如需更正号码或邮箱，请归档后重建。",
+                                style = PdigTokens.Caption,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
 
                     // 身份锚点治理写路径（spec identity-anchor-subtype-v1 §21/§22）：
                     // 分类修正（机器永不推断，用户显式选择）+ 标识值一次性补录。

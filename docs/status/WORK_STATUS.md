@@ -1,3 +1,17 @@
+> **2026-12-25 · Android 身份锚点「归档 → 退役重建」合法路径（§22 性质 1 / §17）**　补齐
+> Web E2E-L19 同款故事在 Android 的缺口：此前 Android 只有 `archived` 只读字段，无归档写路径、
+> 无重建 UI。新增 `GraphRepository.setNodeArchived(nodeId, archived)`（只写 `nodes.archived`，
+> 不改写已确认 identifier、不合并节点、不自动退休依赖；状态真正变化时事务内 bump graphRevision
+> 恰好一次）+ `AppContainer` 转发；`InfrastructureScreen` 提供「显示已归档」开关与「新建身份锚点」
+> 表单（§17 显式选手机号/邮箱 + 独立确认标识值，机器永不推断）；`NodeDetailScreen` 增加
+> 「已归档」标记与「归档对象 / 恢复对象」按钮并明示「归档不改写已确认标识值」。
+> 新增 `NodeArchiveTest`（`:repos:test` JVM，覆盖归档保真、幂等不 bump、重建、§23 联动与恢复）
+> 与 `IdentityAnchorCardUiTest` 两条 instrumented 用例（归档重建旅程 + 新建表单）。
+> 验证：`:repos:test` 全量 PASSED（含新 1 例）；`:app:compileProductionDebugKotlin` /
+> `:app:compilePreviewDebugKotlin` / `:app:compileProductionDebugAndroidTestKotlin` BUILD SUCCESSFUL。
+> **状态如实声明**：数据层 = TESTED（JVM）；UI = COMPILED（本机无 adb 设备，未 DEVICE_VERIFIED）。
+> 本轮仅 Android，Web 侧 E2E-L19 已存在。
+>
 > **2026-12-25 · 身份标识重复候选审查（§23，Web + Android，review not merge）**　落实
 > `spec/proposals/identity-anchor-subtype-v1.md` §23 / IAS-08：重复标识只创建人工复核，不静默合并。
 > 先冻结 spec §23（保守比较键：phone 仅去排版分隔符 `[空白,-,(,),.]`，不推断国家码/拨号上下文；

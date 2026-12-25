@@ -19,6 +19,7 @@ import com.pdig.app.data.AppContainer
 import com.pdig.app.data.ManualIdentityAnchorCreateRequest
 import com.pdig.app.platform.AndroidSqliteDriver
 import com.pdig.app.security.DatabaseKeyStore
+import com.pdig.app.ui.screens.InfrastructureScreen
 import com.pdig.app.ui.screens.NodeDetailScreen
 import com.pdig.app.ui.theme.PDIGTheme
 import com.pdig.core.domain.confirmedIdentityAnchorProfile
@@ -207,5 +208,69 @@ class IdentityAnchorCardUiTest {
                 app.nodes(includeArchived = true).single { it.id == duplicate }.fieldsJson,
             )?.identifier?.value,
         )
+    }
+
+    /** §22 性质 1 合法路径：归档旧锚点（不改值）→ 重建新锚点。 */
+    @Test
+    fun identityRetireRecreateFlowOnDevice() {
+        val context = resetReality()
+        val app = AppContainer.get(context)
+        val oldId = app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "旧主号",
+                identifierValue = "138 0000 0000",
+            ),
+        ).node.id
+
+        compose.setContent { PDIGTheme { NodeDetailScreen(rememberNavController(), oldId) } }
+        compose.waitForIdle()
+        scrollUntil(hasText("归档对象"))
+        compose.onNodeWithText("归档对象").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText("恢复对象")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("已归档").assertExists()
+        compose.onNodeWithText("恢复对象").assertExists()
+
+        // 旧锚点 identifier 原值保真，且从活跃列表移除
+        assertEquals("138 0000 0000", confirmedIdentityAnchorProfile(
+            NodeKind.IDENTITY_ANCHOR,
+            app.nodes(includeArchived = true).single { it.id == oldId }.fieldsJson,
+        )?.identifier?.value)
+        assertTrue(app.nodes(includeArchived = false).none { it.id == oldId })
+
+        // §17 重建：新锚点成为唯一活跃对象
+        val newId = app.createManualIdentityAnchor(
+            ManualIdentityAnchorCreateRequest(
+                subtype = IdentityAnchorSubtype.PHONE_NUMBER,
+                name = "新主号",
+                identifierValue = "13800000000",
+            ),
+        ).node.id
+        assertEquals(newId, app.nodes(includeArchived = false).single().id)
+    }
+
+    /** §17 手动创建身份锚点 UI：显式分类 + 独立确认标识值。 */
+    @Test
+    fun infrastructureCreateAnchorFormOnDevice() {
+        val context = resetReality()
+        val app = AppContainer.get(context)
+        compose.setContent { PDIGTheme { InfrastructureScreen(rememberNavController()) } }
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText("新建身份锚点")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("新建身份锚点").performClick()
+        compose.onNodeWithText("对象名称", useUnmergedTree = true).performTextInput("表单主号")
+        compose.onNodeWithText("号码", useUnmergedTree = true).performTextInput("13900000000")
+        compose.onNodeWithText("确认创建").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText("表单主号")).fetchSemanticsNodes().isNotEmpty()
+        }
+        val node = app.nodes(includeArchived = false).single { it.name == "表单主号" }
+        assertEquals("13900000000", confirmedIdentityAnchorProfile(
+            NodeKind.IDENTITY_ANCHOR,
+            node.fieldsJson,
+        )?.identifier?.value)
     }
 }
