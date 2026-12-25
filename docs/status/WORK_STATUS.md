@@ -20,6 +20,15 @@
 > instrumented 测试尚未 DEVICE_VERIFIED）；Web = RUNTIME_VERIFIED。
 > 本轮聚焦 Web + Android，未改 iOS / Harmony。
 >
+> **2026-12-25 · E2E 时间炸弹修复（lab-extended / lab-journey 硬编码日期）**　PR #110 CI 抓出存量失败：
+> `lab-extended.spec.ts`（E2E-L6）把「到期日」写死 `2026-12-20`，实验室日程表单拒绝过去日期
+> （`date < today` → 「请核对日期、提醒内容和对象」）→ 保存被拒、对话框不关 → chromium/firefox/webkit
+> 三浏览器同一用例确定性失败（12-18 之前该日期还在未来，所以历史全绿）。同款隐患：`lab-journey.spec.ts`
+> 的「下次保号日」写死 `2027-01-20`（2027-01-20 之后必炸）。修法：`helpers.ts` 新增
+> `localDateOffset(days)` / `currentMonthDate(days)`（相对今天计算；后者保证落在当前月历内），两处改用。
+> 验证：本地 chromium 两 spec 通过（`STEP OK | 手动日程进日历 | manual event visible: true`）；
+> web `npm run check` 全绿（含产物同步门禁）；CI 三浏览器复跑。
+>
 > **2026-12-18 · 本地环境收拢：仓库迁移至 E:\AI\PDIG 并三链验证**　按「本地环境收拢到纯 ASCII 路径」决策，
 > 整库由 `E:\AI\号卡管理` 复制至 **`E:\AI\PDIG`**（robocopy /E，git 状态健康、HEAD 与 origin/main 对齐
 > `048669ad`）。迁移验证三链全绿：**core `npm run check`**——537/537 测试 + format/lint/typecheck +

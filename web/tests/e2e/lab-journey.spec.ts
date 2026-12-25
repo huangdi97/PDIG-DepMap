@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { createVault, openNav } from './helpers.ts'
+import { createVault, localDateOffset, openNav } from './helpers.ts'
 
 /**
  * 逻辑旅程探针（临时，不入库）：像用户一样走完整路径，逐步报告页面真实状态。
@@ -136,7 +136,7 @@ test('E2E-LJ 实验室全旅程', async ({ page }) => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('button', { name: '完成保号' }).click()
     const keepDialog = page.getByRole('dialog')
-    await keepDialog.getByLabel('下次保号日').fill('2027-01-20')
+    await keepDialog.getByLabel('下次保号日').fill(localDateOffset(7))
     await keepDialog.getByRole('button', { name: '完成保号' }).last().click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
     return 'charge + keep registered'
