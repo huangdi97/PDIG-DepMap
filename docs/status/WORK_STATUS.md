@@ -1,3 +1,13 @@
+> **2026-12-26 · Web 租约阻断页诊断与失效租约自助恢复（E2E-L14b）**　针对「PDIG 已在另一个
+> 标签页中打开」难以判断是真有活标签页还是失效残留的问题：`storage/lease.ts` 新增
+> `clearExpiredLease()`（IndexedDB 事务内复核 `expiresAt`，只清已过期租约，活写者锁绝不被绕过）；
+> `App.tsx` 阻断页新增每秒只读租约状态（`data-testid="lease-status"`：显示「租约仍有效 · 最近更新
+> X 秒前 · 剩余约 Y 秒」，或「租约已失效」/「当前没有有效租约记录」，不显示 ownerId），
+> 仅当租约失效时提供「清除失效租约并重试」按钮。
+> 验证：`lease.test.ts` +2 例（活写者不可清、过期可清）；E2E-L14b 新增
+> `lease-stale-recovery.spec.ts` 与 E2E-L14 双标签页围栏合计三引擎 **6/6 PASSED**；
+> `web npm run check` 全绿（含 `website/app` 产物同步）。
+>
 > **2026-12-26 · 归档状态与「退役重建」在备份往返中的双端保真（Web E2E-L22 / Android JVM）**　
 > 补全 §11 备份往返对 §22 性质 1 / §23 性质 4 的覆盖：归档旧锚点 → 重建新锚点 → 导出 .depmap →
 > 删除本地 → 恢复后，旧锚点仍为已归档（不复活）、identifier 原值保真、§23 归档排除语义仍成立。
