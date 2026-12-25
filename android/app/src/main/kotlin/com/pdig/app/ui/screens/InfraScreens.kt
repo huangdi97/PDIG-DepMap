@@ -166,10 +166,16 @@ private fun CreateIdentityAnchorCard(
             Text("新建身份锚点", style = PdigTokens.BodyStrong)
             Row(horizontalArrangement = Arrangement.spacedBy(PdigTokens.SpaceXs)) {
                 TextButton(onClick = { subtype = IdentityAnchorSubtype.PHONE_NUMBER }) {
-                    Text("手机号", style = PdigTokens.Label)
+                    Text(
+                        if (subtype == IdentityAnchorSubtype.PHONE_NUMBER) "手机号（已选）" else "手机号",
+                        style = PdigTokens.Label,
+                    )
                 }
                 TextButton(onClick = { subtype = IdentityAnchorSubtype.EMAIL_ADDRESS }) {
-                    Text("邮箱", style = PdigTokens.Label)
+                    Text(
+                        if (subtype == IdentityAnchorSubtype.EMAIL_ADDRESS) "邮箱（已选）" else "邮箱",
+                        style = PdigTokens.Label,
+                    )
                 }
             }
             OutlinedTextField(
